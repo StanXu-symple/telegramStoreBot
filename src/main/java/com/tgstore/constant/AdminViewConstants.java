@@ -1,0 +1,134 @@
+package com.tgstore.constant;
+
+/**
+ * Thymeleaf 管理端视图模板名与 Model / Flash 属性键常量类。
+ */
+public final class AdminViewConstants {
+
+    private AdminViewConstants() {
+    }
+
+    // ==================== Thymeleaf 逻辑视图名 ====================
+
+    /** 管理员登录页 */
+    public static final String VIEW_LOGIN = "login";
+
+    /** 仪表盘页 */
+    public static final String VIEW_DASHBOARD = "admin/dashboard";
+
+    /** 分类管理页 */
+    public static final String VIEW_CATEGORIES = "admin/categories";
+
+    /** 商品管理页 */
+    public static final String VIEW_PRODUCTS = "admin/products";
+
+    /** 卡密池管理页 */
+    public static final String VIEW_CARDS = "admin/cards";
+
+    /** 订单列表页 */
+    public static final String VIEW_ORDERS = "admin/orders";
+
+    /** 订单详情页 */
+    public static final String VIEW_ORDER_DETAIL = "admin/order-detail";
+
+    /** 用户与余额管理页 */
+    public static final String VIEW_USERS = "admin/users";
+
+    /** Bot 与支付配置页 */
+    public static final String VIEW_SETTINGS = "admin/settings";
+
+    // ==================== Model / Flash 属性键 ====================
+
+    /** 商城名称（全局导航展示） */
+    public static final String ATTR_STORE_NAME = "storeName";
+
+    /** 基础计价货币（全局展示） */
+    public static final String ATTR_STORE_CURRENCY = "storeCurrency";
+
+    /** 当前请求 URI（侧边栏高亮判断） */
+    public static final String ATTR_CURRENT_URI = "currentUri";
+
+    /** 操作成功提示 Flash 键 */
+    public static final String ATTR_SUCCESS_MESSAGE = "successMessage";
+
+    /** 操作失败提示 Flash 键 */
+    public static final String ATTR_ERROR_MESSAGE = "errorMessage";
+
+    /** 仪表盘统计指标对象 */
+    public static final String ATTR_STATS = "stats";
+
+    /** 最近订单列表 */
+    public static final String ATTR_RECENT_ORDERS = "recentOrders";
+
+    /** 低库存商品库存映射 */
+    public static final String ATTR_LOW_STOCK_MAP = "lowStockMap";
+
+    /** 分类列表 */
+    public static final String ATTR_CATEGORIES = "categories";
+
+    /** 分类 ID 到名称映射 */
+    public static final String ATTR_CATEGORY_NAME_MAP = "categoryNameMap";
+
+    /** 当前编辑对象 */
+    public static final String ATTR_EDITING = "editing";
+
+    /** 商品列表 */
+    public static final String ATTR_PRODUCTS = "products";
+
+    /** 商品可用库存映射 */
+    public static final String ATTR_STOCK_MAP = "stockMap";
+
+    /** 单个商品对象 */
+    public static final String ATTR_PRODUCT = "product";
+
+    /** 卡密列表 */
+    public static final String ATTR_CARDS = "cards";
+
+    /** 商品可用卡密数量 */
+    public static final String ATTR_AVAILABLE_STOCK = "availableStock";
+
+    /** 订单列表 */
+    public static final String ATTR_ORDERS = "orders";
+
+    /** 单个订单对象 */
+    public static final String ATTR_ORDER = "order";
+
+    /** 买家用户对象 */
+    public static final String ATTR_BUYER = "buyer";
+
+    /** 用户 ID 到用户对象映射 */
+    public static final String ATTR_USER_MAP = "userMap";
+
+    /** 当前筛选订单状态 */
+    public static final String ATTR_SELECTED_STATUS = "selectedStatus";
+
+    /** 全部订单状态枚举 */
+    public static final String ATTR_STATUSES = "statuses";
+
+    /** Telegram 用户列表 */
+    public static final String ATTR_USERS = "users";
+
+    /** 余额流水列表 */
+    public static final String ATTR_BALANCE_LOGS = "balanceLogs";
+
+    /** 系统配置键值映射 */
+    public static final String ATTR_SETTINGS = "settings";
+
+    /** Webhook 实时查询信息 */
+    public static final String ATTR_WEBHOOK_INFO = "webhookInfo";
+
+    /** 后台调账参考单号标识 */
+    public static final String ADMIN_ADJUST_REF = "ADMIN";
+
+    /** 表单布尔参数默认值 */
+    public static final String DEFAULT_FALSE = "false";
+
+    /** 表单数值默认值 0 */
+    public static final String DEFAULT_ZERO = "0";
+
+    /** 表单最小限购默认值 1 */
+    public static final String DEFAULT_MIN_QTY = "1";
+
+    /** 表单最大限购默认值 20 */
+    public static final String DEFAULT_MAX_QTY = "20";
+}

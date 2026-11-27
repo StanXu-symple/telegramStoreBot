@@ -1,0 +1,619 @@
+package com.tgstore.service;
+
+import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.OrderConstants;
+import com.tgstore.constant.SettingKeyConstants;
+import com.tgstore.model.entity.CardKey;
+import com.tgstore.model.entity.Product;
+import com.tgstore.model.entity.StoreOrder;
+import com.tgstore.model.entity.TgUser;
+import com.tgstore.model.enums.BalanceLogType;
+import com.tgstore.model.enums.CardKeyStatus;
+import com.tgstore.model.enums.DeliveryType;
+import com.tgstore.model.enums.OrderStatus;
+import com.tgstore.model.enums.OrderType;
+import com.tgstore.model.enums.PaymentMethod;
+import com.tgstore.model.enums.UserStatus;
+import com.tgstore.repository.CardKeyRepository;
+import com.tgstore.repository.ProductRepository;
+import com.tgstore.repository.StoreOrderRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * 商城订单全生命周期核心服务。
+ * <p>涵盖商品下单、余额充值下单、库存预占/释放、凭证提交、收款确认、自动/人工发货、取消、退款及超时关闭。</p>
+ */
+@Service
+public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+    private static final DateTimeFormatter ORDER_NO_TIME = DateTimeFormatter.ofPattern(OrderConstants.ORDER_NO_TIME_PATTERN);
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final StoreOrderRepository orderRepository;
+    private final ProductRepository productRepository;
+    private final CardKeyRepository cardKeyRepository;
+    private final TgUserService tgUserService;
+    private final SystemSettingService settingService;
+    private final PaymentGatewayService paymentGatewayService;
+    private final TelegramNotifier telegramNotifier;
+
+    public OrderService(StoreOrderRepository orderRepository,
+                        ProductRepository productRepository,
+                        CardKeyRepository cardKeyRepository,
+                        TgUserService tgUserService,
+                        SystemSettingService settingService,
+                        PaymentGatewayService paymentGatewayService,
+                        TelegramNotifier telegramNotifier) {
+        this.orderRepository = orderRepository;
+        this.productRepository = productRepository;
+        this.cardKeyRepository = cardKeyRepository;
+        this.tgUserService = tgUserService;
+        this.settingService = settingService;
+        this.paymentGatewayService = paymentGatewayService;
+        this.telegramNotifier = telegramNotifier;
+    }
+
+    /**
+     * 按主键 ID 查询订单。
+     *
+     * @param id 订单主键 ID
+     * @return 订单实体
+     */
+    public StoreOrder getOrder(Long id) {
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_ORDER_NOT_FOUND + id));
+    }
+
+    /**
+     * 按订单编号查询订单。
+     *
+     * @param orderNo 唯一订单号
+     * @return 订单实体
+     */
+    public StoreOrder getByOrderNo(String orderNo) {
+        return orderRepository.findByOrderNo(orderNo)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_ORDER_NOT_FOUND + orderNo));
+    }
+
+    /**
+     * 查询全部订单或按状态筛选订单（按创建时间倒序）。
+     *
+     * @param status 可选状态过滤条件
+     * @return 订单列表
+     */
+    public List<StoreOrder> listAllOrders(OrderStatus status) {
+        if (status != null) {
+            return orderRepository.findByStatusOrderByCreatedAtDesc(status);
+        }
+        return orderRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    /**
+     * 查询指定用户的最近订单。
+     *
+     * @param tgUserId 用户主键 ID
+     * @param limit    最大条数
+     * @return 订单列表
+     */
+    public List<StoreOrder> listUserOrders(Long tgUserId, int limit) {
+        return orderRepository.findByTgUserIdOrderByCreatedAtDesc(tgUserId, PageRequest.of(0, limit));
+    }
+
+    /**
+     * 创建商品购买订单并原子预占库存；若选择站内余额支付则立即扣款并触发发货。
+     *
+     * @param tgUserId      用户主键 ID
+     * @param productId     商品 ID
+     * @param quantity      购买数量
+     * @param paymentMethod 支付方式
+     * @return 创建后的订单实体
+     */
+    @Transactional
+    public StoreOrder createProductOrder(Long tgUserId, Long productId, int quantity, PaymentMethod paymentMethod) {
+        TgUser user = tgUserService.getById(tgUserId);
+        if (user.getStatus() == UserStatus.BANNED) {
+            throw new IllegalStateException(MessageConstants.ERR_USER_BANNED_ORDER);
+        }
+        if (!settingService.isPaymentMethodEnabled(paymentMethod, false)) {
+            throw new IllegalStateException(MessageConstants.ERR_PAYMENT_METHOD_DISABLED);
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_PRODUCT_NOT_EXIST));
+        if (!Boolean.TRUE.equals(product.getEnabled())) {
+            throw new IllegalStateException(MessageConstants.ERR_PRODUCT_DISABLED);
+        }
+        if (quantity < product.getMinQuantity() || quantity > product.getMaxQuantity()) {
+            throw new IllegalArgumentException(String.format(
+                    MessageConstants.ERR_QTY_RANGE_FMT, product.getMinQuantity(), product.getMaxQuantity()));
+        }
+
+        BigDecimal totalAmount = product.getPrice()
+                .multiply(BigDecimal.valueOf(quantity))
+                .setScale(2, RoundingMode.HALF_UP);
+
+        if (paymentMethod == PaymentMethod.BALANCE && user.getBalance().compareTo(totalAmount) < 0) {
+            throw new IllegalStateException(String.format(
+                    MessageConstants.ERR_PAY_BALANCE_INSUFFICIENT_FMT,
+                    user.getBalance().toPlainString(), totalAmount.toPlainString()));
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        int expireMinutes = Math.max(OrderConstants.MIN_EXPIRE_MINUTES,
+                settingService.getInt(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, OrderConstants.DEFAULT_EXPIRE_MINUTES));
+
+        StoreOrder order = new StoreOrder();
+        order.setOrderNo(generateOrderNo(OrderConstants.PREFIX_PRODUCT_ORDER));
+        order.setOrderType(OrderType.PRODUCT);
+        order.setTgUserId(user.getId());
+        order.setProductId(product.getId());
+        order.setProductName(product.getName());
+        order.setUnitPrice(product.getPrice());
+        order.setQuantity(quantity);
+        order.setTotalAmount(totalAmount);
+        order.setPaymentMethod(paymentMethod);
+        order.setDeliveryType(product.getDeliveryType());
+        order.setStatus(OrderStatus.PENDING_PAYMENT);
+        order.setExpiresAt(now.plusMinutes(expireMinutes));
+        order.setCreatedAt(now);
+        order.setUpdatedAt(now);
+
+        configurePaymentPricing(order, paymentMethod, totalAmount);
+
+        // 先持久化以获取订单主键，用于卡密预占绑定
+        order = orderRepository.save(order);
+
+        // 原子预占库存，避免并发超卖
+        if (product.getDeliveryType() == DeliveryType.AUTO_CARD) {
+            List<CardKey> availableCards = cardKeyRepository.findByProductIdAndStatusOrderByIdAsc(
+                    product.getId(), CardKeyStatus.AVAILABLE, PageRequest.of(0, quantity));
+            if (availableCards.size() < quantity) {
+                throw new IllegalStateException(MessageConstants.ERR_STOCK_INSUFFICIENT_PREFIX + availableCards.size());
+            }
+            for (CardKey card : availableCards) {
+                card.setStatus(CardKeyStatus.RESERVED);
+                card.setOrderId(order.getId());
+                cardKeyRepository.save(card);
+            }
+        } else {
+            int currentStock = product.getManualStock() == null ? 0 : product.getManualStock();
+            if (currentStock < quantity) {
+                throw new IllegalStateException(MessageConstants.ERR_STOCK_INSUFFICIENT_PREFIX + currentStock);
+            }
+            product.setManualStock(currentStock - quantity);
+            product.setUpdatedAt(now);
+            productRepository.save(product);
+        }
+
+        if (paymentMethod == PaymentMethod.THIRD_PARTY) {
+            order.setPaymentUrl(paymentGatewayService.buildThirdPartyPayUrl(order));
+            order = orderRepository.save(order);
+        } else if (paymentMethod == PaymentMethod.BALANCE) {
+            tgUserService.changeBalance(user.getId(), totalAmount.negate(), BalanceLogType.ORDER_PAY,
+                    order.getOrderNo(), MessageConstants.REMARK_BUY_PRODUCT_PREFIX + product.getName());
+            order = markPaidAndDeliverInternal(order, OrderConstants.PREFIX_BALANCE_TRADE + order.getOrderNo(),
+                    MessageConstants.REMARK_BALANCE_AUTO_PAY, false);
+        }
+
+        return order;
+    }
+
+    /**
+     * 创建站内余额充值订单。
+     *
+     * @param tgUserId      用户主键 ID
+     * @param amount        充值金额
+     * @param paymentMethod 充值支付方式（不允许使用站内余额）
+     * @return 创建后的充值订单
+     */
+    @Transactional
+    public StoreOrder createRechargeOrder(Long tgUserId, BigDecimal amount, PaymentMethod paymentMethod) {
+        TgUser user = tgUserService.getById(tgUserId);
+        if (user.getStatus() == UserStatus.BANNED) {
+            throw new IllegalStateException(MessageConstants.ERR_USER_BANNED_OP);
+        }
+        if (paymentMethod == PaymentMethod.BALANCE || !settingService.isPaymentMethodEnabled(paymentMethod, true)) {
+            throw new IllegalStateException(MessageConstants.ERR_RECHARGE_METHOD_DISABLED);
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ONE) < 0
+                || amount.compareTo(OrderConstants.MAX_RECHARGE_AMOUNT) > 0) {
+            throw new IllegalArgumentException(MessageConstants.ERR_RECHARGE_AMOUNT_RANGE);
+        }
+
+        BigDecimal normalized = amount.setScale(2, RoundingMode.HALF_UP);
+        LocalDateTime now = LocalDateTime.now();
+        int expireMinutes = Math.max(OrderConstants.MIN_EXPIRE_MINUTES,
+                settingService.getInt(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, OrderConstants.DEFAULT_EXPIRE_MINUTES));
+
+        StoreOrder order = new StoreOrder();
+        order.setOrderNo(generateOrderNo(OrderConstants.PREFIX_RECHARGE_ORDER));
+        order.setOrderType(OrderType.RECHARGE);
+        order.setTgUserId(user.getId());
+        order.setProductName(MessageConstants.ORDER_NAME_RECHARGE);
+        order.setUnitPrice(normalized);
+        order.setQuantity(1);
+        order.setTotalAmount(normalized);
+        order.setPaymentMethod(paymentMethod);
+        order.setDeliveryType(DeliveryType.BALANCE_TOPUP);
+        order.setStatus(OrderStatus.PENDING_PAYMENT);
+        order.setExpiresAt(now.plusMinutes(expireMinutes));
+        order.setCreatedAt(now);
+        order.setUpdatedAt(now);
+
+        configurePaymentPricing(order, paymentMethod, normalized);
+        order = orderRepository.save(order);
+
+        if (paymentMethod == PaymentMethod.THIRD_PARTY) {
+            order.setPaymentUrl(paymentGatewayService.buildThirdPartyPayUrl(order));
+            order = orderRepository.save(order);
+        }
+        return order;
+    }
+
+    /**
+     * 用户提交人工转账或链上转账付款凭证，订单转入待审核状态。
+     *
+     * @param orderNo  订单号
+     * @param tgUserId 提交用户主键 ID
+     * @param proof    付款凭证内容
+     * @return 更新后的订单实体
+     */
+    @Transactional
+    public StoreOrder submitPaymentProof(String orderNo, Long tgUserId, String proof) {
+        StoreOrder order = getByOrderNo(orderNo);
+        if (!order.getTgUserId().equals(tgUserId)) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_NO_PERMISSION);
+        }
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT && order.getStatus() != OrderStatus.PENDING_REVIEW) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_PROOF_STATUS_PREFIX + order.getStatus().getLabel());
+        }
+        if (proof == null || proof.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_PAYMENT_PROOF_REQUIRED);
+        }
+        order.setPaymentProof(proof.trim());
+        order.setStatus(OrderStatus.PENDING_REVIEW);
+        order.setUpdatedAt(LocalDateTime.now());
+        return orderRepository.save(order);
+    }
+
+    /**
+     * 幂等确认订单已收款，并自动触发余额入账、自动发卡密或进入待人工发货队列。
+     *
+     * @param orderNo     订单号
+     * @param tradeNo     外部交易流水号 / TxHash
+     * @param adminRemark 备注说明
+     * @return 更新后的订单实体
+     */
+    @Transactional
+    public StoreOrder confirmPayment(String orderNo, String tradeNo, String adminRemark) {
+        StoreOrder order = getByOrderNo(orderNo);
+        // 幂等保护：避免第三方支付回调重复推送导致重复入账或重复发货
+        if (order.getStatus() == OrderStatus.COMPLETED || order.getStatus() == OrderStatus.PAID_WAITING_DELIVERY) {
+            return order;
+        }
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT && order.getStatus() != OrderStatus.PENDING_REVIEW) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_CONFIRM_STATUS_PREFIX + order.getStatus().getLabel());
+        }
+        return markPaidAndDeliverInternal(order, tradeNo, adminRemark, true);
+    }
+
+    /**
+     * 按主键 ID 确认收款。
+     *
+     * @param orderId     订单 ID
+     * @param tradeNo     外部流水号
+     * @param adminRemark 管理员备注
+     * @return 更新后的订单实体
+     */
+    @Transactional
+    public StoreOrder confirmPaymentById(Long orderId, String tradeNo, String adminRemark) {
+        StoreOrder order = getOrder(orderId);
+        return confirmPayment(order.getOrderNo(), tradeNo, adminRemark);
+    }
+
+    /**
+     * 管理员对「已支付待发货」订单执行人工发货并推送 Telegram 通知。
+     *
+     * @param orderId         订单 ID
+     * @param deliveryContent 发货内容
+     * @param adminRemark     管理员备注
+     * @return 完成后的订单实体
+     */
+    @Transactional
+    public StoreOrder deliverManualOrder(Long orderId, String deliveryContent, String adminRemark) {
+        StoreOrder order = getOrder(orderId);
+        if (order.getStatus() != OrderStatus.PAID_WAITING_DELIVERY) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_DELIVER_STATUS_INVALID);
+        }
+        if (deliveryContent == null || deliveryContent.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_DELIVERY_CONTENT_REQUIRED);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        order.setDeliveryContent(deliveryContent.trim());
+        if (adminRemark != null && !adminRemark.isBlank()) {
+            order.setAdminRemark(adminRemark.trim());
+        }
+        order.setStatus(OrderStatus.COMPLETED);
+        order.setDeliveredAt(now);
+        order.setUpdatedAt(now);
+        order = orderRepository.save(order);
+
+        TgUser user = tgUserService.getById(order.getTgUserId());
+        String msg = "<b>✅ 订单已发货</b>\n\n"
+                + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n\n"
+                + "<b>发货内容：</b>\n<pre>" + TelegramTextUtil.escapeHtml(order.getDeliveryContent()) + "</pre>";
+        telegramNotifier.notifyUser(user.getTelegramId(), msg);
+        return order;
+    }
+
+    /**
+     * 取消未支付或待审核订单，并自动释放预占卡密或人工库存。
+     *
+     * @param orderId    订单 ID
+     * @param reason     取消原因
+     * @param notifyUser 是否通过机器人推送取消通知
+     * @return 取消后的订单实体
+     */
+    @Transactional
+    public StoreOrder cancelOrder(Long orderId, String reason, boolean notifyUser) {
+        StoreOrder order = getOrder(orderId);
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT && order.getStatus() != OrderStatus.PENDING_REVIEW) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_CANCEL_STATUS_PREFIX + order.getStatus().getLabel());
+        }
+        releaseOrderStock(order);
+        order.setStatus(OrderStatus.CANCELLED);
+        if (reason != null && !reason.isBlank()) {
+            order.setAdminRemark(reason.trim());
+        }
+        order.setUpdatedAt(LocalDateTime.now());
+        order = orderRepository.save(order);
+
+        if (notifyUser) {
+            TgUser user = tgUserService.getById(order.getTgUserId());
+            String msg = "<b>❌ 订单已取消</b>\n\n"
+                    + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                    + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName())
+                    + (reason != null && !reason.isBlank() ? "\n原因：" + TelegramTextUtil.escapeHtml(reason) : SettingKeyConstants.EMPTY);
+            telegramNotifier.notifyUser(user.getTelegramId(), msg);
+        }
+        return order;
+    }
+
+    /**
+     * 用户主动取消自己名下的待支付订单。
+     *
+     * @param orderNo  订单号
+     * @param tgUserId 用户主键 ID
+     * @return 取消后的订单实体
+     */
+    @Transactional
+    public StoreOrder cancelOrderByUser(String orderNo, Long tgUserId) {
+        StoreOrder order = getByOrderNo(orderNo);
+        if (!order.getTgUserId().equals(tgUserId)) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_NO_CANCEL_PERMISSION);
+        }
+        return cancelOrder(order.getId(), MessageConstants.REMARK_USER_CANCELLED, false);
+    }
+
+    /**
+     * 对已支付或已完成的商品订单执行退款至站内余额。
+     *
+     * @param orderId 订单 ID
+     * @param reason  退款说明
+     * @return 退款后的订单实体
+     */
+    @Transactional
+    public StoreOrder refundOrder(Long orderId, String reason) {
+        StoreOrder order = getOrder(orderId);
+        if (order.getOrderType() != OrderType.PRODUCT) {
+            throw new IllegalStateException(MessageConstants.ERR_RECHARGE_REFUND_UNSUPPORTED);
+        }
+        if (order.getStatus() != OrderStatus.PAID_WAITING_DELIVERY && order.getStatus() != OrderStatus.COMPLETED) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_REFUND_STATUS_INVALID);
+        }
+        // 未发货的人工商品退款时同步回补人工库存
+        if (order.getStatus() == OrderStatus.PAID_WAITING_DELIVERY && order.getDeliveryType() == DeliveryType.MANUAL) {
+            releaseOrderStock(order);
+        }
+        TgUser user = tgUserService.changeBalance(
+                order.getTgUserId(),
+                order.getTotalAmount(),
+                BalanceLogType.REFUND,
+                order.getOrderNo(),
+                MessageConstants.REMARK_ORDER_REFUND_PREFIX
+                        + (reason == null || reason.isBlank() ? order.getOrderNo() : reason.trim())
+        );
+        order.setStatus(OrderStatus.REFUNDED);
+        order.setAdminRemark(reason == null ? MessageConstants.REMARK_ADMIN_REFUND : reason.trim());
+        order.setUpdatedAt(LocalDateTime.now());
+        order = orderRepository.save(order);
+
+        String currency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
+        String msg = "<b>💸 订单已退款至站内余额</b>\n\n"
+                + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                + "退款金额：" + order.getTotalAmount().toPlainString() + " " + TelegramTextUtil.escapeHtml(currency) + "\n"
+                + "当前余额：" + user.getBalance().toPlainString() + " " + TelegramTextUtil.escapeHtml(currency);
+        telegramNotifier.notifyUser(user.getTelegramId(), msg);
+        return order;
+    }
+
+    /**
+     * 定时巡检超时未支付订单，自动关闭并释放预占库存。
+     */
+    @Scheduled(fixedDelay = OrderConstants.EXPIRE_SCAN_FIXED_DELAY_MS)
+    @Transactional
+    public void expirePendingOrders() {
+        List<StoreOrder> overdue = orderRepository.findByStatusAndExpiresAtBefore(
+                OrderStatus.PENDING_PAYMENT, LocalDateTime.now());
+        for (StoreOrder order : overdue) {
+            try {
+                releaseOrderStock(order);
+                order.setStatus(OrderStatus.EXPIRED);
+                order.setUpdatedAt(LocalDateTime.now());
+                orderRepository.save(order);
+
+                TgUser user = tgUserService.getById(order.getTgUserId());
+                String msg = "<b>⏰ 订单已超时关闭</b>\n\n"
+                        + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                        + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + "\n"
+                        + "如需购买请重新下单。";
+                telegramNotifier.notifyUser(user.getTelegramId(), msg);
+            } catch (Exception e) {
+                log.error("自动关闭超时订单失败: {}", order.getOrderNo(), e);
+            }
+        }
+    }
+
+    private StoreOrder markPaidAndDeliverInternal(StoreOrder order, String tradeNo, String adminRemark, boolean sendNotification) {
+        LocalDateTime now = LocalDateTime.now();
+        order.setPaidAt(now);
+        if (tradeNo != null && !tradeNo.isBlank()) {
+            order.setPaymentTradeNo(tradeNo.trim());
+        }
+        if (adminRemark != null && !adminRemark.isBlank()) {
+            order.setAdminRemark(adminRemark.trim());
+        }
+
+        TgUser user = tgUserService.getById(order.getTgUserId());
+        String currency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
+
+        if (order.getOrderType() == OrderType.RECHARGE) {
+            TgUser updatedUser = tgUserService.changeBalance(
+                    user.getId(),
+                    order.getTotalAmount(),
+                    BalanceLogType.RECHARGE,
+                    order.getOrderNo(),
+                    MessageConstants.REMARK_RECHARGE_CREDITED
+            );
+            order.setStatus(OrderStatus.COMPLETED);
+            order.setDeliveredAt(now);
+            order.setDeliveryContent(MessageConstants.DELIVERY_RECHARGE_PREFIX
+                    + order.getTotalAmount().toPlainString() + " " + currency);
+            order.setUpdatedAt(now);
+            order = orderRepository.save(order);
+
+            if (sendNotification) {
+                String msg = "<b>✅ 余额充值已到账</b>\n\n"
+                        + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                        + "充值金额：" + order.getTotalAmount().toPlainString() + " " + TelegramTextUtil.escapeHtml(currency) + "\n"
+                        + "当前余额：" + updatedUser.getBalance().toPlainString() + " " + TelegramTextUtil.escapeHtml(currency);
+                telegramNotifier.notifyUser(user.getTelegramId(), msg);
+            }
+            return order;
+        }
+
+        if (order.getDeliveryType() == DeliveryType.AUTO_CARD) {
+            List<CardKey> reservedCards = cardKeyRepository.findByOrderId(order.getId());
+            if (reservedCards.size() < order.getQuantity()) {
+                int needed = order.getQuantity() - reservedCards.size();
+                List<CardKey> extra = cardKeyRepository.findByProductIdAndStatusOrderByIdAsc(
+                        order.getProductId(), CardKeyStatus.AVAILABLE, PageRequest.of(0, needed));
+                reservedCards.addAll(extra);
+            }
+            // 若卡密池不足则平滑降级为待人工发货，避免丢单
+            if (reservedCards.size() < order.getQuantity()) {
+                order.setStatus(OrderStatus.PAID_WAITING_DELIVERY);
+                order.setUpdatedAt(now);
+                order = orderRepository.save(order);
+                if (sendNotification) {
+                    telegramNotifier.notifyUser(user.getTelegramId(),
+                            "<b>✅ 支付成功</b>\n订单 <code>" + TelegramTextUtil.escapeHtml(order.getOrderNo())
+                                    + "</code> 已确认收款，当前卡密正在补货中，管理员将尽快为您人工发货。");
+                }
+                return order;
+            }
+
+            for (CardKey card : reservedCards) {
+                card.setStatus(CardKeyStatus.SOLD);
+                card.setOrderId(order.getId());
+                card.setSoldAt(now);
+                cardKeyRepository.save(card);
+            }
+            String cardOutput = reservedCards.stream()
+                    .map(CardKey::getCardContent)
+                    .collect(Collectors.joining(OrderConstants.NEWLINE));
+            order.setDeliveryContent(cardOutput);
+            order.setStatus(OrderStatus.COMPLETED);
+            order.setDeliveredAt(now);
+            order.setUpdatedAt(now);
+            order = orderRepository.save(order);
+
+            if (sendNotification) {
+                String msg = "<b>✅ 支付成功，自动发货完成</b>\n\n"
+                        + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                        + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n\n"
+                        + "<b>您的卡密：</b>\n<pre>" + TelegramTextUtil.escapeHtml(cardOutput) + "</pre>";
+                telegramNotifier.notifyUser(user.getTelegramId(), msg);
+            }
+            return order;
+        }
+
+        // 人工发货商品：确认收款后进入待发货队列
+        order.setStatus(OrderStatus.PAID_WAITING_DELIVERY);
+        order.setUpdatedAt(now);
+        order = orderRepository.save(order);
+
+        if (sendNotification) {
+            String msg = "<b>✅ 支付成功，等待人工发货</b>\n\n"
+                    + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                    + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n"
+                    + "管理员确认后将第一时间通过机器人发送发货内容。";
+            telegramNotifier.notifyUser(user.getTelegramId(), msg);
+        }
+        return order;
+    }
+
+    private void releaseOrderStock(StoreOrder order) {
+        if (order.getOrderType() != OrderType.PRODUCT || order.getProductId() == null) {
+            return;
+        }
+        if (order.getDeliveryType() == DeliveryType.AUTO_CARD) {
+            List<CardKey> reserved = cardKeyRepository.findByOrderId(order.getId());
+            for (CardKey card : reserved) {
+                if (card.getStatus() == CardKeyStatus.RESERVED) {
+                    card.setStatus(CardKeyStatus.AVAILABLE);
+                    card.setOrderId(null);
+                    cardKeyRepository.save(card);
+                }
+            }
+        } else if (order.getDeliveryType() == DeliveryType.MANUAL) {
+            productRepository.findById(order.getProductId()).ifPresent(product -> {
+                product.setManualStock((product.getManualStock() == null ? 0 : product.getManualStock()) + order.getQuantity());
+                product.setUpdatedAt(LocalDateTime.now());
+                productRepository.save(product);
+            });
+        }
+    }
+
+    private void configurePaymentPricing(StoreOrder order, PaymentMethod paymentMethod, BigDecimal totalAmount) {
+        String storeCurrency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
+        if (paymentMethod == PaymentMethod.USDT) {
+            order.setPayAmount(paymentGatewayService.calculateUsdtAmount(totalAmount));
+            order.setPayCurrency(OrderConstants.PAY_CURRENCY_USDT_PREFIX
+                    + settingService.get(SettingKeyConstants.PAY_USDT_NETWORK, SettingKeyConstants.DEFAULT_USDT_NETWORK));
+        } else {
+            order.setPayAmount(totalAmount);
+            order.setPayCurrency(storeCurrency);
+        }
+    }
+
+    private String generateOrderNo(String prefix) {
+        int rand = OrderConstants.ORDER_NO_RANDOM_BASE + RANDOM.nextInt(OrderConstants.ORDER_NO_RANDOM_BOUND);
+        return prefix + LocalDateTime.now().format(ORDER_NO_TIME) + rand;
+    }
+}

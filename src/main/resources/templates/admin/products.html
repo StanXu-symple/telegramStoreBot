@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品与卡密 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1>商品与库存管理</h1>
+            <a th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">管理分类</a>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span th:text="${editing.id != null} ? '编辑商品 #' + ${editing.id} : '新增商品'">新增商品</span>
+                    <a th:if="${editing.id != null}" th:href="@{/admin/products}" class="btn btn-sm btn-secondary">取消编辑</a>
+                </div>
+                <form th:action="@{/admin/products/save}" method="post" class="form-grid">
+                    <input type="hidden" name="id" th:value="${editing.id}">
+                    <div class="form-group">
+                        <label>所属分类</label>
+                        <select name="categoryId" required>
+                            <option value="">-- 请选择分类 --</option>
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                                    th:selected="${editing.categoryId == c.id}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>商品名称</label>
+                        <input type="text" name="name" th:value="${editing.name}" required placeholder="例如：Netflix 1个月独享会员">
+                    </div>
+                    <div class="form-group">
+                        <label th:text="'单价 (' + ${storeCurrency} + ')'">单价</label>
+                        <input type="number" step="0.01" min="0.01" name="price" th:value="${editing.price}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>发货方式</label>
+                        <select name="deliveryType">
+                            <option value="AUTO_CARD" th:selected="${editing.deliveryType == null or editing.deliveryType.name() == 'AUTO_CARD'}">卡密自动发货（从卡密池取货）</option>
+                            <option value="MANUAL" th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'MANUAL'}">人工发货（后台手动填写内容）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>人工发货库存（仅人工发货商品生效）</label>
+                        <input type="number" min="0" name="manualStock" th:value="${editing.manualStock != null ? editing.manualStock : 0}">
+                    </div>
+                    <div class="form-group">
+                        <label>排序权重</label>
+                        <input type="number" name="sortOrder" th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
+                    </div>
+                    <div class="form-group">
+                        <label>最小购买数量</label>
+                        <input type="number" min="1" name="minQuantity" th:value="${editing.minQuantity != null ? editing.minQuantity : 1}">
+                    </div>
+                    <div class="form-group">
+                        <label>最大购买数量</label>
+                        <input type="number" min="1" name="maxQuantity" th:value="${editing.maxQuantity != null ? editing.maxQuantity : 20}">
+                    </div>
+                    <div class="form-group full">
+                        <label>商品详情说明</label>
+                        <textarea name="description" th:text="${editing.description}" placeholder="商品介绍、使用说明、售后说明等"></textarea>
+                    </div>
+                    <div class="form-group full checkbox-row">
+                        <input id="prodEnabled" type="checkbox" name="enabled" value="true"
+                               th:checked="${editing.id == null or editing.enabled}">
+                        <label for="prodEnabled">上架销售</label>
+                    </div>
+                    <div class="form-group full">
+                        <button type="submit" class="btn">保存商品</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-title">商品列表</div>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>分类</th>
+                        <th>商品名称</th>
+                        <th>单价</th>
+                        <th>发货方式</th>
+                        <th>可用库存</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(products)}">
+                        <td colspan="8" class="muted">暂无商品</td>
+                    </tr>
+                    <tr th:each="p : ${products}">
+                        <td th:text="${p.id}"></td>
+                        <td th:text="${categoryNameMap[p.categoryId]}"></td>
+                        <td>
+                            <strong th:text="${p.name}"></strong>
+                            <div class="muted" th:text="${p.description}"></div>
+                        </td>
+                        <td th:text="${p.price + ' ' + storeCurrency}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${p.deliveryType.name() == 'AUTO_CARD'} ? ' badge-blue' : ' badge-yellow'"
+                                  th:text="${p.deliveryType.label}"></span>
+                        </td>
+                        <td>
+                            <strong th:text="${stockMap[p.id]}">0</strong>
+                        </td>
+                        <td>
+                            <span class="badge" th:classappend="${p.enabled} ? ' badge-green' : ' badge-gray'"
+                                  th:text="${p.enabled} ? '在售' : '下架'"></span>
+                        </td>
+                        <td class="actions-row">
+                            <a th:if="${p.deliveryType.name() == 'AUTO_CARD'}"
+                               th:href="@{/admin/products/{id}/cards(id=${p.id})}" class="btn btn-sm">卡密池</a>
+                            <a th:href="@{/admin/products(editId=${p.id})}" class="btn btn-sm btn-secondary">编辑</a>
+                            <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post" class="inline-form">
+                                <button type="submit" class="btn btn-sm btn-warning"
+                                        th:text="${p.enabled} ? '下架' : '上架'"></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot 与支付配置 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1>Bot Webhook 与支付渠道配置</h1>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div th:if="${webhookInfo != null}" class="card">
+                <div class="card-title">Telegram Webhook 实时状态</div>
+                <div class="code-block" th:text="${webhookInfo}"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>1. 商城与 Telegram Bot（Webhook 模式）配置</span>
+                    <div class="actions-row">
+                        <form th:action="@{/admin/settings/webhook/sync}" method="post" class="inline-form">
+                            <button type="submit" class="btn btn-sm btn-success">同步注册 Webhook</button>
+                        </form>
+                        <form th:action="@{/admin/settings/webhook/info}" method="post" class="inline-form">
+                            <button type="submit" class="btn btn-sm btn-secondary">查询 Webhook 状态</button>
+                        </form>
+                        <form th:action="@{/admin/settings/webhook/delete}" method="post" class="inline-form"
+                              onsubmit="return confirm('确认解绑 Webhook？');">
+                            <button type="submit" class="btn btn-sm btn-danger">解绑 Webhook</button>
+                        </form>
+                    </div>
+                </div>
+                <form th:action="@{/admin/settings/bot}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label>商城名称</label>
+                        <input type="text" name="storeName" th:value="${settings['store.name']}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>基础计价货币（如 CNY / USD）</label>
+                        <input type="text" name="storeCurrency" th:value="${settings['store.currency']}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>订单支付超时自动取消（分钟）</label>
+                        <input type="number" min="5" name="orderExpireMinutes" th:value="${settings['store.order_expire_minutes']}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>机器人用户名（可自动同步）</label>
+                        <input type="text" name="botUsername" th:value="${settings['bot.username']}" placeholder="例如 my_store_bot">
+                    </div>
+                    <div class="form-group full">
+                        <label>Telegram Bot Token（@BotFather 申请）</label>
+                        <input type="text" name="botToken" th:value="${settings['bot.token']}" placeholder="123456789:AAH...">
+                    </div>
+                    <div class="form-group">
+                        <label>公网 HTTPS Webhook 地址</label>
+                        <input type="url" name="webhookUrl" th:value="${settings['bot.webhook_url']}"
+                               placeholder="https://your-domain.com/api/telegram/webhook">
+                        <div class="muted">后端固定接收路径为 <code>/api/telegram/webhook</code></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Webhook Secret Token（防伪造验签）</label>
+                        <input type="text" name="webhookSecret" th:value="${settings['bot.webhook_secret']}">
+                    </div>
+                    <div class="form-group full">
+                        <label>/start 欢迎语</label>
+                        <textarea name="welcomeMessage" th:text="${settings['bot.welcome_message']}"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>帮助说明文案</label>
+                        <textarea name="helpMessage" th:text="${settings['bot.help_message']}"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>客服联系方式</label>
+                        <textarea name="supportContact" th:text="${settings['bot.support_contact']}"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <div class="checkbox-row">
+                            <input id="proxyEnabled" type="checkbox" name="proxyEnabled" value="true"
+                                   th:checked="${settings['bot.proxy_enabled'] == 'true'}">
+                            <label for="proxyEnabled">访问 Telegram API 时启用 HTTP 代理</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>代理地址与端口</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" name="proxyHost" th:value="${settings['bot.proxy_host']}" placeholder="127.0.0.1">
+                            <input type="number" name="proxyPort" th:value="${settings['bot.proxy_port']}" placeholder="7890" style="width: 110px;">
+                        </div>
+                    </div>
+                    <div class="form-group full">
+                        <button type="submit" class="btn">保存 Bot 与商城配置</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-title">2. 支付方式配置（全部支持按需开关）</div>
+                <form th:action="@{/admin/settings/payments}" method="post">
+                    <h3 style="margin-top: 0;">站内余额支付</h3>
+                    <div class="form-group checkbox-row">
+                        <input id="balanceEnabled" type="checkbox" name="balanceEnabled" value="true"
+                               th:checked="${settings['pay.balance.enabled'] == 'true'}">
+                        <label for="balanceEnabled">启用站内余额支付（扣款后自动发货/进入待发货）</label>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid var(--border); margin: 18px 0;">
+
+                    <h3>USDT 支付</h3>
+                    <div class="form-group checkbox-row">
+                        <input id="usdtEnabled" type="checkbox" name="usdtEnabled" value="true"
+                               th:checked="${settings['pay.usdt.enabled'] == 'true'}">
+                        <label for="usdtEnabled">启用 USDT 支付（支持用户提交 TxHash 审核 + 自动回调接口 <code>POST /api/payments/usdt/callback</code>）</label>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>USDT 网络（如 TRC20 / BEP20）</label>
+                            <input type="text" name="usdtNetwork" th:value="${settings['pay.usdt.network']}">
+                        </div>
+                        <div class="form-group">
+                            <label>汇率（1 基础货币 = ? USDT）</label>
+                            <input type="text" name="usdtRate" th:value="${settings['pay.usdt.rate']}">
+                        </div>
+                        <div class="form-group">
+                            <label>USDT 收款地址</label>
+                            <input type="text" name="usdtAddress" th:value="${settings['pay.usdt.address']}" placeholder="T...">
+                        </div>
+                        <div class="form-group">
+                            <label>USDT 自动回调密钥（Header: X-Callback-Secret）</label>
+                            <input type="text" name="usdtCallbackSecret" th:value="${settings['pay.usdt.callback_secret']}">
+                        </div>
+                        <div class="form-group full">
+                            <label>USDT 付款提示</label>
+                            <textarea name="usdtNote" th:text="${settings['pay.usdt.note']}"></textarea>
+                        </div>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid var(--border); margin: 18px 0;">
+
+                    <h3>第三方支付网关（兼容标准易支付 / MD5 签名回调）</h3>
+                    <div class="form-group checkbox-row">
+                        <input id="gatewayEnabled" type="checkbox" name="gatewayEnabled" value="true"
+                               th:checked="${settings['pay.gateway.enabled'] == 'true'}">
+                        <label for="gatewayEnabled">启用第三方支付网关（异步回调接口 <code>/api/payments/gateway/notify</code>）</label>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>展示名称</label>
+                            <input type="text" name="gatewayName" th:value="${settings['pay.gateway.name']}">
+                        </div>
+                        <div class="form-group">
+                            <label>支付网关下单/收银台 URL</label>
+                            <input type="url" name="gatewayApiUrl" th:value="${settings['pay.gateway.api_url']}" placeholder="https://pay.example.com/submit.php">
+                        </div>
+                        <div class="form-group">
+                            <label>商户号（pid）</label>
+                            <input type="text" name="gatewayMerchantId" th:value="${settings['pay.gateway.merchant_id']}">
+                        </div>
+                        <div class="form-group">
+                            <label>签名密钥（Key）</label>
+                            <input type="text" name="gatewaySecretKey" th:value="${settings['pay.gateway.secret_key']}">
+                        </div>
+                        <div class="form-group">
+                            <label>异步通知地址（notify_url）</label>
+                            <input type="url" name="gatewayNotifyUrl" th:value="${settings['pay.gateway.notify_url']}" placeholder="https://your-domain.com/api/payments/gateway/notify">
+                        </div>
+                        <div class="form-group">
+                            <label>同步跳转地址（return_url）</label>
+                            <input type="url" name="gatewayReturnUrl" th:value="${settings['pay.gateway.return_url']}">
+                        </div>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid var(--border); margin: 18px 0;">
+
+                    <h3>人工转账确认</h3>
+                    <div class="form-group checkbox-row">
+                        <input id="manualEnabled" type="checkbox" name="manualEnabled" value="true"
+                               th:checked="${settings['pay.manual.enabled'] == 'true'}">
+                        <label for="manualEnabled">启用人工转账（用户提交转账凭证后管理员后台核对放行）</label>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>人工支付展示名称</label>
+                            <input type="text" name="manualTitle" th:value="${settings['pay.manual.title']}">
+                        </div>
+                        <div class="form-group full">
+                            <label>收款账号与转账说明</label>
+                            <textarea name="manualInstructions" th:text="${settings['pay.manual.instructions']}"></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn">保存支付配置</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-title">3. 修改管理员密码</div>
+                <form th:action="@{/admin/settings/password}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label>当前密码</label>
+                        <input type="password" name="oldPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label>新密码（至少 6 位）</label>
+                        <input type="password" name="newPassword" minlength="6" required>
+                    </div>
+                    <div class="form-group full">
+                        <button type="submit" class="btn btn-warning">更新密码</button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

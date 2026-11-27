@@ -1,0 +1,49 @@
+package com.tgstore.constant;
+
+/**
+ * Spring Security 鉴权与管理员安全策略常量类。
+ */
+public final class SecurityConstants {
+
+    private SecurityConstants() {
+    }
+
+    /** 管理员角色名称（不含 ROLE_ 前缀） */
+    public static final String ROLE_ADMIN = "ADMIN";
+
+    /** 管理员密码最小长度约束 */
+    public static final int MIN_PASSWORD_LENGTH = 6;
+
+    /** 登录页面路径 */
+    public static final String LOGIN_PATH = "/login";
+
+    /** 登出接口路径 */
+    public static final String LOGOUT_PATH = "/logout";
+
+    /** 登出成功跳转路径 */
+    public static final String LOGOUT_SUCCESS_URL = "/login?logout";
+
+    /** 外部开放 API 路径通配（忽略 CSRF） */
+    public static final String API_PATTERN = "/api/**";
+
+    /** 支付回调路径通配 */
+    public static final String PAYMENT_CALLBACK_PATTERN = "/api/payments/**";
+
+    /** 健康检查放行路径 */
+    public static final String ACTUATOR_HEALTH_PATH = "/actuator/health";
+
+    /** 静态样式放行路径通配 */
+    public static final String STATIC_CSS_PATTERN = "/css/**";
+
+    /** 静态脚本放行路径通配 */
+    public static final String STATIC_JS_PATTERN = "/js/**";
+
+    /** 后台路径通配 */
+    public static final String ADMIN_PATTERN = "/admin/**";
+
+    /** 根路径 */
+    public static final String ROOT_PATH = "/";
+
+    /** 默认管理员展示名称 */
+    public static final String DEFAULT_ADMIN_DISPLAY_NAME = "系统管理员";
+}

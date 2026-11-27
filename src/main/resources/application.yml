@@ -1,0 +1,49 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: native
+
+app:
+  data-dir: ${APP_DATA_DIR:./data}
+  default-admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:admin123}
+  telegram:
+    api-base-url: ${TELEGRAM_API_BASE_URL:https://api.telegram.org}
+
+spring:
+  application:
+    name: telegram-store-bot
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:${app.data-dir}/sqlite/store.db?journal_mode=WAL&busy_timeout=5000&foreign_keys=ON&synchronous=NORMAL
+    hikari:
+      maximum-pool-size: 1
+      minimum-idle: 1
+      pool-name: SqliteHikariPool
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    com.tgstore: INFO

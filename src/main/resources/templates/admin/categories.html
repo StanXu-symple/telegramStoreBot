@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品分类 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1>商品分类管理</h1>
+            <a th:href="@{/admin/products}" class="btn btn-sm">前往商品管理</a>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">
+                        <span th:text="${editing.id != null} ? '编辑分类 #' + ${editing.id} : '新增分类'">新增分类</span>
+                        <a th:if="${editing.id != null}" th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">取消编辑</a>
+                    </div>
+                    <form th:action="@{/admin/categories/save}" method="post">
+                        <input type="hidden" name="id" th:value="${editing.id}">
+                        <div class="form-group">
+                            <label>分类名称</label>
+                            <input type="text" name="name" th:value="${editing.name}" required placeholder="例如：会员账号 / 礼品卡">
+                        </div>
+                        <div class="form-group">
+                            <label>分类描述</label>
+                            <textarea name="description" th:text="${editing.description}" placeholder="在机器人商品列表顶部展示"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>排序权重（越小越靠前）</label>
+                            <input type="number" name="sortOrder" th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
+                        </div>
+                        <div class="form-group checkbox-row">
+                            <input id="catEnabled" type="checkbox" name="enabled" value="true"
+                                   th:checked="${editing.id == null or editing.enabled}">
+                            <label for="catEnabled">启用展示</label>
+                        </div>
+                        <button type="submit" class="btn">保存分类</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">分类列表</div>
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>排序</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(categories)}">
+                            <td colspan="5" class="muted">暂无分类，请先在左侧新增</td>
+                        </tr>
+                        <tr th:each="c : ${categories}">
+                            <td th:text="${c.id}"></td>
+                            <td>
+                                <strong th:text="${c.name}"></strong>
+                                <div class="muted" th:text="${c.description}"></div>
+                            </td>
+                            <td th:text="${c.sortOrder}"></td>
+                            <td>
+                                <span class="badge" th:classappend="${c.enabled} ? ' badge-green' : ' badge-gray'"
+                                      th:text="${c.enabled} ? '启用' : '隐藏'"></span>
+                            </td>
+                            <td class="actions-row">
+                                <a th:href="@{/admin/categories(editId=${c.id})}" class="btn btn-sm btn-secondary">编辑</a>
+                                <form th:action="@{/admin/categories/{id}/delete(id=${c.id})}" method="post" class="inline-form"
+                                      onsubmit="return confirm('确认删除该分类？');">
+                                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,188 @@
+package com.tgstore.controller.admin;
+
+import com.tgstore.constant.AdminViewConstants;
+import com.tgstore.constant.ApiPathConstants;
+import com.tgstore.constant.MessageConstants;
+import com.tgstore.model.entity.Category;
+import com.tgstore.model.entity.Product;
+import com.tgstore.model.enums.DeliveryType;
+import com.tgstore.service.ProductService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 管理端商品分类、商品目录及卡密池维护控制器。
+ */
+@Controller
+@RequestMapping(ApiPathConstants.ADMIN_BASE)
+public class AdminCatalogController {
+
+    private final ProductService productService;
+
+    public AdminCatalogController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    /**
+     * 展示分类列表及新增/编辑表单。
+     *
+     * @param editId 可选待编辑分类 ID
+     * @param model  视图模型
+     * @return 分类页模板名
+     */
+    @GetMapping(ApiPathConstants.ADMIN_CATEGORIES_SUB)
+    public String categories(@RequestParam(required = false) Long editId, Model model) {
+        model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, productService.listAllCategories());
+        model.addAttribute(AdminViewConstants.ATTR_EDITING, editId != null ? productService.getCategory(editId) : new Category());
+        return AdminViewConstants.VIEW_CATEGORIES;
+    }
+
+    /**
+     * 保存商品分类。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_CATEGORIES_SAVE_SUB)
+    public String saveCategory(@RequestParam(required = false) Long id,
+                               @RequestParam String name,
+                               @RequestParam(required = false) String description,
+                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ZERO) Integer sortOrder,
+                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean enabled,
+                               RedirectAttributes redirectAttributes) {
+        try {
+            productService.saveCategory(id, name, description, sortOrder, enabled);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_CATEGORY_SAVED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_CATEGORIES;
+    }
+
+    /**
+     * 删除指定分类。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_CATEGORIES_DELETE_SUB)
+    public String deleteCategory(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            productService.deleteCategory(id);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_CATEGORY_DELETED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_CATEGORIES;
+    }
+
+    /**
+     * 展示商品列表、实时库存与商品编辑表单。
+     */
+    @GetMapping(ApiPathConstants.ADMIN_PRODUCTS_SUB)
+    public String products(@RequestParam(required = false) Long editId, Model model) {
+        List<Category> categories = productService.listAllCategories();
+        List<Product> products = productService.listAllProducts();
+        Map<Long, String> categoryNameMap = new HashMap<>();
+        for (Category c : categories) {
+            categoryNameMap.put(c.getId(), c.getName());
+        }
+
+        model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, categories);
+        model.addAttribute(AdminViewConstants.ATTR_CATEGORY_NAME_MAP, categoryNameMap);
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCTS, products);
+        model.addAttribute(AdminViewConstants.ATTR_STOCK_MAP, productService.getAvailableStockMap(products));
+        model.addAttribute(AdminViewConstants.ATTR_EDITING, editId != null ? productService.getProduct(editId) : new Product());
+        return AdminViewConstants.VIEW_PRODUCTS;
+    }
+
+    /**
+     * 新增或更新商品信息。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
+    public String saveProduct(@RequestParam(required = false) Long id,
+                              @RequestParam Long categoryId,
+                              @RequestParam String name,
+                              @RequestParam(required = false) String description,
+                              @RequestParam BigDecimal price,
+                              @RequestParam DeliveryType deliveryType,
+                              @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ZERO) Integer manualStock,
+                              @RequestParam(defaultValue = AdminViewConstants.DEFAULT_MIN_QTY) Integer minQuantity,
+                              @RequestParam(defaultValue = AdminViewConstants.DEFAULT_MAX_QTY) Integer maxQuantity,
+                              @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ZERO) Integer sortOrder,
+                              @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean enabled,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            productService.saveProduct(id, categoryId, name, description, price, deliveryType,
+                    manualStock, minQuantity, maxQuantity, sortOrder, enabled);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PRODUCT_SAVED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_PRODUCTS;
+    }
+
+    /**
+     * 快速切换商品上下架状态。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_PRODUCTS_TOGGLE_SUB)
+    public String toggleProduct(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            productService.toggleProductEnabled(id);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PRODUCT_TOGGLED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_PRODUCTS;
+    }
+
+    /**
+     * 展示指定商品的卡密库存池页面。
+     */
+    @GetMapping(ApiPathConstants.ADMIN_PRODUCT_CARDS_SUB)
+    public String productCards(@PathVariable Long id, Model model) {
+        Product product = productService.getProduct(id);
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCT, product);
+        model.addAttribute(AdminViewConstants.ATTR_CARDS, productService.listCardsByProduct(id));
+        model.addAttribute(AdminViewConstants.ATTR_AVAILABLE_STOCK, productService.getAvailableStock(product));
+        return AdminViewConstants.VIEW_CARDS;
+    }
+
+    /**
+     * 批量导入商品卡密。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_PRODUCT_CARDS_IMPORT_SUB)
+    public String importCards(@PathVariable Long id,
+                              @RequestParam String rawCards,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            int count = productService.importCards(id, rawCards);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    String.format(MessageConstants.FLASH_CARDS_IMPORTED_FMT, count));
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_PRODUCT_CARDS_PREFIX + id + ApiPathConstants.REDIRECT_PRODUCT_CARDS_SUFFIX;
+    }
+
+    /**
+     * 删除未售出的单条卡密。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_CARD_DELETE_SUB)
+    public String deleteCard(@PathVariable Long cardId,
+                             @RequestParam Long productId,
+                             RedirectAttributes redirectAttributes) {
+        try {
+            productService.deleteCard(cardId);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_CARD_DELETED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_PRODUCT_CARDS_PREFIX + productId + ApiPathConstants.REDIRECT_PRODUCT_CARDS_SUFFIX;
+    }
+}

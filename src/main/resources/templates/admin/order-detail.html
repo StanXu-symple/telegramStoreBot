@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订单详情 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1 th:text="'订单详情：' + ${order.orderNo}">订单详情</h1>
+            <a th:href="@{/admin/orders}" class="btn btn-sm btn-secondary">返回订单列表</a>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">
+                        <span>基础信息</span>
+                        <span class="badge"
+                              th:classappend="${order.status.name() == 'COMPLETED'} ? ' badge-green' : (${order.status.name() == 'PENDING_REVIEW' or order.status.name() == 'PAID_WAITING_DELIVERY'} ? ' badge-yellow' : (${order.status.name() == 'PENDING_PAYMENT'} ? ' badge-blue' : ' badge-gray'))"
+                              th:text="${order.status.label}"></span>
+                    </div>
+                    <table>
+                        <tr><th>订单号</th><td><code th:text="${order.orderNo}"></code></td></tr>
+                        <tr><th>订单类型</th><td th:text="${order.orderType.label}"></td></tr>
+                        <tr><th>买家</th><td th:text="${buyer.displayName + ' (TG ID: ' + buyer.telegramId + ')'}"></td></tr>
+                        <tr><th>商品 / 项目</th><td th:text="${order.productName + ' × ' + order.quantity}"></td></tr>
+                        <tr><th>订单总额</th><td th:text="${order.totalAmount + ' ' + storeCurrency}"></td></tr>
+                        <tr><th>应付通道金额</th><td th:text="${order.payAmount + ' ' + order.payCurrency}"></td></tr>
+                        <tr><th>支付方式</th><td th:text="${order.paymentMethod.label}"></td></tr>
+                        <tr><th>发货方式</th><td th:text="${order.deliveryType.label}"></td></tr>
+                        <tr><th>付款凭证</th><td th:text="${order.paymentProof != null ? order.paymentProof : '-'}"></td></tr>
+                        <tr><th>外部交易号</th><td th:text="${order.paymentTradeNo != null ? order.paymentTradeNo : '-'}"></td></tr>
+                        <tr><th>创建时间</th><td th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td></tr>
+                        <tr th:if="${order.paidAt != null}"><th>支付时间</th><td th:text="${#temporals.format(order.paidAt, 'yyyy-MM-dd HH:mm:ss')}"></td></tr>
+                        <tr th:if="${order.deliveredAt != null}"><th>发货时间</th><td th:text="${#temporals.format(order.deliveredAt, 'yyyy-MM-dd HH:mm:ss')}"></td></tr>
+                        <tr th:if="${order.adminRemark != null}"><th>管理员备注</th><td th:text="${order.adminRemark}"></td></tr>
+                    </table>
+                </div>
+
+                <div>
+                    <div class="card" th:if="${order.status.name() == 'PENDING_PAYMENT' or order.status.name() == 'PENDING_REVIEW'}">
+                        <div class="card-title">确认收款（自动发货 / 余额入账）</div>
+                        <form th:action="@{/admin/orders/{id}/confirm-payment(id=${order.id})}" method="post">
+                            <div class="form-group">
+                                <label>外部交易单号 / TxHash（可选）</label>
+                                <input type="text" name="tradeNo" th:value="${order.paymentProof}" placeholder="填写确认的转账流水号">
+                            </div>
+                            <div class="form-group">
+                                <label>管理员备注</label>
+                                <input type="text" name="adminRemark" placeholder="例如：已核对银行卡/TRC20到账">
+                            </div>
+                            <button type="submit" class="btn btn-success">确认已收款</button>
+                        </form>
+                    </div>
+
+                    <div class="card" th:if="${order.status.name() == 'PAID_WAITING_DELIVERY'}">
+                        <div class="card-title">人工发货（发送至用户 Telegram）</div>
+                        <form th:action="@{/admin/orders/{id}/deliver(id=${order.id})}" method="post">
+                            <div class="form-group">
+                                <label>发货内容（账号密码 / 激活码 / 链接等）</label>
+                                <textarea name="deliveryContent" rows="5" required placeholder="输入发货内容，将通过 Bot 私信推送给买家"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>管理员备注（可选）</label>
+                                <input type="text" name="adminRemark" placeholder="内部备注">
+                            </div>
+                            <button type="submit" class="btn btn-success">确认发货并推送通知</button>
+                        </form>
+                    </div>
+
+                    <div class="card" th:if="${order.deliveryContent != null and !order.deliveryContent.isEmpty()}">
+                        <div class="card-title">已发货内容</div>
+                        <div class="code-block" th:text="${order.deliveryContent}"></div>
+                    </div>
+
+                    <div class="card" th:if="${order.status.name() == 'PENDING_PAYMENT' or order.status.name() == 'PENDING_REVIEW'}">
+                        <div class="card-title">取消订单</div>
+                        <form th:action="@{/admin/orders/{id}/cancel(id=${order.id})}" method="post"
+                              onsubmit="return confirm('确认取消订单并释放预占库存？');">
+                            <div class="form-group">
+                                <label>取消原因</label>
+                                <input type="text" name="reason" placeholder="例如：未查到对应收款记录">
+                            </div>
+                            <button type="submit" class="btn btn-danger">取消订单</button>
+                        </form>
+                    </div>
+
+                    <div class="card" th:if="${order.orderType.name() == 'PRODUCT' and (order.status.name() == 'PAID_WAITING_DELIVERY' or order.status.name() == 'COMPLETED')}">
+                        <div class="card-title">退回站内余额</div>
+                        <form th:action="@{/admin/orders/{id}/refund(id=${order.id})}" method="post"
+                              onsubmit="return confirm('确认将订单金额退回用户站内余额？');">
+                            <div class="form-group">
+                                <label>退款说明</label>
+                                <input type="text" name="reason" placeholder="例如：售后退款">
+                            </div>
+                            <button type="submit" class="btn btn-warning">退款至用户余额</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,211 @@
+package com.tgstore.controller.admin;
+
+import com.tgstore.constant.AdminViewConstants;
+import com.tgstore.constant.ApiPathConstants;
+import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.SettingKeyConstants;
+import com.tgstore.constant.TelegramApiConstants;
+import com.tgstore.service.AdminAccountService;
+import com.tgstore.service.SystemSettingService;
+import com.tgstore.telegram.TelegramApiClient;
+import com.tgstore.telegram.TelegramDtos.TelegramApiResponse;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 管理端 Bot Webhook、支付渠道开关参数及管理员密码配置控制器。
+ */
+@Controller
+@RequestMapping(ApiPathConstants.ADMIN_SETTINGS)
+public class AdminSettingsController {
+
+    private final SystemSettingService settingService;
+    private final TelegramApiClient telegramApiClient;
+    private final AdminAccountService adminAccountService;
+
+    public AdminSettingsController(SystemSettingService settingService,
+                                   TelegramApiClient telegramApiClient,
+                                   AdminAccountService adminAccountService) {
+        this.settingService = settingService;
+        this.telegramApiClient = telegramApiClient;
+        this.adminAccountService = adminAccountService;
+    }
+
+    /**
+     * 展示全部系统配置表单页面。
+     */
+    @GetMapping
+    public String settingsPage(Model model) {
+        model.addAttribute(AdminViewConstants.ATTR_SETTINGS, settingService.getAllAsMap());
+        return AdminViewConstants.VIEW_SETTINGS;
+    }
+
+    /**
+     * 保存商城基础信息、Bot Token、Webhook 与代理配置。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_BOT_SUB)
+    public String saveBotSettings(@RequestParam String storeName,
+                                  @RequestParam String storeCurrency,
+                                  @RequestParam String orderExpireMinutes,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String botToken,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String botUsername,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String webhookUrl,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String webhookSecret,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String welcomeMessage,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String helpMessage,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String supportContact,
+                                  @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean proxyEnabled,
+                                  @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_HOST) String proxyHost,
+                                  @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_PORT_STR) String proxyPort,
+                                  RedirectAttributes redirectAttributes) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(SettingKeyConstants.STORE_NAME, storeName);
+        values.put(SettingKeyConstants.STORE_CURRENCY, storeCurrency);
+        values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes);
+        values.put(SettingKeyConstants.BOT_TOKEN, botToken);
+        values.put(SettingKeyConstants.BOT_USERNAME, botUsername);
+        values.put(SettingKeyConstants.BOT_WEBHOOK_URL, webhookUrl);
+        values.put(SettingKeyConstants.BOT_WEBHOOK_SECRET, webhookSecret);
+        values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
+        values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
+        values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
+        values.put(SettingKeyConstants.BOT_PROXY_ENABLED, String.valueOf(proxyEnabled));
+        values.put(SettingKeyConstants.BOT_PROXY_HOST, proxyHost);
+        values.put(SettingKeyConstants.BOT_PROXY_PORT, proxyPort);
+
+        settingService.updateSettings(values, SettingKeyConstants.CATEGORY_BOT);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_BOT_SETTINGS_SAVED);
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 调用 Telegram API 同步注册 Webhook 并自动回填机器人用户名。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_WEBHOOK_SYNC_SUB)
+    public String syncWebhook(RedirectAttributes redirectAttributes) {
+        String webhookUrl = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_URL);
+        String secret = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_SECRET);
+        if (webhookUrl.isBlank()) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, MessageConstants.FLASH_WEBHOOK_URL_REQUIRED);
+            return ApiPathConstants.REDIRECT_SETTINGS;
+        }
+        TelegramApiResponse me = telegramApiClient.getMe();
+        if (me.ok() && me.result() != null && me.result().get(TelegramApiConstants.FIELD_USERNAME) != null) {
+            settingService.updateSettings(
+                    Map.of(SettingKeyConstants.BOT_USERNAME, String.valueOf(me.result().get(TelegramApiConstants.FIELD_USERNAME))),
+                    SettingKeyConstants.CATEGORY_BOT);
+        }
+        TelegramApiResponse res = telegramApiClient.setWebhook(webhookUrl, secret);
+        if (res.ok()) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    MessageConstants.FLASH_WEBHOOK_SYNC_SUCCESS + webhookUrl);
+        } else {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.FLASH_WEBHOOK_SYNC_FAILED + res.description());
+        }
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 解绑当前 Telegram Webhook。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_WEBHOOK_DELETE_SUB)
+    public String deleteWebhook(RedirectAttributes redirectAttributes) {
+        TelegramApiResponse res = telegramApiClient.deleteWebhook(false);
+        if (res.ok()) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_WEBHOOK_DELETE_SUCCESS);
+        } else {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.FLASH_WEBHOOK_DELETE_FAILED + res.description());
+        }
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 实时查询 Telegram 侧 Webhook 绑定与待处理消息信息。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_WEBHOOK_INFO_SUB)
+    public String inspectWebhook(RedirectAttributes redirectAttributes) {
+        TelegramApiResponse res = telegramApiClient.getWebhookInfo();
+        if (res.ok()) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_WEBHOOK_INFO, res.result());
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_WEBHOOK_INFO_SUCCESS);
+        } else {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.FLASH_WEBHOOK_INFO_FAILED + res.description());
+        }
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 保存余额、USDT、第三方网关与人工转账等支付通道配置。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_PAYMENTS_SUB)
+    public String savePaymentSettings(@RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean balanceEnabled,
+                                      @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean usdtEnabled,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_USDT_NETWORK) String usdtNetwork,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtAddress,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_USDT_RATE_STR) String usdtRate,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtCallbackSecret,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtNote,
+                                      @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean gatewayEnabled,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_GATEWAY_NAME) String gatewayName,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String gatewayApiUrl,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String gatewayMerchantId,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String gatewaySecretKey,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String gatewayNotifyUrl,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String gatewayReturnUrl,
+                                      @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean manualEnabled,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_MANUAL_TITLE) String manualTitle,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String manualInstructions,
+                                      RedirectAttributes redirectAttributes) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(SettingKeyConstants.PAY_BALANCE_ENABLED, String.valueOf(balanceEnabled));
+        values.put(SettingKeyConstants.PAY_USDT_ENABLED, String.valueOf(usdtEnabled));
+        values.put(SettingKeyConstants.PAY_USDT_NETWORK, usdtNetwork);
+        values.put(SettingKeyConstants.PAY_USDT_ADDRESS, usdtAddress);
+        values.put(SettingKeyConstants.PAY_USDT_RATE, usdtRate);
+        values.put(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET, usdtCallbackSecret);
+        values.put(SettingKeyConstants.PAY_USDT_NOTE, usdtNote);
+        values.put(SettingKeyConstants.PAY_GATEWAY_ENABLED, String.valueOf(gatewayEnabled));
+        values.put(SettingKeyConstants.PAY_GATEWAY_NAME, gatewayName);
+        values.put(SettingKeyConstants.PAY_GATEWAY_API_URL, gatewayApiUrl);
+        values.put(SettingKeyConstants.PAY_GATEWAY_MERCHANT_ID, gatewayMerchantId);
+        values.put(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY, gatewaySecretKey);
+        values.put(SettingKeyConstants.PAY_GATEWAY_NOTIFY_URL, gatewayNotifyUrl);
+        values.put(SettingKeyConstants.PAY_GATEWAY_RETURN_URL, gatewayReturnUrl);
+        values.put(SettingKeyConstants.PAY_MANUAL_ENABLED, String.valueOf(manualEnabled));
+        values.put(SettingKeyConstants.PAY_MANUAL_TITLE, manualTitle);
+        values.put(SettingKeyConstants.PAY_MANUAL_INSTRUCTIONS, manualInstructions);
+
+        settingService.updateSettings(values, SettingKeyConstants.CATEGORY_PAYMENT);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PAYMENT_SETTINGS_SAVED);
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 修改当前登录管理员密码。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_PASSWORD_SUB)
+    public String changePassword(Authentication authentication,
+                                 @RequestParam String oldPassword,
+                                 @RequestParam String newPassword,
+                                 RedirectAttributes redirectAttributes) {
+        try {
+            adminAccountService.changePassword(authentication.getName(), oldPassword, newPassword);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PASSWORD_UPDATED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+}

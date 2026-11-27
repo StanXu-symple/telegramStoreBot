@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡密库存管理 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1 th:text="'卡密池：' + ${product.name}">卡密池</h1>
+            <a th:href="@{/admin/products}" class="btn btn-sm btn-secondary">返回商品列表</a>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>批量导入卡密</span>
+                    <span class="badge badge-green" th:text="'当前可用：' + ${availableStock}"></span>
+                </div>
+                <form th:action="@{/admin/products/{id}/cards/import(id=${product.id})}" method="post">
+                    <div class="form-group">
+                        <label>卡密内容（每行一条，空行自动忽略）</label>
+                        <textarea name="rawCards" rows="6" required placeholder="ACCOUNT1----PASSWORD1&#10;ACCOUNT2----PASSWORD2"></textarea>
+                    </div>
+                    <button type="submit" class="btn">批量导入</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-title">卡密列表（共 <span th:text="${#lists.size(cards)}">0</span> 条）</div>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>卡密内容</th>
+                        <th>状态</th>
+                        <th>关联订单 ID</th>
+                        <th>入库时间</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(cards)}">
+                        <td colspan="6" class="muted">暂无卡密，请在上方导入</td>
+                    </tr>
+                    <tr th:each="card : ${cards}">
+                        <td th:text="${card.id}"></td>
+                        <td><code th:text="${card.cardContent}"></code></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${card.status.name() == 'AVAILABLE'} ? ' badge-green' : (${card.status.name() == 'RESERVED'} ? ' badge-yellow' : ' badge-gray')"
+                                  th:text="${card.status.label}"></span>
+                        </td>
+                        <td>
+                            <a th:if="${card.orderId != null}" th:href="@{/admin/orders/{id}(id=${card.orderId})}"
+                               th:text="'#' + ${card.orderId}"></a>
+                            <span th:if="${card.orderId == null}" class="muted">-</span>
+                        </td>
+                        <td th:text="${#temporals.format(card.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                        <td>
+                            <form th:if="${card.status.name() == 'AVAILABLE'}"
+                                  th:action="@{/admin/cards/{cardId}/delete(cardId=${card.id})}" method="post" class="inline-form"
+                                  onsubmit="return confirm('确认删除此未售出卡密？');">
+                                <input type="hidden" name="productId" th:value="${product.id}">
+                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                            <span th:if="${card.status.name() != 'AVAILABLE'}" class="muted">不可删除</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

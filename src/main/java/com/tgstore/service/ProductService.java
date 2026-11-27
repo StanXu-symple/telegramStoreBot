@@ -1,0 +1,315 @@
+package com.tgstore.service;
+
+import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.OrderConstants;
+import com.tgstore.constant.SettingKeyConstants;
+import com.tgstore.model.entity.CardKey;
+import com.tgstore.model.entity.Category;
+import com.tgstore.model.entity.Product;
+import com.tgstore.model.enums.CardKeyStatus;
+import com.tgstore.model.enums.DeliveryType;
+import com.tgstore.repository.CardKeyRepository;
+import com.tgstore.repository.CategoryRepository;
+import com.tgstore.repository.ProductRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 商品分类、商品目录与自动发货卡密池管理服务。
+ */
+@Service
+public class ProductService {
+
+    private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
+    private final CardKeyRepository cardKeyRepository;
+
+    public ProductService(CategoryRepository categoryRepository,
+                          ProductRepository productRepository,
+                          CardKeyRepository cardKeyRepository) {
+        this.categoryRepository = categoryRepository;
+        this.productRepository = productRepository;
+        this.cardKeyRepository = cardKeyRepository;
+    }
+
+    /**
+     * 查询全部分类（按排序权重升序）。
+     *
+     * @return 分类列表
+     */
+    public List<Category> listAllCategories() {
+        return categoryRepository.findAllByOrderBySortOrderAscIdAsc();
+    }
+
+    /**
+     * 查询面向机器人端展示的已启用分类。
+     *
+     * @return 已启用分类列表
+     */
+    public List<Category> listEnabledCategories() {
+        return categoryRepository.findByEnabledTrueOrderBySortOrderAscIdAsc();
+    }
+
+    /**
+     * 按 ID 查询单个分类。
+     *
+     * @param id 分类 ID
+     * @return 分类实体
+     */
+    public Category getCategory(Long id) {
+        return categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_CATEGORY_NOT_FOUND + id));
+    }
+
+    /**
+     * 新增或更新商品分类。
+     *
+     * @param id          分类 ID（为空表示新增）
+     * @param name        分类名称
+     * @param description 分类描述
+     * @param sortOrder   排序权重
+     * @param enabled     是否启用
+     * @return 保存后的分类实体
+     */
+    @Transactional
+    public Category saveCategory(Long id, String name, String description, Integer sortOrder, boolean enabled) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_CATEGORY_NAME_REQUIRED);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        Category category = id != null ? getCategory(id) : new Category();
+        if (category.getCreatedAt() == null) {
+            category.setCreatedAt(now);
+        }
+        category.setName(name.trim());
+        category.setDescription(description == null ? SettingKeyConstants.EMPTY : description.trim());
+        category.setSortOrder(sortOrder == null ? 0 : sortOrder);
+        category.setEnabled(enabled);
+        category.setUpdatedAt(now);
+        return categoryRepository.save(category);
+    }
+
+    /**
+     * 删除无关联商品的分类。
+     *
+     * @param id 分类 ID
+     */
+    @Transactional
+    public void deleteCategory(Long id) {
+        if (productRepository.countByCategoryId(id) > 0) {
+            throw new IllegalStateException(MessageConstants.ERR_CATEGORY_HAS_PRODUCTS);
+        }
+        categoryRepository.deleteById(id);
+    }
+
+    /**
+     * 查询全部商品（后台管理使用）。
+     *
+     * @return 商品列表
+     */
+    public List<Product> listAllProducts() {
+        return productRepository.findAllByOrderBySortOrderAscIdAsc();
+    }
+
+    /**
+     * 查询指定分类下已上架商品（机器人端使用）。
+     *
+     * @param categoryId 分类 ID
+     * @return 在售商品列表
+     */
+    public List<Product> listEnabledProductsByCategory(Long categoryId) {
+        return productRepository.findByCategoryIdAndEnabledTrueOrderBySortOrderAscIdAsc(categoryId);
+    }
+
+    /**
+     * 按 ID 查询商品。
+     *
+     * @param id 商品 ID
+     * @return 商品实体
+     */
+    public Product getProduct(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_PRODUCT_NOT_FOUND + id));
+    }
+
+    /**
+     * 新增或更新商品信息。
+     *
+     * @param id           商品 ID（为空表示新增）
+     * @param categoryId   所属分类 ID
+     * @param name         商品名称
+     * @param description  商品描述
+     * @param price        商品单价
+     * @param deliveryType 发货方式（自动卡密 / 人工发货）
+     * @param manualStock  人工发货库存
+     * @param minQuantity  单次最小购买量
+     * @param maxQuantity  单次最大购买量
+     * @param sortOrder    排序权重
+     * @param enabled      是否上架
+     * @return 保存后的商品实体
+     */
+    @Transactional
+    public Product saveProduct(Long id,
+                               Long categoryId,
+                               String name,
+                               String description,
+                               BigDecimal price,
+                               DeliveryType deliveryType,
+                               Integer manualStock,
+                               Integer minQuantity,
+                               Integer maxQuantity,
+                               Integer sortOrder,
+                               boolean enabled) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_NAME_REQUIRED);
+        }
+        if (categoryId == null || !categoryRepository.existsById(categoryId)) {
+            throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_CATEGORY_INVALID);
+        }
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_PRICE_INVALID);
+        }
+        DeliveryType actualType = (deliveryType == DeliveryType.MANUAL) ? DeliveryType.MANUAL : DeliveryType.AUTO_CARD;
+        int minQ = (minQuantity == null || minQuantity < 1) ? 1 : minQuantity;
+        int maxQ = (maxQuantity == null || maxQuantity < minQ)
+                ? Math.max(minQ, OrderConstants.DEFAULT_MAX_QUANTITY) : maxQuantity;
+
+        LocalDateTime now = LocalDateTime.now();
+        Product product = id != null ? getProduct(id) : new Product();
+        if (product.getCreatedAt() == null) {
+            product.setCreatedAt(now);
+        }
+        product.setCategoryId(categoryId);
+        product.setName(name.trim());
+        product.setDescription(description == null ? SettingKeyConstants.EMPTY : description.trim());
+        product.setPrice(price);
+        product.setDeliveryType(actualType);
+        product.setManualStock(manualStock == null || manualStock < 0 ? 0 : manualStock);
+        product.setMinQuantity(minQ);
+        product.setMaxQuantity(maxQ);
+        product.setSortOrder(sortOrder == null ? 0 : sortOrder);
+        product.setEnabled(enabled);
+        product.setUpdatedAt(now);
+        return productRepository.save(product);
+    }
+
+    /**
+     * 切换商品上下架状态。
+     *
+     * @param id 商品 ID
+     */
+    @Transactional
+    public void toggleProductEnabled(Long id) {
+        Product product = getProduct(id);
+        product.setEnabled(!Boolean.TRUE.equals(product.getEnabled()));
+        product.setUpdatedAt(LocalDateTime.now());
+        productRepository.save(product);
+    }
+
+    /**
+     * 计算商品当前实时可售库存。
+     *
+     * @param product 商品实体
+     * @return 自动发货商品返回可用卡密数量，人工发货商品返回 manualStock
+     */
+    public int getAvailableStock(Product product) {
+        if (product.getDeliveryType() == DeliveryType.AUTO_CARD) {
+            return (int) cardKeyRepository.countByProductIdAndStatus(product.getId(), CardKeyStatus.AVAILABLE);
+        }
+        return product.getManualStock() == null ? 0 : product.getManualStock();
+    }
+
+    /**
+     * 批量汇总商品 ID 到实时库存的映射。
+     *
+     * @param products 商品列表
+     * @return 商品 ID -> 可用库存映射
+     */
+    public Map<Long, Integer> getAvailableStockMap(List<Product> products) {
+        Map<Long, Integer> stockMap = new HashMap<>();
+        for (Product product : products) {
+            stockMap.put(product.getId(), getAvailableStock(product));
+        }
+        return stockMap;
+    }
+
+    /**
+     * 查找库存低于等于阈值的已上架商品列表。
+     *
+     * @param threshold 低库存告警阈值
+     * @return 低库存商品列表
+     */
+    public List<Product> findLowStockProducts(int threshold) {
+        List<Product> result = new ArrayList<>();
+        for (Product product : listAllProducts()) {
+            if (Boolean.TRUE.equals(product.getEnabled()) && getAvailableStock(product) <= threshold) {
+                result.add(product);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 查询商品关联的全部卡密记录。
+     *
+     * @param productId 商品 ID
+     * @return 卡密列表（按入库倒序）
+     */
+    public List<CardKey> listCardsByProduct(Long productId) {
+        return cardKeyRepository.findByProductIdOrderByIdDesc(productId);
+    }
+
+    /**
+     * 按行批量导入卡密至商品卡密池，自动忽略空白行。
+     *
+     * @param productId 商品 ID
+     * @param rawLines  多行原始卡密文本
+     * @return 实际导入条数
+     */
+    @Transactional
+    public int importCards(Long productId, String rawLines) {
+        Product product = getProduct(productId);
+        if (rawLines == null || rawLines.isBlank()) {
+            return 0;
+        }
+        String[] lines = rawLines.split(OrderConstants.LINE_SPLIT_REGEX);
+        LocalDateTime now = LocalDateTime.now();
+        int imported = 0;
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            CardKey card = new CardKey();
+            card.setProductId(product.getId());
+            card.setCardContent(trimmed);
+            card.setStatus(CardKeyStatus.AVAILABLE);
+            card.setCreatedAt(now);
+            cardKeyRepository.save(card);
+            imported++;
+        }
+        return imported;
+    }
+
+    /**
+     * 删除未售出且未预占的卡密记录。
+     *
+     * @param cardId 卡密 ID
+     */
+    @Transactional
+    public void deleteCard(Long cardId) {
+        CardKey card = cardKeyRepository.findById(cardId)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_CARD_NOT_FOUND));
+        if (card.getStatus() != CardKeyStatus.AVAILABLE) {
+            throw new IllegalStateException(MessageConstants.ERR_CARD_CANNOT_DELETE);
+        }
+        cardKeyRepository.delete(card);
+    }
+}

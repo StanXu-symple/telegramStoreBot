@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<body>
+
+<aside th:fragment="sidebar" class="sidebar">
+    <div class="sidebar-brand" th:text="${storeName}">Telegram 数字商城</div>
+    <nav class="sidebar-nav">
+        <a th:href="@{/admin}" class="nav-link" th:classappend="${currentUri == '/admin'} ? ' active'">仪表盘</a>
+        <a th:href="@{/admin/categories}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/categories')} ? ' active'">商品分类</a>
+        <a th:href="@{/admin/products}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/products')} ? ' active'">商品与卡密</a>
+        <a th:href="@{/admin/orders}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/orders')} ? ' active'">订单管理</a>
+        <a th:href="@{/admin/users}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/users')} ? ' active'">用户与余额</a>
+        <a th:href="@{/admin/settings}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/settings')} ? ' active'">Bot 与支付配置</a>
+    </nav>
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-secondary" style="width: 100%;">退出登录</button>
+        </form>
+    </div>
+</aside>
+
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+</div>
+
+</body>
+</html>

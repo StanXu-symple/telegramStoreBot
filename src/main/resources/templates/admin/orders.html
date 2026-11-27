@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订单管理 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1>订单管理</h1>
+            <span class="muted">支持人工审核到账、手动发货、取消与余额退款</span>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="tabs">
+                <a th:href="@{/admin/orders}" class="tab-pill" th:classappend="${selectedStatus == null} ? ' active'">全部订单</a>
+                <a th:each="st : ${statuses}"
+                   th:href="@{/admin/orders(status=${st.name()})}"
+                   class="tab-pill"
+                   th:classappend="${selectedStatus == st} ? ' active'"
+                   th:text="${st.label}"></a>
+            </div>
+
+            <div class="card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>订单号</th>
+                        <th>类型</th>
+                        <th>买家</th>
+                        <th>商品 / 内容</th>
+                        <th>金额 / 实付</th>
+                        <th>支付方式</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(orders)}">
+                        <td colspan="9" class="muted">暂无符合条件的订单</td>
+                    </tr>
+                    <tr th:each="o : ${orders}">
+                        <td><a th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.orderNo}"></a></td>
+                        <td th:text="${o.orderType.label}"></td>
+                        <td>
+                            <span th:if="${userMap[o.tgUserId] != null}" th:text="${userMap[o.tgUserId].displayName}"></span>
+                            <div class="muted" th:if="${userMap[o.tgUserId] != null}" th:text="'TG:' + ${userMap[o.tgUserId].telegramId}"></div>
+                        </td>
+                        <td th:text="${o.productName + ' × ' + o.quantity}"></td>
+                        <td>
+                            <div th:text="${o.totalAmount + ' ' + storeCurrency}"></div>
+                            <div class="muted" th:text="${o.payAmount + ' ' + o.payCurrency}"></div>
+                        </td>
+                        <td th:text="${o.paymentMethod.label}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${o.status.name() == 'COMPLETED'} ? ' badge-green' : (${o.status.name() == 'PENDING_REVIEW' or o.status.name() == 'PAID_WAITING_DELIVERY'} ? ' badge-yellow' : (${o.status.name() == 'PENDING_PAYMENT'} ? ' badge-blue' : ' badge-gray'))"
+                                  th:text="${o.status.label}"></span>
+                        </td>
+                        <td th:text="${#temporals.format(o.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td>
+                            <a th:href="@{/admin/orders/{id}(id=${o.id})}" class="btn btn-sm">处理 / 详情</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>
