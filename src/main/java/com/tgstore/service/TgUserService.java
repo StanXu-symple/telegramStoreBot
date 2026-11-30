@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Telegram 用户档案、交互会话状态与站内余额流水服务。
@@ -66,6 +67,16 @@ public class TgUserService {
     public TgUser getById(Long id) {
         return tgUserRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_USER_NOT_FOUND + id));
+    }
+
+    /**
+     * 按 Telegram 数字 ID 查询用户（邀请人解析等场景使用，不存在时返回空）。
+     *
+     * @param telegramId Telegram 用户数字 ID
+     * @return 用户实体或空
+     */
+    public Optional<TgUser> getByTelegramId(Long telegramId) {
+        return tgUserRepository.findByTelegramId(telegramId);
     }
 
     /**

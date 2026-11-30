@@ -6,10 +6,13 @@ import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.CardKey;
 import com.tgstore.model.entity.Category;
 import com.tgstore.model.entity.Product;
+import com.tgstore.model.entity.ProductDetail;
 import com.tgstore.model.enums.CardKeyStatus;
 import com.tgstore.model.enums.DeliveryType;
+import com.tgstore.model.enums.ProductForm;
 import com.tgstore.repository.CardKeyRepository;
 import com.tgstore.repository.CategoryRepository;
+import com.tgstore.repository.ProductDetailRepository;
 import com.tgstore.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,13 +33,16 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final CardKeyRepository cardKeyRepository;
+    private final ProductDetailRepository productDetailRepository;
 
     public ProductService(CategoryRepository categoryRepository,
                           ProductRepository productRepository,
-                          CardKeyRepository cardKeyRepository) {
+                          CardKeyRepository cardKeyRepository,
+                          ProductDetailRepository productDetailRepository) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.cardKeyRepository = cardKeyRepository;
+        this.productDetailRepository = productDetailRepository;
     }
 
     /**
@@ -176,7 +182,9 @@ public class ProductService {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_PRICE_INVALID);
         }
-        DeliveryType actualType = (deliveryType == DeliveryType.MANUAL) ? DeliveryType.MANUAL : DeliveryType.AUTO_CARD;
+        // 供应商代发与人工发货共用人工库存计数；其余情况一律按卡密自动发货处理
+        DeliveryType actualType = (deliveryType == DeliveryType.MANUAL || deliveryType == DeliveryType.SUPPLIER)
+                ? deliveryType : DeliveryType.AUTO_CARD;
         int minQ = (minQuantity == null || minQuantity < 1) ? 1 : minQuantity;
         int maxQ = (maxQuantity == null || maxQuantity < minQ)
                 ? Math.max(minQ, OrderConstants.DEFAULT_MAX_QUANTITY) : maxQuantity;
@@ -296,6 +304,40 @@ public class ProductService {
             imported++;
         }
         return imported;
+    }
+
+    /**
+     * 查询商品扩展信息（发货形态、保修与时长），未填写时返回 null。
+     *
+     * @param productId 商品 ID
+     * @return 商品扩展信息或 null
+     */
+    public ProductDetail getProductDetail(Long productId) {
+        return productDetailRepository.findById(productId).orElse(null);
+    }
+
+    /**
+     * 保存商品扩展信息（发货形态、保修与时长说明）。
+     *
+     * @param productId 商品 ID
+     * @param form      发货形态
+     * @param warranty  保修说明
+     * @param duration  时长说明
+     * @return 保存后的扩展信息
+     */
+    @Transactional
+    public ProductDetail saveProductDetail(Long productId, ProductForm form, String warranty, String duration) {
+        LocalDateTime now = LocalDateTime.now();
+        ProductDetail detail = productDetailRepository.findById(productId).orElseGet(ProductDetail::new);
+        if (detail.getCreatedAt() == null) {
+            detail.setProductId(productId);
+            detail.setCreatedAt(now);
+        }
+        detail.setForm(form);
+        detail.setWarranty(warranty == null ? null : warranty.trim());
+        detail.setDuration(duration == null ? null : duration.trim());
+        detail.setUpdatedAt(now);
+        return productDetailRepository.save(detail);
     }
 
     /**

@@ -13,6 +13,7 @@ import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.OrderStatus;
 import com.tgstore.model.enums.OrderType;
 import com.tgstore.model.enums.PaymentMethod;
+import com.tgstore.model.enums.UsdtNetwork;
 import com.tgstore.model.enums.UserStatus;
 import com.tgstore.repository.CardKeyRepository;
 import com.tgstore.repository.ProductRepository;
@@ -30,6 +31,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -115,6 +117,7 @@ public class OrderService {
 
     /**
      * 创建商品购买订单并原子预占库存；若选择站内余额支付则立即扣款并触发发货。
+     * USDT 支付使用旧版默认网络（兼容历史调用）。
      *
      * @param tgUserId      用户主键 ID
      * @param productId     商品 ID
@@ -124,6 +127,23 @@ public class OrderService {
      */
     @Transactional
     public StoreOrder createProductOrder(Long tgUserId, Long productId, int quantity, PaymentMethod paymentMethod) {
+        return createProductOrder(tgUserId, productId, quantity, paymentMethod, null);
+    }
+
+    /**
+     * 创建商品购买订单并原子预占库存；若选择站内余额支付则立即扣款并触发发货。
+     * USDT 支付时按指定网络生成精确付款金额（换算金额 + 0.0001 后缀），15 分钟过期。
+     *
+     * @param tgUserId      用户主键 ID
+     * @param productId     商品 ID
+     * @param quantity      购买数量
+     * @param paymentMethod 支付方式
+     * @param usdtNetwork   USDT 收款网络（非 USDT 支付时忽略，为空则使用配置默认网络）
+     * @return 创建后的订单实体
+     */
+    @Transactional
+    public StoreOrder createProductOrder(Long tgUserId, Long productId, int quantity, PaymentMethod paymentMethod,
+                                         UsdtNetwork usdtNetwork) {
         TgUser user = tgUserService.getById(tgUserId);
         if (user.getStatus() == UserStatus.BANNED) {
             throw new IllegalStateException(MessageConstants.ERR_USER_BANNED_ORDER);
@@ -153,8 +173,7 @@ public class OrderService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        int expireMinutes = Math.max(OrderConstants.MIN_EXPIRE_MINUTES,
-                settingService.getInt(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, OrderConstants.DEFAULT_EXPIRE_MINUTES));
+        int expireMinutes = orderExpireMinutes(paymentMethod);
 
         StoreOrder order = new StoreOrder();
         order.setOrderNo(generateOrderNo(OrderConstants.PREFIX_PRODUCT_ORDER));
@@ -172,7 +191,7 @@ public class OrderService {
         order.setCreatedAt(now);
         order.setUpdatedAt(now);
 
-        configurePaymentPricing(order, paymentMethod, totalAmount);
+        configurePaymentPricing(order, paymentMethod, totalAmount, usdtNetwork);
 
         // 先持久化以获取订单主键，用于卡密预占绑定
         order = orderRepository.save(order);
@@ -213,7 +232,7 @@ public class OrderService {
     }
 
     /**
-     * 创建站内余额充值订单。
+     * 创建站内余额充值订单（USDT 支付使用旧版默认网络，兼容历史调用）。
      *
      * @param tgUserId      用户主键 ID
      * @param amount        充值金额
@@ -222,6 +241,23 @@ public class OrderService {
      */
     @Transactional
     public StoreOrder createRechargeOrder(Long tgUserId, BigDecimal amount, PaymentMethod paymentMethod) {
+        return createRechargeOrder(tgUserId, amount, paymentMethod, null);
+    }
+
+    /**
+     * 创建站内余额充值订单。
+     * 充值金额上下限由管理后台配置（默认 $0 ~ $500），最多 2 位小数；
+     * USDT 支付时按指定网络生成精确付款金额，15 分钟过期。
+     *
+     * @param tgUserId      用户主键 ID
+     * @param amount        充值金额
+     * @param paymentMethod 充值支付方式（不允许使用站内余额）
+     * @param usdtNetwork   USDT 收款网络（非 USDT 支付时忽略，为空则使用配置默认网络）
+     * @return 创建后的充值订单
+     */
+    @Transactional
+    public StoreOrder createRechargeOrder(Long tgUserId, BigDecimal amount, PaymentMethod paymentMethod,
+                                          UsdtNetwork usdtNetwork) {
         TgUser user = tgUserService.getById(tgUserId);
         if (user.getStatus() == UserStatus.BANNED) {
             throw new IllegalStateException(MessageConstants.ERR_USER_BANNED_OP);
@@ -229,15 +265,19 @@ public class OrderService {
         if (paymentMethod == PaymentMethod.BALANCE || !settingService.isPaymentMethodEnabled(paymentMethod, true)) {
             throw new IllegalStateException(MessageConstants.ERR_RECHARGE_METHOD_DISABLED);
         }
-        if (amount == null || amount.compareTo(BigDecimal.ONE) < 0
-                || amount.compareTo(OrderConstants.MAX_RECHARGE_AMOUNT) > 0) {
-            throw new IllegalArgumentException(MessageConstants.ERR_RECHARGE_AMOUNT_RANGE);
+        BigDecimal minAmount = settingService.getBigDecimal(SettingKeyConstants.RECHARGE_MIN_AMOUNT,
+                OrderConstants.DEFAULT_RECHARGE_MIN_AMOUNT);
+        BigDecimal maxAmount = settingService.getBigDecimal(SettingKeyConstants.RECHARGE_MAX_AMOUNT,
+                OrderConstants.DEFAULT_RECHARGE_MAX_AMOUNT);
+        if (amount == null || amount.compareTo(minAmount) < 0 || amount.compareTo(maxAmount) > 0
+                || amount.scale() > OrderConstants.RECHARGE_AMOUNT_SCALE) {
+            throw new IllegalArgumentException(String.format(MessageConstants.ERR_RECHARGE_AMOUNT_RANGE_FMT,
+                    minAmount.toPlainString(), maxAmount.toPlainString()));
         }
 
         BigDecimal normalized = amount.setScale(2, RoundingMode.HALF_UP);
         LocalDateTime now = LocalDateTime.now();
-        int expireMinutes = Math.max(OrderConstants.MIN_EXPIRE_MINUTES,
-                settingService.getInt(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, OrderConstants.DEFAULT_EXPIRE_MINUTES));
+        int expireMinutes = orderExpireMinutes(paymentMethod);
 
         StoreOrder order = new StoreOrder();
         order.setOrderNo(generateOrderNo(OrderConstants.PREFIX_RECHARGE_ORDER));
@@ -254,7 +294,7 @@ public class OrderService {
         order.setCreatedAt(now);
         order.setUpdatedAt(now);
 
-        configurePaymentPricing(order, paymentMethod, normalized);
+        configurePaymentPricing(order, paymentMethod, normalized, usdtNetwork);
         order = orderRepository.save(order);
 
         if (paymentMethod == PaymentMethod.THIRD_PARTY) {
@@ -353,7 +393,11 @@ public class OrderService {
         order = orderRepository.save(order);
 
         TgUser user = tgUserService.getById(order.getTgUserId());
-        String msg = "<b>✅ 订单已发货</b>\n\n"
+        // 供应商代发商品的发货通知明确写出供应商已完成订单
+        String title = order.getDeliveryType() == DeliveryType.SUPPLIER
+                ? "<b>✅ " + MessageConstants.TG_SUPPLIER_DELIVERED + "</b>"
+                : "<b>✅ 订单已发货</b>";
+        String msg = title + "\n\n"
                 + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
                 + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n\n"
                 + "<b>发货内容：</b>\n<pre>" + TelegramTextUtil.escapeHtml(order.getDeliveryContent()) + "</pre>";
@@ -426,8 +470,9 @@ public class OrderService {
         if (order.getStatus() != OrderStatus.PAID_WAITING_DELIVERY && order.getStatus() != OrderStatus.COMPLETED) {
             throw new IllegalStateException(MessageConstants.ERR_ORDER_REFUND_STATUS_INVALID);
         }
-        // 未发货的人工商品退款时同步回补人工库存
-        if (order.getStatus() == OrderStatus.PAID_WAITING_DELIVERY && order.getDeliveryType() == DeliveryType.MANUAL) {
+        // 未发货的人工/供应商代发商品退款时同步回补人工库存
+        if (order.getStatus() == OrderStatus.PAID_WAITING_DELIVERY
+                && (order.getDeliveryType() == DeliveryType.MANUAL || order.getDeliveryType() == DeliveryType.SUPPLIER)) {
             releaseOrderStock(order);
         }
         TgUser user = tgUserService.changeBalance(
@@ -563,19 +608,50 @@ public class OrderService {
             return order;
         }
 
-        // 人工发货商品：确认收款后进入待发货队列
+        // 人工/供应商代发商品：确认收款后进入待发货队列，供应商代发提示由供应商处理
         order.setStatus(OrderStatus.PAID_WAITING_DELIVERY);
         order.setUpdatedAt(now);
         order = orderRepository.save(order);
 
         if (sendNotification) {
-            String msg = "<b>✅ 支付成功，等待人工发货</b>\n\n"
+            String waitingText = order.getDeliveryType() == DeliveryType.SUPPLIER
+                    ? MessageConstants.TG_SUPPLIER_PENDING + "，请稍候。"
+                    : "管理员确认后将第一时间通过机器人发送发货内容。";
+            String msg = "<b>✅ 支付成功，等待发货</b>\n\n"
                     + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
                     + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n"
-                    + "管理员确认后将第一时间通过机器人发送发货内容。";
+                    + waitingText;
             telegramNotifier.notifyUser(user.getTelegramId(), msg);
         }
         return order;
+    }
+
+    /**
+     * 按（网络，精确金额）匹配待支付 USDT 订单并确认收款。
+     * <p>监听方收到链上转账后调用本方法：同一网络下精确金额唯一，因此命中即为该单；
+     * 若同金额出现多单（理论上不应发生），取最早创建的一单。未命中时返回空，
+     * 不产生任何状态变更。原 TxHash 回调方式仍保留作兼容。</p>
+     *
+     * @param network 收款网络
+     * @param amount  链上到账精确金额
+     * @param txHash  链上交易哈希（可为空）
+     * @return 匹配并确认的订单，未匹配返回空
+     */
+    @Transactional
+    public Optional<StoreOrder> confirmPaymentByExactAmount(UsdtNetwork network, BigDecimal amount, String txHash) {
+        if (network == null || amount == null) {
+            return Optional.empty();
+        }
+        String payCurrency = OrderConstants.PAY_CURRENCY_USDT_PREFIX + network.getCode();
+        List<StoreOrder> candidates = orderRepository.findByStatusAndPayCurrencyAndPayAmount(
+                OrderStatus.PENDING_PAYMENT, payCurrency, amount.setScale(4, RoundingMode.HALF_UP));
+        if (candidates.isEmpty()) {
+            return Optional.empty();
+        }
+        // 同金额多单时取最早创建的一单
+        candidates.sort((a, b) -> a.getCreatedAt().compareTo(b.getCreatedAt()));
+        StoreOrder order = candidates.get(0);
+        return Optional.of(confirmPayment(order.getOrderNo(), txHash, MessageConstants.REMARK_USDT_EXACT_MATCH));
     }
 
     private void releaseOrderStock(StoreOrder order) {
@@ -591,7 +667,8 @@ public class OrderService {
                     cardKeyRepository.save(card);
                 }
             }
-        } else if (order.getDeliveryType() == DeliveryType.MANUAL) {
+        } else if (order.getDeliveryType() == DeliveryType.MANUAL || order.getDeliveryType() == DeliveryType.SUPPLIER) {
+            // 人工发货与供应商代发共用人工库存计数
             productRepository.findById(order.getProductId()).ifPresent(product -> {
                 product.setManualStock((product.getManualStock() == null ? 0 : product.getManualStock()) + order.getQuantity());
                 product.setUpdatedAt(LocalDateTime.now());
@@ -600,12 +677,39 @@ public class OrderService {
         }
     }
 
-    private void configurePaymentPricing(StoreOrder order, PaymentMethod paymentMethod, BigDecimal totalAmount) {
+    /**
+     * 计算订单过期时间：USDT 订单使用精确金额专属过期（默认 15 分钟），其余订单使用通用过期。
+     *
+     * @param paymentMethod 支付方式
+     * @return 过期分钟数
+     */
+    private int orderExpireMinutes(PaymentMethod paymentMethod) {
+        if (paymentMethod == PaymentMethod.USDT) {
+            return paymentGatewayService.usdtExpireMinutes();
+        }
+        return Math.max(OrderConstants.MIN_EXPIRE_MINUTES,
+                settingService.getInt(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, OrderConstants.DEFAULT_EXPIRE_MINUTES));
+    }
+
+    /**
+     * 计算订单应付金额与计价币种。
+     * USDT 支付使用精确金额（换算金额 + 0.0001 后缀，4 位小数）与网络后缀币种，
+     * 其余支付方式按原价与商城基础货币计价。
+     *
+     * @param order         订单实体
+     * @param paymentMethod 支付方式
+     * @param totalAmount   订单总价（基础货币）
+     * @param usdtNetwork   USDT 收款网络（非 USDT 支付时忽略，为空则使用配置默认网络）
+     */
+    private void configurePaymentPricing(StoreOrder order, PaymentMethod paymentMethod, BigDecimal totalAmount,
+                                         UsdtNetwork usdtNetwork) {
         String storeCurrency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
         if (paymentMethod == PaymentMethod.USDT) {
-            order.setPayAmount(paymentGatewayService.calculateUsdtAmount(totalAmount));
-            order.setPayCurrency(OrderConstants.PAY_CURRENCY_USDT_PREFIX
-                    + settingService.get(SettingKeyConstants.PAY_USDT_NETWORK, SettingKeyConstants.DEFAULT_USDT_NETWORK));
+            UsdtNetwork network = usdtNetwork != null ? usdtNetwork
+                    : UsdtNetwork.fromCode(settingService.get(SettingKeyConstants.PAY_USDT_NETWORK,
+                    SettingKeyConstants.DEFAULT_USDT_NETWORK));
+            order.setPayAmount(paymentGatewayService.calculateUsdtExactAmount(totalAmount, network));
+            order.setPayCurrency(OrderConstants.PAY_CURRENCY_USDT_PREFIX + network.getCode());
         } else {
             order.setPayAmount(totalAmount);
             order.setPayCurrency(storeCurrency);

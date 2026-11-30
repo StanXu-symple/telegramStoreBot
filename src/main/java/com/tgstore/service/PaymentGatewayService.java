@@ -1,9 +1,13 @@
 package com.tgstore.service;
 
 import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.OrderConstants;
 import com.tgstore.constant.PaymentConstants;
 import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.StoreOrder;
+import com.tgstore.model.enums.OrderStatus;
+import com.tgstore.model.enums.UsdtNetwork;
+import com.tgstore.repository.StoreOrderRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -23,9 +27,11 @@ import java.util.TreeMap;
 public class PaymentGatewayService {
 
     private final SystemSettingService settingService;
+    private final StoreOrderRepository storeOrderRepository;
 
-    public PaymentGatewayService(SystemSettingService settingService) {
+    public PaymentGatewayService(SystemSettingService settingService, StoreOrderRepository storeOrderRepository) {
         this.settingService = settingService;
+        this.storeOrderRepository = storeOrderRepository;
     }
 
     /**
@@ -40,6 +46,66 @@ public class PaymentGatewayService {
             rate = BigDecimal.ONE;
         }
         return baseAmount.multiply(rate).setScale(2, RoundingMode.UP);
+    }
+
+    /**
+     * 计算 USDT 精确付款金额：换算金额（2 位小数）+ 识别后缀（默认 0.0001）。
+     * <p>与 Jk Digital 的精确金额识别机制一致：同一网络下每单的应付金额尾数唯一，
+     * 监听方按（网络，精确金额）匹配待支付订单，无需用户提交 TxHash。
+     * 若同网络已存在相同精确金额的待支付订单，后缀按步长递增直至唯一。</p>
+     *
+     * @param baseAmount 商城基础货币金额
+     * @param network    收款网络
+     * @return 唯一精确付款金额（4 位小数）
+     */
+    public BigDecimal calculateUsdtExactAmount(BigDecimal baseAmount, UsdtNetwork network) {
+        BigDecimal base = calculateUsdtAmount(baseAmount);
+        BigDecimal suffix = settingService.getBigDecimal(SettingKeyConstants.PAY_USDT_EXACT_SUFFIX,
+                new BigDecimal(SettingKeyConstants.DEFAULT_USDT_EXACT_SUFFIX_STR));
+        if (suffix.compareTo(BigDecimal.ZERO) <= 0) {
+            suffix = new BigDecimal(SettingKeyConstants.DEFAULT_USDT_EXACT_SUFFIX_STR);
+        }
+        BigDecimal step = OrderConstants.USDT_EXACT_AMOUNT_STEP;
+        BigDecimal candidate = base.add(suffix).setScale(4, RoundingMode.HALF_UP);
+        String payCurrency = OrderConstants.PAY_CURRENCY_USDT_PREFIX + network.getCode();
+        // 同网络同金额的待支付订单会互相干扰匹配，递增后缀直至唯一
+        while (!storeOrderRepository.findByStatusAndPayCurrencyAndPayAmount(
+                OrderStatus.PENDING_PAYMENT, payCurrency, candidate).isEmpty()) {
+            candidate = candidate.add(step).setScale(4, RoundingMode.HALF_UP);
+        }
+        return candidate;
+    }
+
+    /**
+     * 取指定网络的 USDT 收款地址；该网络未配置时回落到旧版单地址配置。
+     *
+     * @param network 收款网络
+     * @return 收款地址（未配置时返回空串）
+     */
+    public String usdtAddressFor(UsdtNetwork network) {
+        String key = switch (network) {
+            case BEP20 -> SettingKeyConstants.PAY_USDT_ADDRESS_BEP20;
+            case TON -> SettingKeyConstants.PAY_USDT_ADDRESS_TON;
+            case POLYGON -> SettingKeyConstants.PAY_USDT_ADDRESS_POLYGON;
+            // TRC20 为旧版网络，直接使用旧版单地址配置
+            case TRC20 -> SettingKeyConstants.PAY_USDT_ADDRESS;
+        };
+        String address = settingService.getRaw(key);
+        if (address.isBlank()) {
+            address = settingService.getRaw(SettingKeyConstants.PAY_USDT_ADDRESS);
+        }
+        return address;
+    }
+
+    /**
+     * 取 USDT 精确金额订单过期时间（分钟）。
+     *
+     * @return 过期分钟数
+     */
+    public int usdtExpireMinutes() {
+        int minutes = settingService.getInt(SettingKeyConstants.PAY_USDT_EXPIRE_MINUTES,
+                OrderConstants.DEFAULT_USDT_EXPIRE_MINUTES);
+        return Math.max(minutes, OrderConstants.MIN_EXPIRE_MINUTES);
     }
 
     /**

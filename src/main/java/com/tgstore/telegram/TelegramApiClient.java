@@ -30,6 +30,12 @@ public class TelegramApiClient implements TelegramNotifier {
 
     private static final Logger log = LoggerFactory.getLogger(TelegramApiClient.class);
 
+    /** 对外发送类调用的节流锁（sendMessage / editMessageText 共用） */
+    private final Object throttleLock = new Object();
+
+    /** 上一次对外发送类调用完成的时间戳（毫秒） */
+    private long lastSendAtMillis = 0L;
+
     private final SystemSettingService settingService;
     private final String apiBaseUrl;
 
@@ -62,6 +68,7 @@ public class TelegramApiClient implements TelegramNotifier {
      * @return Telegram API 响应
      */
     public TelegramApiResponse sendMessage(Long chatId, String htmlText, InlineKeyboardMarkup replyMarkup) {
+        throttleOutgoing();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put(TelegramApiConstants.FIELD_CHAT_ID, chatId);
         body.put(TelegramApiConstants.FIELD_TEXT, htmlText);
@@ -83,6 +90,7 @@ public class TelegramApiClient implements TelegramNotifier {
      * @return Telegram API 响应
      */
     public TelegramApiResponse editMessageText(Long chatId, Long messageId, String htmlText, InlineKeyboardMarkup replyMarkup) {
+        throttleOutgoing();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put(TelegramApiConstants.FIELD_CHAT_ID, chatId);
         body.put(TelegramApiConstants.FIELD_MESSAGE_ID, messageId);
@@ -164,6 +172,32 @@ public class TelegramApiClient implements TelegramNotifier {
      */
     public TelegramApiResponse getMe() {
         return postMethod(TelegramApiConstants.METHOD_GET_ME, Map.of());
+    }
+
+    /**
+     * 对外发送类调用节流：按后台配置的每秒请求上限（默认 3 请求/秒，与 Jk 实测一致）
+     * 控制 sendMessage / editMessageText 的最小发送间隔，避免触发 Telegram 限流。
+     * answerCallbackQuery 不计入节流。
+     */
+    private void throttleOutgoing() {
+        int perSecond = settingService.getInt(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND,
+                Integer.parseInt(SettingKeyConstants.DEFAULT_RATE_LIMIT_PER_SECOND_STR));
+        if (perSecond <= 0) {
+            return;
+        }
+        long minIntervalMillis = 1000L / perSecond;
+        synchronized (throttleLock) {
+            long now = System.currentTimeMillis();
+            long waitMillis = minIntervalMillis - (now - lastSendAtMillis);
+            if (waitMillis > 0) {
+                try {
+                    Thread.sleep(waitMillis);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            lastSendAtMillis = System.currentTimeMillis();
+        }
     }
 
     private TelegramApiResponse postMethod(String method, Map<String, Object> payload) {
