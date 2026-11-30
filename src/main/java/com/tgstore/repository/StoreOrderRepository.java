@@ -36,4 +36,19 @@ public interface StoreOrderRepository extends JpaRepository<StoreOrder, Long> {
             "WHERE o.status IN :statuses AND o.orderType = com.tgstore.model.enums.OrderType.PRODUCT " +
             "AND o.createdAt >= :since")
     BigDecimal sumSalesAmountSince(@Param("statuses") List<OrderStatus> statuses, @Param("since") LocalDateTime since);
+
+    /** 统计某用户已支付商品订单的累计消费（用于会员等级判定） */
+    @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM StoreOrder o " +
+            "WHERE o.tgUserId = :tgUserId AND o.status IN :statuses " +
+            "AND o.orderType = com.tgstore.model.enums.OrderType.PRODUCT")
+    BigDecimal sumUserPaidAmount(@Param("tgUserId") Long tgUserId, @Param("statuses") List<OrderStatus> statuses);
+
+    /** 统计某用户指定状态的订单数（用于个人卡片四类订单数） */
+    long countByTgUserIdAndStatusIn(Long tgUserId, List<OrderStatus> statuses);
+
+    /** 统计某用户全部订单数 */
+    long countByTgUserId(Long tgUserId);
+
+    /** 查找某网络下待支付且应付金额完全相同的 USDT 订单（用于精确金额匹配与去重） */
+    List<StoreOrder> findByStatusAndPayCurrencyAndPayAmount(OrderStatus status, String payCurrency, BigDecimal payAmount);
 }

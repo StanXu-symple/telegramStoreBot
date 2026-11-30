@@ -120,3 +120,105 @@ CREATE TABLE IF NOT EXISTS balance_log (
 );
 
 CREATE INDEX IF NOT EXISTS idx_balance_log_user ON balance_log (tg_user_id);
+
+-- 用户偏好设置：语言选择与通知开关，与 tg_user 一对一扩展（避免对既有表做 ALTER）
+CREATE TABLE IF NOT EXISTS user_preference (
+    tg_user_id            INTEGER PRIMARY KEY,
+    language_code         TEXT,
+    notifications_enabled INTEGER NOT NULL DEFAULT 1,
+    created_at            TEXT NOT NULL,
+    updated_at            TEXT NOT NULL,
+    FOREIGN KEY (tg_user_id) REFERENCES tg_user (id)
+);
+
+-- 用户邀请关系：被邀请人首次通过 start=ref_<邀请人 Telegram ID> 进店时建档，只记首次邀请人
+CREATE TABLE IF NOT EXISTS user_referral (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    tg_user_id            INTEGER NOT NULL UNIQUE,
+    referrer_tg_user_id   INTEGER NOT NULL,
+    created_at            TEXT NOT NULL,
+    FOREIGN KEY (tg_user_id) REFERENCES tg_user (id),
+    FOREIGN KEY (referrer_tg_user_id) REFERENCES tg_user (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_referral_referrer ON user_referral (referrer_tg_user_id);
+
+-- 用户商品收藏：同一用户对同一商品最多一条记录
+CREATE TABLE IF NOT EXISTS user_favorite (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    tg_user_id INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (tg_user_id) REFERENCES tg_user (id),
+    FOREIGN KEY (product_id) REFERENCES product (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_favorite_user ON user_favorite (tg_user_id);
+CREATE INDEX IF NOT EXISTS idx_user_favorite_product ON user_favorite (product_id);
+
+-- 站内工单：用户通过 /help 两步提问创建，客服在管理后台回复
+CREATE TABLE IF NOT EXISTS support_ticket (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_no  TEXT NOT NULL UNIQUE,
+    tg_user_id INTEGER NOT NULL,
+    subject    TEXT NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'OPEN',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (tg_user_id) REFERENCES tg_user (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_support_ticket_user ON support_ticket (tg_user_id);
+CREATE INDEX IF NOT EXISTS idx_support_ticket_status ON support_ticket (status);
+
+-- 工单往来记录：用户问题/追问与客服回复
+CREATE TABLE IF NOT EXISTS support_ticket_reply (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id   INTEGER NOT NULL,
+    author_type TEXT NOT NULL,
+    content     TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    FOREIGN KEY (ticket_id) REFERENCES support_ticket (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_support_ticket_reply_ticket ON support_ticket_reply (ticket_id);
+
+-- 分销商 API 密钥：数据库只存 SHA-256 摘要与前缀，密钥原文仅在生成当时展示一次
+CREATE TABLE IF NOT EXISTS reseller_api_key (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    tg_user_id   INTEGER NOT NULL,
+    key_hash     TEXT NOT NULL UNIQUE,
+    key_prefix   TEXT NOT NULL,
+    name         TEXT,
+    enabled      INTEGER NOT NULL DEFAULT 1,
+    created_at   TEXT NOT NULL,
+    last_used_at TEXT,
+    FOREIGN KEY (tg_user_id) REFERENCES tg_user (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reseller_api_key_user ON reseller_api_key (tg_user_id);
+
+-- 商城公告：新品/补货/降价/闪购/通用公告，管理员创建后可广播至全部机器人用户
+CREATE TABLE IF NOT EXISTS announcement (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    type         TEXT NOT NULL DEFAULT 'GENERAL',
+    title        TEXT NOT NULL,
+    content      TEXT NOT NULL,
+    enabled      INTEGER NOT NULL DEFAULT 1,
+    created_at   TEXT NOT NULL,
+    published_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_announcement_created ON announcement (created_at);
+
+-- 商品扩展信息：发货形态（账号/CDK/Slot/链接/Key/卡密）、保修与时长说明，与 product 一对一扩展
+CREATE TABLE IF NOT EXISTS product_detail (
+    product_id INTEGER PRIMARY KEY,
+    form       TEXT,
+    warranty   TEXT,
+    duration   TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (product_id) REFERENCES product (id)
+);
+
