@@ -69,6 +69,10 @@ public class SystemSettingService {
                 new SettingDefault(SettingKeyConstants.DEFAULT_PROXY_HOST, SettingKeyConstants.CATEGORY_BOT, "代理主机地址"));
         defaults.put(SettingKeyConstants.BOT_PROXY_PORT,
                 new SettingDefault(SettingKeyConstants.DEFAULT_PROXY_PORT_STR, SettingKeyConstants.CATEGORY_BOT, "代理端口"));
+        defaults.put(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND,
+                new SettingDefault(SettingKeyConstants.DEFAULT_RATE_LIMIT_PER_SECOND_STR, SettingKeyConstants.CATEGORY_BOT, "机器人每秒对外请求上限（Jk 实测为 3 请求/秒）"));
+        defaults.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_BOT, "公告频道用户名（展示用，如 @allAiTools_claude_gpt）"));
 
         defaults.put(SettingKeyConstants.PAY_BALANCE_ENABLED,
                 new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_PAYMENT, "是否启用站内余额支付"));
@@ -78,7 +82,21 @@ public class SystemSettingService {
         defaults.put(SettingKeyConstants.PAY_USDT_NETWORK,
                 new SettingDefault(SettingKeyConstants.DEFAULT_USDT_NETWORK, SettingKeyConstants.CATEGORY_PAYMENT, "USDT 收款网络（如 TRC20 / BEP20）"));
         defaults.put(SettingKeyConstants.PAY_USDT_ADDRESS,
-                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_PAYMENT, "USDT 收款钱包地址"));
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_PAYMENT, "USDT 收款钱包地址（旧版单地址，保留作兜底）"));
+        defaults.put(SettingKeyConstants.PAY_USDT_ADDRESS_BEP20,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_PAYMENT, "USDT BEP20（BSC）收款地址"));
+        defaults.put(SettingKeyConstants.PAY_USDT_ADDRESS_TON,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_PAYMENT, "USDT TON 收款地址"));
+        defaults.put(SettingKeyConstants.PAY_USDT_ADDRESS_POLYGON,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_PAYMENT, "USDT Polygon（MATIC）收款地址"));
+        defaults.put(SettingKeyConstants.PAY_USDT_EXPIRE_MINUTES,
+                new SettingDefault(SettingKeyConstants.DEFAULT_USDT_EXPIRE_MINUTES_STR, SettingKeyConstants.CATEGORY_PAYMENT, "USDT 精确金额订单过期时间（分钟，Jk 实测 15 分钟）"));
+        defaults.put(SettingKeyConstants.PAY_USDT_EXACT_SUFFIX,
+                new SettingDefault(SettingKeyConstants.DEFAULT_USDT_EXACT_SUFFIX_STR, SettingKeyConstants.CATEGORY_PAYMENT, "USDT 精确金额识别后缀（默认 0.0001，每单递增避免冲突）"));
+        defaults.put(SettingKeyConstants.RECHARGE_MIN_AMOUNT,
+                new SettingDefault(SettingKeyConstants.DEFAULT_RECHARGE_MIN_AMOUNT_STR, SettingKeyConstants.CATEGORY_PAYMENT, "充值金额下限（Jk 实测 $0 起）"));
+        defaults.put(SettingKeyConstants.RECHARGE_MAX_AMOUNT,
+                new SettingDefault(SettingKeyConstants.DEFAULT_RECHARGE_MAX_AMOUNT_STR, SettingKeyConstants.CATEGORY_PAYMENT, "充值金额上限（Jk 实测 $500 封顶）"));
         defaults.put(SettingKeyConstants.PAY_USDT_RATE,
                 new SettingDefault(SettingKeyConstants.DEFAULT_USDT_RATE_STR, SettingKeyConstants.CATEGORY_PAYMENT, "1 基础货币对应的 USDT 汇率"));
         defaults.put(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET,
@@ -107,6 +125,24 @@ public class SystemSettingService {
                 new SettingDefault(SettingKeyConstants.DEFAULT_MANUAL_TITLE, SettingKeyConstants.CATEGORY_PAYMENT, "人工支付展示名称"));
         defaults.put(SettingKeyConstants.PAY_MANUAL_INSTRUCTIONS,
                 new SettingDefault(SettingKeyConstants.DEFAULT_MANUAL_INSTRUCTIONS, SettingKeyConstants.CATEGORY_PAYMENT, "人工转账说明"));
+
+        // 会员等级门槛与邀请返利的默认值为保守估计，Jk 侧真实数值未验证，待手机核对后在后台调整
+        defaults.put(SettingKeyConstants.LEVEL_SILVER_MIN_SPEND,
+                new SettingDefault(SettingKeyConstants.DEFAULT_LEVEL_SILVER_MIN_SPEND_STR, SettingKeyConstants.CATEGORY_MEMBERSHIP, "升至 Silver 所需累计消费"));
+        defaults.put(SettingKeyConstants.LEVEL_GOLD_MIN_SPEND,
+                new SettingDefault(SettingKeyConstants.DEFAULT_LEVEL_GOLD_MIN_SPEND_STR, SettingKeyConstants.CATEGORY_MEMBERSHIP, "升至 Gold 所需累计消费"));
+        defaults.put(SettingKeyConstants.LEVEL_VIP_MIN_SPEND,
+                new SettingDefault(SettingKeyConstants.DEFAULT_LEVEL_VIP_MIN_SPEND_STR, SettingKeyConstants.CATEGORY_MEMBERSHIP, "升至 VIP 所需累计消费"));
+        defaults.put(SettingKeyConstants.INVITE_COMMISSION_RATE,
+                new SettingDefault(SettingKeyConstants.DEFAULT_INVITE_COMMISSION_RATE_STR, SettingKeyConstants.CATEGORY_INVITE, "邀请返利比例（小数，如 0.05 表示 5%，待手机核对）"));
+        defaults.put(SettingKeyConstants.INVITE_COMMISSION_AUTO_CREDIT,
+                new SettingDefault(SettingKeyConstants.VALUE_FALSE, SettingKeyConstants.CATEGORY_INVITE, "邀请佣金是否自动发放到余额（默认仅统计不自动入账）"));
+        defaults.put(SettingKeyConstants.INVITE_WITHDRAW_NOTE,
+                new SettingDefault(SettingKeyConstants.DEFAULT_INVITE_WITHDRAW_NOTE, SettingKeyConstants.CATEGORY_INVITE, "邀请页提现/结算说明文案"));
+        defaults.put(SettingKeyConstants.RESELLER_ENABLED,
+                new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_RESELLER, "是否启用分销商 API"));
+        defaults.put(SettingKeyConstants.RESELLER_DOCS_URL,
+                new SettingDefault(SettingKeyConstants.DEFAULT_RESELLER_DOCS_URL, SettingKeyConstants.CATEGORY_RESELLER, "分销商 API 文档地址"));
 
         LocalDateTime now = LocalDateTime.now();
         for (Map.Entry<String, SettingDefault> entry : defaults.entrySet()) {

@@ -168,6 +168,9 @@ public final class MessageConstants {
     /** USDT 自动监听到账备注 */
     public static final String REMARK_USDT_AUTO_CALLBACK = "USDT 自动监听到账";
 
+    /** USDT 精确金额自动匹配到账备注 */
+    public static final String REMARK_USDT_EXACT_MATCH = "USDT 精确金额自动匹配到账";
+
     /** 第三方支付网关到账备注 */
     public static final String REMARK_GATEWAY_AUTO_NOTIFY = "第三方支付网关异步通知到账";
 
@@ -375,4 +378,271 @@ public final class MessageConstants {
 
     /** USDT 地址未配置占位提示 */
     public static final String TG_USDT_ADDRESS_UNSET = "管理员未配置地址，请联系客服";
+
+    // ==================== Jk 对等功能：主菜单与个人卡片 ====================
+
+    /** 主菜单按钮：商店 */
+    public static final String BTN_SHOP = "🛍 商店";
+
+    /** 主菜单按钮：钱包 */
+    public static final String BTN_WALLET = "💰 钱包";
+
+    /** 主菜单按钮：最新动态 */
+    public static final String BTN_NEWS = "📰 最新动态";
+
+    /** 主菜单按钮：邀请赚钱 */
+    public static final String BTN_INVITE = "🎁 邀请赚钱";
+
+    /** 主菜单按钮：收藏 */
+    public static final String BTN_FAVORITES = "⭐ 收藏";
+
+    /** 主菜单按钮：帮助 */
+    public static final String BTN_HELP_SHORT = "❓ 帮助";
+
+    /** 主菜单按钮：API 权限 */
+    public static final String BTN_API = "🔑 API 权限";
+
+    /** 主菜单按钮：设置 */
+    public static final String BTN_SETTINGS = "⚙️ 设置";
+
+    /** 个人卡片模板（{0}=用户 {1}=等级 {2}=余额 {3}=货币 {4}=累计消费 {5}=货币 {6}=距下一级还差文本 {7..10}=四类订单数 {11}=邀请链接） */
+    public static final String TG_PROFILE_CARD_FMT = "👤 %s\n\n🏅 等级：%s\n💰 余额：%s %s\n🛒 累计消费：%s %s\n📈 距升级还差：%s\n\n📦 订单：全部 %d · 待付款 %d · 待发货 %d · 已完成 %d\n\n🔗 邀请链接：%s";
+
+    /** 个人卡片：已达最高等级时的升级提示 */
+    public static final String TG_PROFILE_CARD_MAX_LEVEL = "已达最高等级";
+
+    /** 支付问题支持固定回复（对应 /paysupport 指令） */
+    public static final String TG_PAYSUPPORT_MESSAGE = "如遇支付或退款问题，请在帮助菜单中提交工单，或直接联系客服。";
+
+    /** 指令不存在时的静默提示（Jk 对未知指令不回复，本常量仅供日志/测试使用） */
+    public static final String TG_UNKNOWN_COMMAND_IGNORED = "未知指令，已忽略";
+
+    /** 无待取消流程时的 /cancel 回复 */
+    public static final String TG_CANCEL_NO_PENDING = "当前没有进行中的操作。";
+
+    // ==================== Jk 对等功能：钱包与充值 ====================
+
+    /** 钱包页模板（{0}=余额 {1}=货币 {2}=等级 {3}=距下一级还差文本 {4}=累计消费 {5}=货币） */
+    public static final String TG_WALLET_FMT = "💰 钱包\n\n余额：%s %s\n等级：%s\n累计消费：%s %s\n距下一级还差：%s";
+
+    /** 充值金额越界重输模板（{0}=下限 {1}=上限） */
+    public static final String TG_RECHARGE_RANGE_RETRY_FMT = "充值金额需在 %s ~ %s 之间（最多 2 位小数），请重新输入或发送 /cancel 取消。";
+
+    /** 充值金额越界异常模板 */
+    public static final String ERR_RECHARGE_AMOUNT_RANGE_FMT = "充值金额需在 %s ~ %s 之间";
+
+    // ==================== Jk 对等功能：USDT 网络与精确金额 ====================
+
+    /** USDT 网络选择页标题 */
+    public static final String TG_USDT_NETWORK_TITLE = "🪙 🪙 加密货币支付\n请选择支付方式：";
+
+    /** USDT 付款页模板（{0}=网络 {1}=地址 {2}=精确金额 {3}=过期分钟数 {4}=提示语） */
+    public static final String TG_USDT_PAY_FMT = "🪙 USDT 支付（%s）\n\n收款地址：\n<code>%s</code>\n\n请转账精确金额：<b>%s USDT</b>\n（金额尾数用于识别您的付款，请勿四舍五入）\n\n⏰ 请在 %d 分钟内完成转账，超时订单自动取消。\n\n%s";
+
+    /** 余额充值 USDT 付款页模板（{0}=网络 {1}=地址 {2}=精确金额 {3}=过期分钟数 {4}=提示语） */
+    public static final String TG_USDT_TOPUP_PAY_FMT = "🪙 USDT 充值（%s）\n\n收款地址：\n<code>%s</code>\n\n请转账精确金额：<b>%s USDT</b>\n（金额尾数用于识别您的付款，请勿四舍五入）\n\n⏰ 请在 %d 分钟内完成转账，超时订单自动取消。\n\n%s";
+
+    /** USDT 支付已过期提示 */
+    public static final String TG_USDT_EXPIRED = "支付已取消。";
+
+    // ==================== Jk 对等功能：邀请赚钱 ====================
+
+    /** 邀请页模板（{0}=邀请链接 {1}=邀请人数 {2}=预估佣金 {3}=提现说明） */
+    public static final String TG_INVITE_FMT = "🎁 邀请赚钱\n\n您的专属邀请链接：\n%s\n\n👥 已邀请：%d 人\n💵 预估佣金：%s %s\n\n%s";
+
+    /** 邀请页提现说明占位（佣金规则以管理后台配置为准，待手机核对） */
+    public static final String TG_INVITE_NOTE_DEFAULT = "佣金按被邀请人实付订单累计统计，具体结算规则请联系客服。";
+
+    // ==================== Jk 对等功能：收藏 ====================
+
+    /** 收藏页标题 */
+    public static final String TG_FAVORITES_TITLE = "⭐ 我的收藏";
+
+    /** 收藏为空提示 */
+    public static final String TG_FAVORITES_EMPTY = "⭐ 我的收藏\n\n暂无收藏商品，去商店逛逛吧。";
+
+    /** 收藏成功弹窗 */
+    public static final String TG_TOAST_FAVORITE_ADDED = "已加入收藏";
+
+    /** 取消收藏弹窗 */
+    public static final String TG_TOAST_FAVORITE_REMOVED = "已取消收藏";
+
+    // ==================== Jk 对等功能：最新动态 ====================
+
+    /** 最新动态页标题 */
+    public static final String TG_NEWS_TITLE = "📰 最新动态";
+
+    /** 最新动态为空提示 */
+    public static final String TG_NEWS_EMPTY = "📰 最新动态\n\n暂无公告。";
+
+    /** 库存营销文案：仅剩 N 件 */
+    public static final String TG_ONLY_LEFT_FMT = "⚠️ Only %d left in stock!";
+
+    /** 库存营销文案：已售罄 */
+    public static final String TG_OUT_OF_STOCK = "❌ Out of stock";
+
+    // ==================== Jk 对等功能：工单客服 ====================
+
+    /** /help 第一步提问 */
+    public static final String TG_TICKET_ASK_SUBJECT = "这是关于什么的？";
+
+    /** /help 第二步提问 */
+    public static final String TG_TICKET_ASK_DESCRIPTION = "请用一条消息描述问题。";
+
+    /** 工单创建成功模板（{0}=工单号） */
+    public static final String TG_TICKET_CREATED_FMT = "✅ 工单 %s 已创建，我们会在这里回复你。";
+
+    /** 工单主题为空提示 */
+    public static final String TG_TICKET_SUBJECT_REQUIRED = "请先输入工单主题（例如：支付问题），或发送 /cancel 取消。";
+
+    /** 工单描述为空提示 */
+    public static final String TG_TICKET_DESCRIPTION_REQUIRED = "请用一条消息描述问题，或发送 /cancel 取消。";
+
+    /** 工单不存在提示 */
+    public static final String TG_TICKET_NOT_FOUND = "工单不存在或无权查看。";
+
+    /** 工单已关闭提示 */
+    public static final String TG_TICKET_CLOSED_MSG = "该工单已关闭，如需继续请新建工单。";
+
+    /** 工单追问提示 */
+    public static final String TG_TICKET_ASK_FOLLOWUP = "请发送要补充的内容，或发送 /cancel 取消。";
+
+    /** 工单追问已发送提示 */
+    public static final String TG_TICKET_FOLLOWUP_SENT = "已发送给客服，请等待回复。";
+
+    /** 客服回复推送模板（{0}=工单号 {1}=回复内容） */
+    public static final String TG_TICKET_ADMIN_REPLY_FMT = "💬 工单 %s 有新回复：\n\n%s";
+
+    /** 工单号前缀 */
+    public static final String TICKET_NO_PREFIX = "#";
+
+    /** 工单号随机字符表 */
+    public static final String TICKET_NO_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+    /** 工单号随机部分长度 */
+    public static final int TICKET_NO_RANDOM_LENGTH = 8;
+
+    /** 工单往来发言方：用户 */
+    public static final String TICKET_AUTHOR_USER = "USER";
+
+    /** 工单往来发言方：客服 */
+    public static final String TICKET_AUTHOR_ADMIN = "ADMIN";
+
+    /** 按钮：查看我的工单 */
+    public static final String BTN_MY_TICKETS = "🎫 我的工单";
+
+    /** 按钮：提交工单 */
+    public static final String BTN_TICKET_NEW = "🎫 提交工单";
+
+    /** 按钮：追问 */
+    public static final String BTN_TICKET_FOLLOWUP = "💬 追问";
+
+    /** 按钮：关闭工单 */
+    public static final String BTN_TICKET_CLOSE = "🔒 关闭工单";
+
+    // ==================== Jk 对等功能：多语言 ====================
+
+    /** 语言选择页标题 */
+    public static final String TG_LANGUAGE_TITLE = "🌐 请选择语言 / Please choose your language:";
+
+    /** 语言切换成功模板（{0}=语言名称） */
+    public static final String TG_LANGUAGE_SET_FMT = "语言已切换为：%s";
+
+    /** 默认语言代码 */
+    public static final String DEFAULT_LANGUAGE_CODE = "zh-Hans";
+
+    // ==================== Jk 对等功能：API 权限 ====================
+
+    /** API 权限页模板（{0}=文档地址 {1}=密钥列表或空提示） */
+    public static final String TG_API_PAGE_FMT = "🔑 API 权限\n\n分销商 API 文档：%s\n\n%s";
+
+    /** API 密钥列表为空提示 */
+    public static final String TG_API_NO_KEYS = "暂无 API 密钥，点击下方按钮生成。";
+
+    /** API 密钥生成成功模板（{0}=密钥原文，仅展示一次） */
+    public static final String TG_API_KEY_CREATED_FMT = "✅ API 密钥已生成，请妥善保存（仅展示一次）：\n<code>%s</code>";
+
+    /** API 密钥停用成功弹窗 */
+    public static final String TG_TOAST_API_KEY_REVOKED = "密钥已停用";
+
+    /** API 密钥名称输入提示 */
+    public static final String TG_API_ASK_KEY_NAME = "请为新密钥输入一个备注名称（例如：我的店铺），或发送 /cancel 取消。";
+
+    /** 按钮：生成 API 密钥 */
+    public static final String BTN_API_KEY_CREATE = "➕ 生成 API 密钥";
+
+    /** 按钮：停用密钥 */
+    public static final String BTN_API_KEY_REVOKE = "🚫 停用";
+
+    /** 分销商 API 密钥前缀 */
+    public static final String RESELLER_KEY_PREFIX = "tgk_";
+
+    /** 分销商 API 密钥随机部分长度（十六进制字符数） */
+    public static final int RESELLER_KEY_RANDOM_HEX_LENGTH = 32;
+
+    /** 分销商 API 密钥展示前缀长度 */
+    public static final int RESELLER_KEY_DISPLAY_PREFIX_LENGTH = 8;
+
+    /** 分销商 API 密钥请求头 */
+    public static final String RESELLER_KEY_HEADER = "X-Reseller-Key";
+
+    /** 分销商 API 密钥缺失提示 */
+    public static final String ERR_RESELLER_KEY_REQUIRED = "missing reseller api key";
+
+    /** 分销商 API 密钥无效提示 */
+    public static final String ERR_RESELLER_KEY_INVALID = "invalid reseller api key";
+
+    /** 分销商 API 未启用提示 */
+    public static final String ERR_RESELLER_DISABLED = "reseller api is disabled";
+
+    // ==================== Jk 对等功能：设置页 ====================
+
+    /** 设置页模板（{0}=当前语言 {1}=通知开关状态） */
+    public static final String TG_SETTINGS_FMT = "⚙️ 设置\n\n🌐 语言：%s\n🔔 公告通知：%s";
+
+    /** 通知已开启 */
+    public static final String TG_NOTIFICATIONS_ON = "已开启";
+
+    /** 通知已关闭 */
+    public static final String TG_NOTIFICATIONS_OFF = "已关闭";
+
+    /** 按钮：切换通知开关 */
+    public static final String BTN_TOGGLE_NOTIFICATIONS = "🔔 切换公告通知";
+
+    /** 按钮：切换语言 */
+    public static final String BTN_CHANGE_LANGUAGE = "🌐 切换语言";
+
+    // ==================== Jk 对等功能：供应商代发 ====================
+
+    /** 供应商代发货通知文案 */
+    public static final String TG_SUPPLIER_DELIVERED = "供应商已完成你的订单";
+
+    /** 供应商代发货待处理文案 */
+    public static final String TG_SUPPLIER_PENDING = "供应商正在处理你的订单，请稍候";
+
+    // ==================== 管理端 Flash 提示文案（新增） ====================
+
+    /** 会员与邀请配置保存成功 */
+    public static final String FLASH_MEMBERSHIP_SETTINGS_SAVED = "会员等级与邀请返利配置已保存";
+
+    /** 工单回复成功 */
+    public static final String FLASH_TICKET_REPLIED = "已回复工单并通知用户";
+
+    /** 工单关闭成功 */
+    public static final String FLASH_TICKET_CLOSED = "工单已关闭";
+
+    /** 公告保存成功 */
+    public static final String FLASH_ANNOUNCEMENT_SAVED = "公告已保存";
+
+    /** 公告删除成功 */
+    public static final String FLASH_ANNOUNCEMENT_DELETED = "公告已删除";
+
+    /** 公告广播成功模板（{0}=成功数 {1}=总数） */
+    public static final String FLASH_ANNOUNCEMENT_PUBLISHED_FMT = "公告已推送至 %d / %d 位用户";
+
+    /** 公告回复内容为空 */
+    public static final String ERR_TICKET_REPLY_REQUIRED = "回复内容不能为空";
+
+    /** 公告标题或内容为空 */
+    public static final String ERR_ANNOUNCEMENT_REQUIRED = "公告标题与内容不能为空";
 }

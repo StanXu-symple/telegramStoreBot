@@ -37,6 +37,21 @@ public final class OrderConstants {
     /** 默认订单超时时间（分钟） */
     public static final int DEFAULT_EXPIRE_MINUTES = 30;
 
+    /** USDT 精确金额订单默认超时时间（分钟，与 Jk Digital 实测 15 分钟一致） */
+    public static final int DEFAULT_USDT_EXPIRE_MINUTES = 15;
+
+    /** USDT 精确金额识别后缀步长（每 0.0001 递增，避免同网络同金额冲突） */
+    public static final BigDecimal USDT_EXACT_AMOUNT_STEP = new BigDecimal("0.0001");
+
+    /** 充值金额默认下限（基础货币单位，与 Jk 实测 $0 起一致） */
+    public static final BigDecimal DEFAULT_RECHARGE_MIN_AMOUNT = BigDecimal.ZERO;
+
+    /** 充值金额默认上限（基础货币单位，与 Jk 实测 $500 封顶一致） */
+    public static final BigDecimal DEFAULT_RECHARGE_MAX_AMOUNT = new BigDecimal("500");
+
+    /** 充值金额允许的小数位数（Jk 实测最多 2 位） */
+    public static final int RECHARGE_AMOUNT_SCALE = 2;
+
     /** 允许配置的最小订单超时时间（分钟） */
     public static final int MIN_EXPIRE_MINUTES = 5;
 

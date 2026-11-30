@@ -31,10 +31,82 @@ public final class TelegramCallbackConstants {
     /** 余额充值 */
     public static final String MENU_RECHARGE = "menu:recharge";
 
+    /** 钱包页 */
+    public static final String MENU_WALLET = "menu:wallet";
+
+    /** 邀请赚钱页 */
+    public static final String MENU_INVITE = "menu:invite";
+
+    /** 我的收藏页 */
+    public static final String MENU_FAVORITES = "menu:favorites";
+
+    /** 最新动态页 */
+    public static final String MENU_NEWS = "menu:news";
+
+    /** API 权限页 */
+    public static final String MENU_API = "menu:api";
+
+    /** 设置页 */
+    public static final String MENU_SETTINGS = "menu:settings";
+
+    /** 语言选择页 */
+    public static final String MENU_LANGUAGE = "menu:language";
+
     /** 帮助与客服 */
     public static final String MENU_HELP = "menu:help";
 
+    /** 我的工单列表 */
+    public static final String MENU_TICKETS = "menu:tickets";
+
+    /** 新建工单（进入提问第一步） */
+    public static final String MENU_TICKET_NEW = "menu:ticket:new";
+
     // ==================== 业务实体回调前缀 ====================
+
+    /** 收藏切换前缀（fav:{productId}：收藏后再次点击取消收藏） */
+    public static final String PREFIX_FAVORITE = "fav:";
+
+    /** 收藏商品详情前缀（favprod:{productId}） */
+    public static final String PREFIX_FAVORITE_PRODUCT = "favprod:";
+
+    /** 语言切换前缀（lang:{languageCode}） */
+    public static final String PREFIX_LANGUAGE = "lang:";
+
+    /** USDT 网络选择前缀（usdtnet:{network}:{flow}:{refId}，flow 为 prod 或 top） */
+    public static final String PREFIX_USDT_NETWORK = "usdtnet:";
+
+    /** USDT 网络选择页触发前缀（usdtchoose:{flow}:{refId}，flow 为 prod 或 top） */
+    public static final String PREFIX_USDT_CHOOSE = "usdtchoose:";
+
+    /** 公告详情前缀（news:{announcementId}） */
+    public static final String PREFIX_NEWS = "news:";
+
+    /** 生成新的分销商 API 密钥 */
+    public static final String ACTION_API_KEY_CREATE = "apikey:create";
+
+    /** 停用分销商 API 密钥前缀（apikey:revoke:{keyId}） */
+    public static final String PREFIX_API_KEY_REVOKE = "apikey:revoke:";
+
+    /** 通知开关切换 */
+    public static final String ACTION_TOGGLE_NOTIFICATIONS = "settings:notifications";
+
+    /** 工单详情前缀（ticket:{ticketNo}） */
+    public static final String PREFIX_TICKET = "ticket:";
+
+    /** 工单追问前缀（ticketreply:{ticketNo}） */
+    public static final String PREFIX_TICKET_REPLY = "ticketreply:";
+
+    /** 工单关闭前缀（ticketclose:{ticketNo}） */
+    public static final String PREFIX_TICKET_CLOSE = "ticketclose:";
+
+    /** 快捷充值预设金额 */
+    public static final String[] PRESET_RECHARGE_AMOUNTS_ROW1 = {"10", "50", "100"};
+
+    /** 快捷充值预设金额第二行 */
+    public static final String[] PRESET_RECHARGE_AMOUNTS_ROW2 = {"200", "500"};
+
+    /** 快捷购买数量预设（含批量购买 10 件） */
+    public static final int[] PRESET_BUY_QUANTITIES = {1, 2, 3, 5, 10};
 
     /** 分类详情前缀（cat:{categoryId}） */
     public static final String PREFIX_CATEGORY = "cat:";
@@ -62,13 +134,4 @@ public final class TelegramCallbackConstants {
 
     /** 取消订单前缀（cancel:{orderNo}） */
     public static final String PREFIX_CANCEL = "cancel:";
-
-    /** 快捷充值预设金额 */
-    public static final String[] PRESET_RECHARGE_AMOUNTS_ROW1 = {"10", "50", "100"};
-
-    /** 快捷充值预设金额第二行 */
-    public static final String[] PRESET_RECHARGE_AMOUNTS_ROW2 = {"200", "500"};
-
-    /** 快捷购买数量预设 */
-    public static final int[] PRESET_BUY_QUANTITIES = {1, 2, 3, 5};
 }

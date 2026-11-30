@@ -29,6 +29,9 @@ public final class SecurityConstants {
     /** 支付回调路径通配 */
     public static final String PAYMENT_CALLBACK_PATTERN = "/api/payments/**";
 
+    /** 分销商 API 路径通配（使用 X-Reseller-Key 独立鉴权） */
+    public static final String RESELLER_API_PATTERN = "/api/reseller/**";
+
     /** 健康检查放行路径 */
     public static final String ACTUATOR_HEALTH_PATH = "/actuator/health";
 

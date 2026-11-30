@@ -29,11 +29,23 @@ public final class TelegramCommandConstants {
     /** 我的订单指令 */
     public static final String CMD_ORDERS = "/orders";
 
-    /** 个人中心指令 */
+    /** 个人中心指令（Jk 指令集的 /account 为同义指令，两者均保留） */
     public static final String CMD_PROFILE = "/profile";
 
-    /** 余额充值指令 */
+    /** 账户页指令（与 /profile 同义，Jk 实测有效指令） */
+    public static final String CMD_ACCOUNT = "/account";
+
+    /** 钱包指令（余额、会员进度与充值入口，Jk 实测有效指令） */
+    public static final String CMD_WALLET = "/wallet";
+
+    /** 余额充值指令（保留为 /wallet 的别名兼容） */
     public static final String CMD_RECHARGE = "/recharge";
+
+    /** 语言切换指令（Jk 实测有效指令） */
+    public static final String CMD_LANGUAGE = "/language";
+
+    /** 支付问题支持指令（固定回复支付支持文案，Jk 实测有效指令） */
+    public static final String CMD_PAYSUPPORT = "/paysupport";
 
     /** 帮助与客服指令 */
     public static final String CMD_HELP = "/help";

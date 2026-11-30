@@ -19,6 +19,15 @@ public final class SettingKeyConstants {
     /** 支付渠道配置分类 */
     public static final String CATEGORY_PAYMENT = "PAYMENT";
 
+    /** 会员等级配置分类 */
+    public static final String CATEGORY_MEMBERSHIP = "MEMBERSHIP";
+
+    /** 邀请返利配置分类 */
+    public static final String CATEGORY_INVITE = "INVITE";
+
+    /** 分销商 API 配置分类 */
+    public static final String CATEGORY_RESELLER = "RESELLER";
+
     // ==================== 商城基础配置键 ====================
 
     /** 商城名称 */
@@ -56,6 +65,12 @@ public final class SettingKeyConstants {
     /** 是否启用 HTTP 代理 */
     public static final String BOT_PROXY_ENABLED = "bot.proxy_enabled";
 
+    /** 机器人每秒对外请求上限（Jk 实测为 3 请求/秒） */
+    public static final String BOT_RATE_LIMIT_PER_SECOND = "bot.rate_limit_per_second";
+
+    /** 公告频道用户名（可填，如 @allAiTools_claude_gpt，用于展示） */
+    public static final String BOT_ANNOUNCE_CHANNEL = "bot.announce_channel";
+
     /** HTTP 代理主机 */
     public static final String BOT_PROXY_HOST = "bot.proxy_host";
 
@@ -73,8 +88,29 @@ public final class SettingKeyConstants {
     /** USDT 收款网络 */
     public static final String PAY_USDT_NETWORK = "pay.usdt.network";
 
-    /** USDT 收款地址 */
+    /** USDT 收款地址（旧版单地址，保留作兜底） */
     public static final String PAY_USDT_ADDRESS = "pay.usdt.address";
+
+    /** USDT BEP20（BSC）收款地址 */
+    public static final String PAY_USDT_ADDRESS_BEP20 = "pay.usdt.address.bep20";
+
+    /** USDT TON 收款地址 */
+    public static final String PAY_USDT_ADDRESS_TON = "pay.usdt.address.ton";
+
+    /** USDT Polygon（MATIC）收款地址 */
+    public static final String PAY_USDT_ADDRESS_POLYGON = "pay.usdt.address.polygon";
+
+    /** USDT 精确金额订单过期时间（单位：分钟，Jk 实测 15 分钟） */
+    public static final String PAY_USDT_EXPIRE_MINUTES = "pay.usdt.expire_minutes";
+
+    /** USDT 精确金额识别后缀（默认 0.0001，每单递增避免冲突） */
+    public static final String PAY_USDT_EXACT_SUFFIX = "pay.usdt.exact_suffix";
+
+    /** 充值金额下限（基础货币单位，Jk 实测 $0 起） */
+    public static final String RECHARGE_MIN_AMOUNT = "recharge.min_amount";
+
+    /** 充值金额上限（基础货币单位，Jk 实测 $500 封顶） */
+    public static final String RECHARGE_MAX_AMOUNT = "recharge.max_amount";
 
     /** 1 基础货币对应 USDT 汇率 */
     public static final String PAY_USDT_RATE = "pay.usdt.rate";
@@ -115,6 +151,36 @@ public final class SettingKeyConstants {
     /** 人工转账说明 */
     public static final String PAY_MANUAL_INSTRUCTIONS = "pay.manual.instructions";
 
+    // ==================== 会员等级配置键 ====================
+
+    /** 升至 Silver 所需累计消费（基础货币单位） */
+    public static final String LEVEL_SILVER_MIN_SPEND = "level.silver.min_spend";
+
+    /** 升至 Gold 所需累计消费（基础货币单位） */
+    public static final String LEVEL_GOLD_MIN_SPEND = "level.gold.min_spend";
+
+    /** 升至 VIP 所需累计消费（基础货币单位） */
+    public static final String LEVEL_VIP_MIN_SPEND = "level.vip.min_spend";
+
+    // ==================== 邀请返利配置键 ====================
+
+    /** 邀请返利比例（小数，如 0.05 表示 5%；默认值为保守估计，待手机核对） */
+    public static final String INVITE_COMMISSION_RATE = "invite.commission.rate";
+
+    /** 邀请佣金是否自动发放到余额（默认 false，仅统计不自动入账） */
+    public static final String INVITE_COMMISSION_AUTO_CREDIT = "invite.commission.auto_credit";
+
+    /** 邀请页提现/结算说明文案 */
+    public static final String INVITE_WITHDRAW_NOTE = "invite.withdraw_note";
+
+    // ==================== 分销商 API 配置键 ====================
+
+    /** 是否启用分销商 API */
+    public static final String RESELLER_ENABLED = "reseller.enabled";
+
+    /** 分销商 API 文档地址（占位文档，可填外部文档链接） */
+    public static final String RESELLER_DOCS_URL = "reseller.docs_url";
+
     // ==================== 默认配置值 ====================
 
     /** 默认商城名称 */
@@ -126,8 +192,8 @@ public final class SettingKeyConstants {
     /** 默认订单过期分钟数字符串 */
     public static final String DEFAULT_ORDER_EXPIRE_MINUTES_STR = "30";
 
-    /** 默认欢迎语 */
-    public static final String DEFAULT_WELCOME_MESSAGE = "欢迎来到 Telegram 数字商城！\n\n请点击下方菜单浏览商品、查询订单或充值余额。";
+    /** 默认欢迎语（对齐 Jk Digital 欢迎文案，{name} 为用户名、{support} 为客服联系方式） */
+    public static final String DEFAULT_WELCOME_MESSAGE = "Welcome {name}!\n\nThe is the World cheapest shop you can buy and if need any help you can DM {support} the admin and support of this chat";
 
     /** 默认帮助文案 */
     public static final String DEFAULT_HELP_MESSAGE = "购买指南：\n1. 点击「浏览商品」选择分类与商品\n2. 选择数量与支付方式完成下单\n3. 自动发货商品付款后秒发卡密，人工发货商品由客服处理";
@@ -137,6 +203,39 @@ public final class SettingKeyConstants {
 
     /** 默认 USDT 网络 */
     public static final String DEFAULT_USDT_NETWORK = "TRC20";
+
+    /** 默认 USDT 精确金额订单过期分钟数字符串 */
+    public static final String DEFAULT_USDT_EXPIRE_MINUTES_STR = "15";
+
+    /** 默认 USDT 精确金额识别后缀字符串 */
+    public static final String DEFAULT_USDT_EXACT_SUFFIX_STR = "0.0001";
+
+    /** 默认充值金额下限字符串 */
+    public static final String DEFAULT_RECHARGE_MIN_AMOUNT_STR = "0";
+
+    /** 默认充值金额上限字符串 */
+    public static final String DEFAULT_RECHARGE_MAX_AMOUNT_STR = "500";
+
+    /** 默认机器人每秒请求上限字符串 */
+    public static final String DEFAULT_RATE_LIMIT_PER_SECOND_STR = "3";
+
+    /** 默认 Silver 升级门槛字符串（保守默认值，待手机核对） */
+    public static final String DEFAULT_LEVEL_SILVER_MIN_SPEND_STR = "500";
+
+    /** 默认 Gold 升级门槛字符串（保守默认值，待手机核对） */
+    public static final String DEFAULT_LEVEL_GOLD_MIN_SPEND_STR = "2000";
+
+    /** 默认 VIP 升级门槛字符串（保守默认值，待手机核对） */
+    public static final String DEFAULT_LEVEL_VIP_MIN_SPEND_STR = "10000";
+
+    /** 默认邀请返利比例字符串（保守默认值 5%，待手机核对） */
+    public static final String DEFAULT_INVITE_COMMISSION_RATE_STR = "0.05";
+
+    /** 默认邀请提现说明 */
+    public static final String DEFAULT_INVITE_WITHDRAW_NOTE = "佣金按被邀请人实付订单累计统计，达到提现条件后请联系客服结算（具体规则以客服说明为准）。";
+
+    /** 默认分销商 API 文档占位地址 */
+    public static final String DEFAULT_RESELLER_DOCS_URL = "/api/reseller/v1/docs";
 
     /** 默认 USDT 汇率字符串 */
     public static final String DEFAULT_USDT_RATE_STR = "0.14";

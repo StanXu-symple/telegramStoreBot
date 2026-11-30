@@ -76,6 +76,18 @@ public final class PaymentConstants {
     /** 回调体中的链上交易哈希字段 */
     public static final String FIELD_TX_HASH = "tx_hash";
 
+    /** 精确金额回调体中的网络字段（如 BEP20 / TON / Polygon） */
+    public static final String FIELD_NETWORK = "network";
+
+    /** 精确金额回调体中的到账金额字段 */
+    public static final String FIELD_AMOUNT = "amount";
+
+    /** 精确金额回调未匹配到订单提示 */
+    public static final String ERR_EXACT_MATCH_NOT_FOUND = "no pending usdt order matched";
+
+    /** 精确金额回调缺少网络或金额提示 */
+    public static final String ERR_EXACT_MATCH_PARAMS_REQUIRED = "network and amount are required";
+
     /** 通用布尔响应字段 */
     public static final String FIELD_OK = "ok";
 

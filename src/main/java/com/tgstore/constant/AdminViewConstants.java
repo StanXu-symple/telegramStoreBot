@@ -37,6 +37,15 @@ public final class AdminViewConstants {
     /** Bot 与支付配置页 */
     public static final String VIEW_SETTINGS = "admin/settings";
 
+    /** 工单管理页 */
+    public static final String VIEW_TICKETS = "admin/tickets";
+
+    /** 工单详情页 */
+    public static final String VIEW_TICKET_DETAIL = "admin/ticket-detail";
+
+    /** 公告管理页 */
+    public static final String VIEW_ANNOUNCEMENTS = "admin/announcements";
+
     // ==================== Model / Flash 属性键 ====================
 
     /** 商城名称（全局导航展示） */
@@ -113,6 +122,33 @@ public final class AdminViewConstants {
 
     /** 系统配置键值映射 */
     public static final String ATTR_SETTINGS = "settings";
+
+    /** 工单列表 */
+    public static final String ATTR_TICKETS = "tickets";
+
+    /** 单个工单对象 */
+    public static final String ATTR_TICKET = "ticket";
+
+    /** 工单往来记录列表 */
+    public static final String ATTR_TICKET_REPLIES = "ticketReplies";
+
+    /** 当前筛选工单状态 */
+    public static final String ATTR_SELECTED_TICKET_STATUS = "selectedTicketStatus";
+
+    /** 公告列表 */
+    public static final String ATTR_ANNOUNCEMENTS = "announcements";
+
+    /** 全部公告类型枚举 */
+    public static final String ATTR_ANNOUNCEMENT_TYPES = "announcementTypes";
+
+    /** 全部会员等级枚举 */
+    public static final String ATTR_MEMBERSHIP_LEVELS = "membershipLevels";
+
+    /** 全部商品发货形态枚举 */
+    public static final String ATTR_PRODUCT_FORMS = "productForms";
+
+    /** 商品扩展信息对象 */
+    public static final String ATTR_PRODUCT_DETAIL = "productDetail";
 
     /** Webhook 实时查询信息 */
     public static final String ATTR_WEBHOOK_INFO = "webhookInfo";

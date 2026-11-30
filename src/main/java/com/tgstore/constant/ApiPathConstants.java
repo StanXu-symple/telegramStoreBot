@@ -34,6 +34,26 @@ public final class ApiPathConstants {
     /** 第三方支付网关异步通知完整路径 */
     public static final String GATEWAY_NOTIFY = PAYMENTS_BASE + GATEWAY_NOTIFY_SUB;
 
+    /** USDT 精确金额匹配回调子路径（按网络+精确金额匹配待支付订单） */
+    public static final String USDT_EXACT_MATCH_SUB = "/usdt/exact-match";
+
+    /** USDT 精确金额匹配回调完整路径 */
+    public static final String USDT_EXACT_MATCH = PAYMENTS_BASE + USDT_EXACT_MATCH_SUB;
+
+    // ==================== 分销商 API 根路径 ====================
+
+    /** 分销商 API 根路径 */
+    public static final String RESELLER_BASE = "/api/reseller/v1";
+
+    /** 分销商 API 文档子路径 */
+    public static final String RESELLER_DOCS_SUB = "/docs";
+
+    /** 分销商 API 商品目录子路径 */
+    public static final String RESELLER_PRODUCTS_SUB = "/products";
+
+    /** 分销商 API 订单子路径 */
+    public static final String RESELLER_ORDERS_SUB = "/orders";
+
     // ==================== 管理后台基础路径 ====================
 
     /** 管理端根路径 */
@@ -96,6 +116,33 @@ public final class ApiPathConstants {
     /** 系统配置完整路径 */
     public static final String ADMIN_SETTINGS = "/admin/settings";
 
+    /** 工单管理完整路径 */
+    public static final String ADMIN_TICKETS = "/admin/tickets";
+
+    /** 工单详情子路径 */
+    public static final String TICKET_DETAIL_SUB = "/{id}";
+
+    /** 工单回复子路径 */
+    public static final String TICKET_REPLY_SUB = "/{id}/reply";
+
+    /** 工单关闭子路径 */
+    public static final String TICKET_CLOSE_SUB = "/{id}/close";
+
+    /** 公告管理完整路径 */
+    public static final String ADMIN_ANNOUNCEMENTS = "/admin/announcements";
+
+    /** 公告保存子路径 */
+    public static final String ANNOUNCEMENT_SAVE_SUB = "/save";
+
+    /** 公告删除子路径 */
+    public static final String ANNOUNCEMENT_DELETE_SUB = "/{id}/delete";
+
+    /** 公告广播推送子路径 */
+    public static final String ANNOUNCEMENT_PUBLISH_SUB = "/{id}/publish";
+
+    /** 会员与邀请配置保存子路径 */
+    public static final String SETTINGS_MEMBERSHIP_SUB = "/membership";
+
     /** Bot 配置保存子路径 */
     public static final String SETTINGS_BOT_SUB = "/bot";
 
@@ -142,4 +189,13 @@ public final class ApiPathConstants {
 
     /** 重定向至系统配置 */
     public static final String REDIRECT_SETTINGS = REDIRECT_PREFIX + ADMIN_SETTINGS;
+
+    /** 重定向至工单管理 */
+    public static final String REDIRECT_TICKETS = REDIRECT_PREFIX + ADMIN_TICKETS;
+
+    /** 重定向至工单详情前缀 */
+    public static final String REDIRECT_TICKET_DETAIL_PREFIX = REDIRECT_PREFIX + ADMIN_TICKETS + "/";
+
+    /** 重定向至公告管理 */
+    public static final String REDIRECT_ANNOUNCEMENTS = REDIRECT_PREFIX + ADMIN_ANNOUNCEMENTS;
 }
