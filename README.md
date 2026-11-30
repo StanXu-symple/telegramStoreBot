@@ -5,24 +5,37 @@
 ## 核心功能
 
 ### 1. Telegram 机器人端（Webhook 模式）
-- **欢迎菜单 & 快捷指令**：支持 `/start`、`/shop`、`/orders`、`/profile`、`/recharge`、`/help`、`/cancel`
-- **商品浏览与下单**：分类浏览、商品详情（价格/发货方式/实时库存）、快捷或自定义购买数量
+- **欢迎菜单 & 快捷指令**：支持 `/start`、`/shop`、`/orders`、`/wallet`、`/account`、`/language`、`/help`、`/paysupport`、`/cancel`（`/profile`、`/recharge` 保留为别名兼容）；未知指令与无待处理输入的普通文本静默忽略，不回复
+- **主菜单个人卡片**：会员等级（Bronze/Silver/Gold/VIP）、余额、累计消费、距下一等级还差、四类订单数（全部/待付款/待发货/已完成）、专属邀请链接；九按钮导航：商店、我的订单、钱包、最新动态、邀请赚钱、收藏、帮助、API 权限、设置
+- **商品浏览与下单**：分类浏览、商品详情（价格/发货方式/发货形态/保修/时长/实时库存）、快捷或自定义购买数量（含批量 10 件）、低库存“Only N left in stock!”提示
 - **多支付方式（后台动态开关）**：
   - 站内余额支付（扣款即触发自动发货或进入待人工发货）
-  - USDT 支付（按汇率换算、展示收款地址、支持用户提交 TxHash 凭证或自动监听回调 `POST /api/payments/usdt/callback`）
+  - USDT 支付（三网自选 BEP20 / TON / Polygon，按精确金额识别付款：应付金额 = 换算金额 + 0.0001 后缀，15 分钟过期，监听方调用 `POST /api/payments/usdt/exact-match` 按（网络，精确金额）自动确认；同时保留用户提交 TxHash 凭证与 `POST /api/payments/usdt/callback` 兼容）
   - 第三方支付网关（兼容标准易支付 MD5 签名下单及 `/api/payments/gateway/notify` 回调）
   - 人工转账（用户提交凭证，管理员后台核对放行）
-- **自动/人工双模式发货**：
+- **自动/人工/供应商代发三种发货模式**：
   - 卡密自动发货：从卡密池原子预占、付款后秒发卡密，超时未支付自动释放库存
   - 人工发货：付款后进入「待发货」队列，管理员在后台填入内容后推送给用户
-- **个人中心**：余额查询、在线充值、历史订单与已购卡密回看
+  - 供应商代发：与人工发货共用人工库存计数，发货通知明确写出“供应商已完成你的订单”
+- **个人中心**：余额查询、在线充值（限额 $0 ~ $500，最多 2 位小数）、历史订单与已购卡密回看
+- **邀请赚钱**：专属邀请链接 `https://t.me/<机器人用户名>?start=ref_<用户 Telegram ID>`，邀请人数与预估佣金统计（返利比例后台可配，默认仅统计不自动入账）
+- **收藏**：商品详情页收藏/取消收藏，主菜单「收藏」查看收藏列表
+- **最新动态**：查看管理员发布的公告（新品/补货/降价/闪购），支持广播推送
+- **工单客服**：`/help` 两步提问（主题 → 问题描述）生成工单号（`#` + 8 位大写字母数字），客服在后台回复后经机器人推送，用户可继续追问；`/paysupport` 返回支付问题固定指引
+- **多语言**：`/language` 切换 7 种语言（en / ru / zh-Hans / ja / es / it / ur），主菜单按钮提供中英文对照
+- **API 权限**：生成/查看/停用分销商 API 密钥（密钥原文仅展示一次，数据库只存 SHA-256 摘要）
+- **设置**：语言切换与公告通知开关
+- **限速**：对外发送调用按后台配置限速（默认 3 请求/秒，与 Jk Digital 实测一致）
 
 ### 2. Thymeleaf 管理后台
 - **仪表盘**：今日/累计成交额、订单数、待审核/待发货快捷入口、低库存提醒
-- **商品与分类管理**：分类排序启停、商品上下架、卡密批量导入与状态追踪
+- **商品与分类管理**：分类排序启停、商品上下架、卡密批量导入与状态追踪；商品可设发货形态（账号/CDK/Slot/链接/Key/卡密）、保修与时长说明，发货方式新增供应商代发
 - **订单管理**：按状态筛选、人工确认收款、人工发货、取消并释放库存、退款至用户余额
+- **工单客服**：待处理/已关闭工单列表、往来记录、回复后经机器人推送给用户、关闭工单
+- **公告管理**：创建新品/补货/降价/闪购/通用公告，一键广播推送至全部机器人用户（关闭通知的用户跳过）
 - **用户与余额管理**：Telegram 用户列表、手工加减款、余额流水账单、封禁/解封
-- **Bot 与支付配置**：在线配置 Bot Token、Webhook URL 与 Secret Token，一键调用 `setWebhook` / `getWebhookInfo` / `deleteWebhook`，支持配置 HTTP 代理及所有支付方式参数
+- **Bot 与支付配置**：在线配置 Bot Token、Webhook URL 与 Secret Token，一键调用 `setWebhook` / `getWebhookInfo` / `deleteWebhook`，支持配置 HTTP 代理、机器人限速、公告频道及所有支付方式参数（含 USDT 三网地址、精确金额过期时间与后缀、充值上下限）
+- **会员等级与邀请配置**：Silver/Gold/VIP 升级门槛、邀请返利比例与自动发放开关、提现说明、分销商 API 开关与文档地址
 
 ## 数据卷目录结构
 
@@ -66,7 +79,20 @@ mvn spring-boot:run
 
 ## 支付回调接口说明
 
-### USDT 自动监听回调
+### USDT 精确金额回调（推荐）
+- **Endpoint**: `POST /api/payments/usdt/exact-match`
+- **Header**: `X-Callback-Secret: <后台配置的 USDT 自动回调密钥>`
+- **Body**:
+  ```json
+  {
+    "network": "BEP20",
+    "amount": "12.0001",
+    "tx_hash": "your_onchain_tx_hash"
+  }
+  ```
+- **说明**：监听方收到链上转账后按（网络，精确金额）匹配待支付订单并自动确认；未命中返回 404，不产生状态变更。`network` 取值 `BEP20` / `TON` / `Polygon`（旧版 `TRC20` 订单兼容解析）。
+
+### USDT 自动监听回调（兼容保留）
 - **Endpoint**: `POST /api/payments/usdt/callback`
 - **Header**: `X-Callback-Secret: <后台配置的 USDT 自动回调密钥>`
 - **Body**:
@@ -77,6 +103,13 @@ mvn spring-boot:run
   }
   ```
 
+### 分销商 API（Reseller API）
+- **文档占位**: `GET /api/reseller/v1/docs`（完整文档待与 Jk Digital 官方文档核对后补全）
+- **鉴权**：请求头 `X-Reseller-Key: <在机器人「API 权限」页生成的密钥>`，缺失或无效返回 401
+- **商品目录**: `GET /api/reseller/v1/products`（在售商品、实时库存、发货方式与形态）
+- **我的订单**: `GET /api/reseller/v1/orders`
+- **余额下单**: `POST /api/reseller/v1/orders`，Body `{"product_id": 1, "quantity": 2}`，从密钥持有人站内余额扣款
+
 ### 第三方支付异步通知
 - **Endpoint**: `GET / POST /api/payments/gateway/notify`
 - **参数**: 标准易支付风格参数（`pid`、`out_trade_no`、`trade_no`、`money`、`trade_status`、`sign` 等），按字母序拼接 + 商户密钥做 MD5 验签。
@@ -86,6 +119,17 @@ mvn spring-boot:run
 项目内置两套自动化流水线：
 - **CI 构建与测试**（`.github/workflows/ci.yml`）：在推送到 `main`/`master`/`develop` 或发起 PR 时，自动使用 JDK 17 执行 `mvn -B clean verify`、归档测试报告与 JAR 产物，并验证 `Dockerfile` 构建。
 - **Docker 镜像发布**（`.github/workflows/docker-publish.yml`）：推送 `v*.*.*` 版本标签（或手动触发）时，自动构建 `linux/amd64` + `linux/arm64` 多架构镜像并推送至 GitHub Container Registry（`ghcr.io/<owner>/<repo>`）。
+
+## 待手机核对（Jk 侧未验证项）
+
+以下细节在 Jk Digital 侧未能通过公开渠道验证，本项目按合理推断实现，相关数值一律为管理后台可配置项并给保守默认值，绝未写死成事实；请用手机客户端对照 Jk 机器人核对后在后台调整：
+- 会员等级升级门槛：Silver 500 / Gold 2000 / VIP 10000（累计消费，基础货币单位）
+- 邀请返利比例：默认 5%，佣金默认仅统计不自动入账；提现/结算规则以邀请页文案与客服说明为准
+- 收藏页样式与交互、设置页内容、API Key 申请流程细节
+- 商品详情页布局、订单列表筛选与状态文案、钱包页除余额外的交易记录
+- 帮助页除工单外的 FAQ 内容
+- 分销商 API 官方文档内容（`https://tal.leadxus.org/v1/reseller/docs` 当时无法读取）
+- 最新动态 / 邀请赚钱 / 收藏 / 设置四个入口在 Jk 侧的实时状态
 
 ## 开发规范与全局记忆
 
