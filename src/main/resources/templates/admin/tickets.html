@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工单客服 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1>工单客服</h1>
+            <span class="muted">用户在机器人内通过 /help 创建工单，客服按顺序回复，回复后经机器人推送给用户</span>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="tabs">
+                <a th:href="@{/admin/tickets(status=open)}" class="tab-pill"
+                   th:classappend="${selectedTicketStatus == 'open'} ? ' active'">待处理</a>
+                <a th:href="@{/admin/tickets(status=closed)}" class="tab-pill"
+                   th:classappend="${selectedTicketStatus == 'closed'} ? ' active'">已关闭</a>
+            </div>
+
+            <div class="card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>工单号</th>
+                        <th>主题</th>
+                        <th>用户 ID</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>更新时间</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(tickets)}">
+                        <td colspan="7" class="muted">暂无符合条件的工单</td>
+                    </tr>
+                    <tr th:each="t : ${tickets}">
+                        <td><a th:href="@{/admin/tickets/{id}(id=${t.id})}" th:text="${t.ticketNo}"></a></td>
+                        <td th:text="${t.subject}"></td>
+                        <td th:text="${t.tgUserId}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${t.status.name() == 'OPEN'} ? ' badge-yellow' : (${t.status.name() == 'REPLIED'} ? ' badge-blue' : ' badge-gray')"
+                                  th:text="${t.status.label}"></span>
+                        </td>
+                        <td th:text="${#temporals.format(t.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td th:text="${#temporals.format(t.updatedAt, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td>
+                            <a th:href="@{/admin/tickets/{id}(id=${t.id})}" class="btn btn-sm">查看 / 回复</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

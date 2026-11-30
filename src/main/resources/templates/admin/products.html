@@ -45,7 +45,24 @@
                         <select name="deliveryType">
                             <option value="AUTO_CARD" th:selected="${editing.deliveryType == null or editing.deliveryType.name() == 'AUTO_CARD'}">卡密自动发货（从卡密池取货）</option>
                             <option value="MANUAL" th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'MANUAL'}">人工发货（后台手动填写内容）</option>
+                            <option value="SUPPLIER" th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'SUPPLIER'}">供应商代发（供应商完成订单，发货通知写明供应商代发）</option>
                         </select>
+                    </div>
+                    <div class="form-group">
+                        <label>发货形态（账号 / CDK / Slot / 链接 / Key / 卡密）</label>
+                        <select name="productForm">
+                            <option value="">-- 未设置 --</option>
+                            <option th:each="f : ${productForms}" th:value="${f.name()}" th:text="${f.label}"
+                                    th:selected="${productDetail != null and productDetail.form != null and productDetail.form.name() == f.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>时长说明（例如：1 个月 / 12 个月 / 2 年）</label>
+                        <input type="text" name="duration" th:value="${productDetail != null ? productDetail.duration : ''}" placeholder="例如：1 个月">
+                    </div>
+                    <div class="form-group">
+                        <label>保修说明（例如：full warranty / 1-Day / 28 天）</label>
+                        <input type="text" name="warranty" th:value="${productDetail != null ? productDetail.warranty : ''}" placeholder="例如：full warranty">
                     </div>
                     <div class="form-group">
                         <label>人工发货库存（仅人工发货商品生效）</label>

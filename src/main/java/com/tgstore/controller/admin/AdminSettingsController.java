@@ -63,6 +63,8 @@ public class AdminSettingsController {
                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String welcomeMessage,
                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String helpMessage,
                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String supportContact,
+                                  @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_RATE_LIMIT_PER_SECOND_STR) String rateLimitPerSecond,
+                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String announceChannel,
                                   @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean proxyEnabled,
                                   @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_HOST) String proxyHost,
                                   @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_PORT_STR) String proxyPort,
@@ -78,6 +80,8 @@ public class AdminSettingsController {
         values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
         values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
         values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
+        values.put(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND, rateLimitPerSecond);
+        values.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL, announceChannel);
         values.put(SettingKeyConstants.BOT_PROXY_ENABLED, String.valueOf(proxyEnabled));
         values.put(SettingKeyConstants.BOT_PROXY_HOST, proxyHost);
         values.put(SettingKeyConstants.BOT_PROXY_PORT, proxyPort);
@@ -154,6 +158,13 @@ public class AdminSettingsController {
                                       @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean usdtEnabled,
                                       @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_USDT_NETWORK) String usdtNetwork,
                                       @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtAddress,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtAddressBep20,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtAddressTon,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtAddressPolygon,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_USDT_EXPIRE_MINUTES_STR) String usdtExpireMinutes,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_USDT_EXACT_SUFFIX_STR) String usdtExactSuffix,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_RECHARGE_MIN_AMOUNT_STR) String rechargeMinAmount,
+                                      @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_RECHARGE_MAX_AMOUNT_STR) String rechargeMaxAmount,
                                       @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_USDT_RATE_STR) String usdtRate,
                                       @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtCallbackSecret,
                                       @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String usdtNote,
@@ -173,6 +184,13 @@ public class AdminSettingsController {
         values.put(SettingKeyConstants.PAY_USDT_ENABLED, String.valueOf(usdtEnabled));
         values.put(SettingKeyConstants.PAY_USDT_NETWORK, usdtNetwork);
         values.put(SettingKeyConstants.PAY_USDT_ADDRESS, usdtAddress);
+        values.put(SettingKeyConstants.PAY_USDT_ADDRESS_BEP20, usdtAddressBep20);
+        values.put(SettingKeyConstants.PAY_USDT_ADDRESS_TON, usdtAddressTon);
+        values.put(SettingKeyConstants.PAY_USDT_ADDRESS_POLYGON, usdtAddressPolygon);
+        values.put(SettingKeyConstants.PAY_USDT_EXPIRE_MINUTES, usdtExpireMinutes);
+        values.put(SettingKeyConstants.PAY_USDT_EXACT_SUFFIX, usdtExactSuffix);
+        values.put(SettingKeyConstants.RECHARGE_MIN_AMOUNT, rechargeMinAmount);
+        values.put(SettingKeyConstants.RECHARGE_MAX_AMOUNT, rechargeMaxAmount);
         values.put(SettingKeyConstants.PAY_USDT_RATE, usdtRate);
         values.put(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET, usdtCallbackSecret);
         values.put(SettingKeyConstants.PAY_USDT_NOTE, usdtNote);
@@ -189,6 +207,37 @@ public class AdminSettingsController {
 
         settingService.updateSettings(values, SettingKeyConstants.CATEGORY_PAYMENT);
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PAYMENT_SETTINGS_SAVED);
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 保存会员等级门槛、邀请返利与分销商 API 配置。
+     * 等级门槛与返利比例的默认值为保守估计，Jk 侧真实数值未验证，待手机核对后在此调整。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_MEMBERSHIP_SUB)
+    public String saveMembershipSettings(
+            @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_LEVEL_SILVER_MIN_SPEND_STR) String silverMinSpend,
+            @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_LEVEL_GOLD_MIN_SPEND_STR) String goldMinSpend,
+            @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_LEVEL_VIP_MIN_SPEND_STR) String vipMinSpend,
+            @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_INVITE_COMMISSION_RATE_STR) String inviteCommissionRate,
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean inviteCommissionAutoCredit,
+            @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_INVITE_WITHDRAW_NOTE) String inviteWithdrawNote,
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean resellerEnabled,
+            @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_RESELLER_DOCS_URL) String resellerDocsUrl,
+            RedirectAttributes redirectAttributes) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(SettingKeyConstants.LEVEL_SILVER_MIN_SPEND, silverMinSpend);
+        values.put(SettingKeyConstants.LEVEL_GOLD_MIN_SPEND, goldMinSpend);
+        values.put(SettingKeyConstants.LEVEL_VIP_MIN_SPEND, vipMinSpend);
+        values.put(SettingKeyConstants.INVITE_COMMISSION_RATE, inviteCommissionRate);
+        values.put(SettingKeyConstants.INVITE_COMMISSION_AUTO_CREDIT, String.valueOf(inviteCommissionAutoCredit));
+        values.put(SettingKeyConstants.INVITE_WITHDRAW_NOTE, inviteWithdrawNote);
+        values.put(SettingKeyConstants.RESELLER_ENABLED, String.valueOf(resellerEnabled));
+        values.put(SettingKeyConstants.RESELLER_DOCS_URL, resellerDocsUrl);
+
+        settingService.updateSettings(values, SettingKeyConstants.CATEGORY_MEMBERSHIP);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                MessageConstants.FLASH_MEMBERSHIP_SETTINGS_SAVED);
         return ApiPathConstants.REDIRECT_SETTINGS;
     }
 

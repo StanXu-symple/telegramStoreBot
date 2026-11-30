@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公告管理 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1>公告管理</h1>
+            <span class="muted">对应机器人「最新动态」：新品上架、补货、降价、闪购与通用公告，可一键广播推送至全部用户</span>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card">
+                <div class="card-title">新建公告</div>
+                <form th:action="@{/admin/announcements/save}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label>公告类型</label>
+                        <select name="type">
+                            <option th:each="t : ${announcementTypes}" th:value="${t.name()}" th:text="${t.label}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>公告标题</label>
+                        <input type="text" name="title" required placeholder="例如：ChatGPT Plus 补货 / 闪购：Muse 1B tokens $0.20">
+                    </div>
+                    <div class="form-group full">
+                        <label>公告正文</label>
+                        <textarea name="content" required placeholder="公告内容，支持换行；广播时将原样推送给用户"></textarea>
+                    </div>
+                    <div class="form-group full">
+                        <button type="submit" class="btn">保存公告</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-title">公告列表</div>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>类型</th>
+                        <th>标题</th>
+                        <th>内容</th>
+                        <th>创建时间</th>
+                        <th>最近推送</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(announcements)}">
+                        <td colspan="7" class="muted">暂无公告</td>
+                    </tr>
+                    <tr th:each="a : ${announcements}">
+                        <td th:text="${a.id}"></td>
+                        <td><span class="badge badge-blue" th:text="${a.type.label}"></span></td>
+                        <td><strong th:text="${a.title}"></strong></td>
+                        <td th:text="${a.content}"></td>
+                        <td th:text="${#temporals.format(a.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td th:text="${a.publishedAt != null ? #temporals.format(a.publishedAt, 'yyyy-MM-dd HH:mm') : '未推送'}"></td>
+                        <td class="actions-row">
+                            <form th:action="@{/admin/announcements/{id}/publish(id=${a.id})}" method="post" class="inline-form"
+                                  onsubmit="return confirm('确认向全部机器人用户广播推送该公告？');">
+                                <button type="submit" class="btn btn-sm btn-success">广播推送</button>
+                            </form>
+                            <form th:action="@{/admin/announcements/{id}/delete(id=${a.id})}" method="post" class="inline-form"
+                                  onsubmit="return confirm('确认删除该公告？');">
+                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

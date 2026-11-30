@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工单详情 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1 th:text="'工单 ' + ${ticket.ticketNo}">工单详情</h1>
+            <a th:href="@{/admin/tickets}" class="btn btn-sm btn-secondary">返回工单列表</a>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span th:text="${ticket.subject}">工单主题</span>
+                    <span class="badge"
+                          th:classappend="${ticket.status.name() == 'OPEN'} ? ' badge-yellow' : (${ticket.status.name() == 'REPLIED'} ? ' badge-blue' : ' badge-gray')"
+                          th:text="${ticket.status.label}"></span>
+                </div>
+                <div class="muted">
+                    <span th:text="'用户：' + ${buyer.displayName} + '（TG:' + ${buyer.telegramId} + '）'"></span>
+                    <span th:text="' · 创建：' + ${#temporals.format(ticket.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">往来记录</div>
+                <div th:if="${#lists.isEmpty(ticketReplies)}" class="muted">暂无往来记录</div>
+                <div th:each="r : ${ticketReplies}" style="margin-bottom: 12px;">
+                    <div>
+                        <strong th:text="${r.authorType == 'ADMIN'} ? '客服' : '用户'"></strong>
+                        <span class="muted" th:text="${#temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></span>
+                    </div>
+                    <div class="code-block" th:text="${r.content}"></div>
+                </div>
+            </div>
+
+            <div class="card" th:if="${ticket.status.name() != 'CLOSED'}">
+                <div class="card-title">回复工单（回复后经机器人推送给用户）</div>
+                <form th:action="@{/admin/tickets/{id}/reply(id=${ticket.id})}" method="post">
+                    <div class="form-group full">
+                        <textarea name="content" required placeholder="输入回复内容，尽量一次讲清处理结果或需要的补充信息"></textarea>
+                    </div>
+                    <button type="submit" class="btn">发送回复</button>
+                </form>
+                <form th:action="@{/admin/tickets/{id}/close(id=${ticket.id})}" method="post" class="inline-form"
+                      onsubmit="return confirm('确认关闭该工单？关闭后用户需新建工单才能继续咨询。');">
+                    <button type="submit" class="btn btn-sm btn-warning" style="margin-top: 12px;">关闭工单</button>
+                </form>
+            </div>
+            <div class="card" th:if="${ticket.status.name() == 'CLOSED'}">
+                <div class="muted">该工单已关闭。</div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

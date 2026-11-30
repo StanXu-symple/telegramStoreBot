@@ -9,6 +9,8 @@
         <a th:href="@{/admin/categories}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/categories')} ? ' active'">商品分类</a>
         <a th:href="@{/admin/products}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/products')} ? ' active'">商品与卡密</a>
         <a th:href="@{/admin/orders}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/orders')} ? ' active'">订单管理</a>
+        <a th:href="@{/admin/tickets}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/tickets')} ? ' active'">工单客服</a>
+        <a th:href="@{/admin/announcements}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/announcements')} ? ' active'">公告管理</a>
         <a th:href="@{/admin/users}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/users')} ? ' active'">用户与余额</a>
         <a th:href="@{/admin/settings}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/settings')} ? ' active'">Bot 与支付配置</a>
     </nav>

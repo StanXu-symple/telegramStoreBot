@@ -68,6 +68,14 @@
                         <label>Webhook Secret Token（防伪造验签）</label>
                         <input type="text" name="webhookSecret" th:value="${settings['bot.webhook_secret']}">
                     </div>
+                    <div class="form-group">
+                        <label>机器人每秒对外请求上限（Jk 实测 3 请求/秒）</label>
+                        <input type="number" min="1" name="rateLimitPerSecond" th:value="${settings['bot.rate_limit_per_second']}">
+                    </div>
+                    <div class="form-group">
+                        <label>公告频道用户名（展示用，例如 @allAiTools_claude_gpt）</label>
+                        <input type="text" name="announceChannel" th:value="${settings['bot.announce_channel']}">
+                    </div>
                     <div class="form-group full">
                         <label>/start 欢迎语</label>
                         <textarea name="welcomeMessage" th:text="${settings['bot.welcome_message']}"></textarea>
@@ -120,7 +128,7 @@
                     </div>
                     <div class="form-grid">
                         <div class="form-group">
-                            <label>USDT 网络（如 TRC20 / BEP20）</label>
+                            <label>USDT 默认网络（旧版单网络配置，新订单由用户在机器人内三网自选）</label>
                             <input type="text" name="usdtNetwork" th:value="${settings['pay.usdt.network']}">
                         </div>
                         <div class="form-group">
@@ -128,8 +136,36 @@
                             <input type="text" name="usdtRate" th:value="${settings['pay.usdt.rate']}">
                         </div>
                         <div class="form-group">
-                            <label>USDT 收款地址</label>
+                            <label>USDT BEP20（BSC）收款地址</label>
+                            <input type="text" name="usdtAddressBep20" th:value="${settings['pay.usdt.address.bep20']}" placeholder="0x...">
+                        </div>
+                        <div class="form-group">
+                            <label>USDT TON 收款地址</label>
+                            <input type="text" name="usdtAddressTon" th:value="${settings['pay.usdt.address.ton']}" placeholder="UQ...">
+                        </div>
+                        <div class="form-group">
+                            <label>USDT Polygon（MATIC）收款地址</label>
+                            <input type="text" name="usdtAddressPolygon" th:value="${settings['pay.usdt.address.polygon']}" placeholder="0x...">
+                        </div>
+                        <div class="form-group">
+                            <label>USDT 旧版单地址（兜底，TRC20 旧订单使用）</label>
                             <input type="text" name="usdtAddress" th:value="${settings['pay.usdt.address']}" placeholder="T...">
+                        </div>
+                        <div class="form-group">
+                            <label>USDT 精确金额订单过期时间（分钟，Jk 实测 15 分钟）</label>
+                            <input type="number" min="5" name="usdtExpireMinutes" th:value="${settings['pay.usdt.expire_minutes']}">
+                        </div>
+                        <div class="form-group">
+                            <label>USDT 精确金额识别后缀（默认 0.0001）</label>
+                            <input type="text" name="usdtExactSuffix" th:value="${settings['pay.usdt.exact_suffix']}">
+                        </div>
+                        <div class="form-group">
+                            <label>充值金额下限（Jk 实测 $0 起）</label>
+                            <input type="text" name="rechargeMinAmount" th:value="${settings['recharge.min_amount']}">
+                        </div>
+                        <div class="form-group">
+                            <label>充值金额上限（Jk 实测 $500 封顶）</label>
+                            <input type="text" name="rechargeMaxAmount" th:value="${settings['recharge.max_amount']}">
                         </div>
                         <div class="form-group">
                             <label>USDT 自动回调密钥（Header: X-Callback-Secret）</label>
@@ -140,6 +176,7 @@
                             <textarea name="usdtNote" th:text="${settings['pay.usdt.note']}"></textarea>
                         </div>
                     </div>
+                    <div class="muted">USDT 付款按精确金额识别：应付金额 = 换算金额 + 0.0001 后缀（同网络同金额冲突时自动递增），监听方调用 <code>POST /api/payments/usdt/exact-match</code>（network / amount / tx_hash）自动确认；原 TxHash 回调 <code>POST /api/payments/usdt/callback</code> 保留兼容。</div>
 
                     <hr style="border: 0; border-top: 1px solid var(--border); margin: 18px 0;">
 
@@ -200,7 +237,51 @@
             </div>
 
             <div class="card">
-                <div class="card-title">3. 修改管理员密码</div>
+                <div class="card-title">3. 会员等级、邀请返利与分销商 API 配置</div>
+                <form th:action="@{/admin/settings/membership}" method="post">
+                    <div class="muted" style="margin-bottom: 12px;">等级门槛与返利比例的默认值为保守估计，Jk 侧真实数值未验证，待手机核对后在此调整；佣金默认仅统计不自动入账。</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>升至 Silver 所需累计消费</label>
+                            <input type="text" name="silverMinSpend" th:value="${settings['level.silver.min_spend']}">
+                        </div>
+                        <div class="form-group">
+                            <label>升至 Gold 所需累计消费</label>
+                            <input type="text" name="goldMinSpend" th:value="${settings['level.gold.min_spend']}">
+                        </div>
+                        <div class="form-group">
+                            <label>升至 VIP 所需累计消费</label>
+                            <input type="text" name="vipMinSpend" th:value="${settings['level.vip.min_spend']}">
+                        </div>
+                        <div class="form-group">
+                            <label>邀请返利比例（小数，如 0.05 表示 5%）</label>
+                            <input type="text" name="inviteCommissionRate" th:value="${settings['invite.commission.rate']}">
+                        </div>
+                        <div class="form-group">
+                            <label>邀请页提现/结算说明</label>
+                            <textarea name="inviteWithdrawNote" th:text="${settings['invite.withdraw_note']}"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>分销商 API 文档地址</label>
+                            <input type="text" name="resellerDocsUrl" th:value="${settings['reseller.docs_url']}">
+                        </div>
+                        <div class="form-group checkbox-row">
+                            <input id="inviteAutoCredit" type="checkbox" name="inviteCommissionAutoCredit" value="true"
+                                   th:checked="${settings['invite.commission.auto_credit'] == 'true'}">
+                            <label for="inviteAutoCredit">邀请佣金自动发放到余额（默认关闭，仅统计）</label>
+                        </div>
+                        <div class="form-group checkbox-row">
+                            <input id="resellerEnabled" type="checkbox" name="resellerEnabled" value="true"
+                                   th:checked="${settings['reseller.enabled'] == 'true'}">
+                            <label for="resellerEnabled">启用分销商 API（/api/reseller/v1）</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">保存会员与邀请配置</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-title">4. 修改管理员密码</div>
                 <form th:action="@{/admin/settings/password}" method="post" class="form-grid">
                     <div class="form-group">
                         <label>当前密码</label>

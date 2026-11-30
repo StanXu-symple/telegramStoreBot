@@ -6,6 +6,7 @@ import com.tgstore.constant.MessageConstants;
 import com.tgstore.model.entity.Category;
 import com.tgstore.model.entity.Product;
 import com.tgstore.model.enums.DeliveryType;
+import com.tgstore.model.enums.ProductForm;
 import com.tgstore.service.ProductService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -98,11 +99,14 @@ public class AdminCatalogController {
         model.addAttribute(AdminViewConstants.ATTR_PRODUCTS, products);
         model.addAttribute(AdminViewConstants.ATTR_STOCK_MAP, productService.getAvailableStockMap(products));
         model.addAttribute(AdminViewConstants.ATTR_EDITING, editId != null ? productService.getProduct(editId) : new Product());
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCT_DETAIL,
+                editId != null ? productService.getProductDetail(editId) : null);
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCT_FORMS, ProductForm.values());
         return AdminViewConstants.VIEW_PRODUCTS;
     }
 
     /**
-     * 新增或更新商品信息。
+     * 新增或更新商品信息（含发货形态、保修与时长等扩展信息）。
      */
     @PostMapping(ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
     public String saveProduct(@RequestParam(required = false) Long id,
@@ -116,10 +120,14 @@ public class AdminCatalogController {
                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_MAX_QTY) Integer maxQuantity,
                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ZERO) Integer sortOrder,
                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean enabled,
+                              @RequestParam(required = false) ProductForm productForm,
+                              @RequestParam(required = false) String warranty,
+                              @RequestParam(required = false) String duration,
                               RedirectAttributes redirectAttributes) {
         try {
-            productService.saveProduct(id, categoryId, name, description, price, deliveryType,
+            Product saved = productService.saveProduct(id, categoryId, name, description, price, deliveryType,
                     manualStock, minQuantity, maxQuantity, sortOrder, enabled);
+            productService.saveProductDetail(saved.getId(), productForm, warranty, duration);
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PRODUCT_SAVED);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());

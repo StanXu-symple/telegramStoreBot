@@ -68,6 +68,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 ApiPathConstants.TELEGRAM_WEBHOOK,
                                 SecurityConstants.PAYMENT_CALLBACK_PATTERN,
+                                SecurityConstants.RESELLER_API_PATTERN,
                                 SecurityConstants.ACTUATOR_HEALTH_PATH,
                                 SecurityConstants.LOGIN_PATH,
                                 SecurityConstants.STATIC_CSS_PATTERN,
