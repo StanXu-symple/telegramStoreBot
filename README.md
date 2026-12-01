@@ -52,7 +52,16 @@ data/
 
 ## 快速启动
 
-### 方式一：Docker Compose（推荐）
+### 方式一：`kejilion.sh` 一键脚本部署（生产服务器推荐）
+
+```bash
+curl -fsSL -o ~/kejilion.sh https://raw.githubusercontent.com/StanXu-symple/sh/stanxu/kejilion.sh && chmod +x ~/kejilion.sh
+bash ~/kejilion.sh telegramStoreBot
+```
+
+支持交互式安装、平滑更新、卸载、自动生成管理员随机密码及一键签发 SSL 证书配置 HTTPS 域名反代。完整生产部署、非交互自动化指令与备份运维说明详见 [DEPLOY.md](DEPLOY.md)。
+
+### 方式二：Docker Compose 本地/独立运行
 
 ```bash
 docker compose up -d --build
@@ -64,7 +73,7 @@ docker compose up -d --build
 - `ADMIN_USERNAME`（默认 `admin`）
 - `ADMIN_PASSWORD`（默认 `admin123`，`docker-compose.yml` 中示例为 `change_me_123`，请务必修改）
 
-### 方式二：本地 Maven 运行
+### 方式三：本地 Maven 运行
 
 ```bash
 mvn spring-boot:run
