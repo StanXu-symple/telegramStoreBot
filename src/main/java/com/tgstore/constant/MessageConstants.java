@@ -19,6 +19,9 @@ public final class MessageConstants {
     /** 分类下仍有商品无法删除 */
     public static final String ERR_CATEGORY_HAS_PRODUCTS = "该分类下仍存在商品，请先移除或迁移商品";
 
+    /** 分类图标过长异常 */
+    public static final String ERR_CATEGORY_ICON_TOO_LONG = "分类图标长度不能超过 16 个字符，请选择或输入单个 Emoji 图标";
+
     /** 商品不存在异常前缀 */
     public static final String ERR_PRODUCT_NOT_FOUND = "商品不存在: ";
 

@@ -63,10 +63,17 @@ public final class SchemaMigrationConstants {
     /** 商品表名 */
     public static final String TABLE_PRODUCT = "product";
 
-    /** 商品图标列名 */
+    /** 商品分类表名 */
+    public static final String TABLE_CATEGORY = "category";
+
+    /** 商品/分类图标列名 */
     public static final String COL_ICON = "icon";
 
     /** 为历史 product 表补加 icon 列的 DDL */
     public static final String SQL_ALTER_PRODUCT_ICON =
             "ALTER TABLE product ADD COLUMN icon TEXT";
+
+    /** 为历史 category 表补加 icon 列的 DDL */
+    public static final String SQL_ALTER_CATEGORY_ICON =
+            "ALTER TABLE category ADD COLUMN icon TEXT";
 }

@@ -64,22 +64,24 @@
         return val === null ? '' : val;
     }
 
-    /** 默认商品图标兜底值 */
-    var DEFAULT_PRODUCT_ICON = '📦';
-
     /**
-     * 同步商品图标选择器的预览框与预设高亮状态。
+     * 同步指定图标选择器容器内的预览框与预设高亮状态。
      *
-     * @param {string} rawIcon 输入框当前图标文本
+     * @param {HTMLElement|null} pickerEl 图标选择器容器（带 data-icon-picker 属性）
+     * @param {string} rawIcon            当前输入框文本
      */
-    function syncProductIconPicker(rawIcon) {
-        var preview = document.getElementById('prodIconPreview');
+    function syncIconPicker(pickerEl, rawIcon) {
+        if (!pickerEl) {
+            return;
+        }
+        var defaultIcon = readAttr(pickerEl, 'data-default-icon') || '📦';
+        var preview = pickerEl.querySelector('[data-icon-preview]');
         var trimmed = rawIcon ? rawIcon.trim() : '';
-        var effective = trimmed || DEFAULT_PRODUCT_ICON;
+        var effective = trimmed || defaultIcon;
         if (preview) {
             preview.textContent = effective;
         }
-        var options = document.querySelectorAll('#productIconPicker .icon-option');
+        var options = pickerEl.querySelectorAll('.icon-option');
         options.forEach(function (option) {
             var symbol = readAttr(option, 'data-icon-value');
             option.classList.toggle('is-selected', symbol === effective);
@@ -87,17 +89,21 @@
     }
 
     /**
-     * 按分组标签过滤商品图标预设网格。
+     * 按分组标签过滤指定图标选择器内的预设网格。
      *
-     * @param {string} groupName 目标分组名，ALL 表示显示全部
+     * @param {HTMLElement|null} pickerEl 图标选择器容器
+     * @param {string} groupName          目标分组名，ALL 表示显示全部
      */
-    function filterProductIconGroup(groupName) {
+    function filterIconPickerGroup(pickerEl, groupName) {
+        if (!pickerEl) {
+            return;
+        }
         var target = groupName || 'ALL';
-        var tabs = document.querySelectorAll('#productIconPicker [data-icon-group-tab]');
+        var tabs = pickerEl.querySelectorAll('[data-icon-group-tab]');
         tabs.forEach(function (tab) {
             tab.classList.toggle('is-active', readAttr(tab, 'data-icon-group-tab') === target);
         });
-        var options = document.querySelectorAll('#productIconPicker .icon-option');
+        var options = pickerEl.querySelectorAll('.icon-option');
         options.forEach(function (option) {
             var group = readAttr(option, 'data-icon-group');
             option.hidden = (target !== 'ALL' && group !== target);
@@ -137,6 +143,8 @@
         var submitBtn = document.getElementById('categorySubmitBtn');
         var idInput = document.getElementById('catFieldId');
         var nameInput = document.getElementById('catFieldName');
+        var iconInput = document.getElementById('catFieldIcon');
+        var iconPicker = document.getElementById('categoryIconPicker');
         var descInput = document.getElementById('catFieldDescription');
         var sortInput = document.getElementById('catFieldSortOrder');
         var enabledInput = document.getElementById('catFieldEnabled');
@@ -146,17 +154,28 @@
             submitBtn.textContent = '保存修改';
             idInput.value = id;
             nameInput.value = readAttr(trigger, 'data-name');
+            var editCatIcon = readAttr(trigger, 'data-icon');
+            if (iconInput) {
+                iconInput.value = editCatIcon;
+            }
             descInput.value = readAttr(trigger, 'data-description');
             sortInput.value = readAttr(trigger, 'data-sort-order') || '0';
             enabledInput.checked = readAttr(trigger, 'data-enabled') === 'true';
+            filterIconPickerGroup(iconPicker, 'ALL');
+            syncIconPicker(iconPicker, editCatIcon);
         } else {
             titleEl.textContent = '新增分类';
             submitBtn.textContent = '保存分类';
             idInput.value = '';
             nameInput.value = '';
+            if (iconInput) {
+                iconInput.value = '';
+            }
             descInput.value = '';
             sortInput.value = '0';
             enabledInput.checked = true;
+            filterIconPickerGroup(iconPicker, 'ALL');
+            syncIconPicker(iconPicker, '');
         }
 
         openModal(modal);
@@ -175,6 +194,7 @@
 
         var titleEl = document.getElementById('productModalTitle');
         var submitBtn = document.getElementById('productSubmitBtn');
+        var productIconPicker = document.getElementById('productIconPicker');
 
         if (mode === 'edit' && id) {
             titleEl.textContent = '编辑商品 #' + id;
@@ -195,8 +215,8 @@
             document.getElementById('prodFieldMaxQuantity').value = readAttr(trigger, 'data-max-quantity') || '20';
             document.getElementById('prodFieldDescription').value = readAttr(trigger, 'data-description');
             document.getElementById('prodFieldEnabled').checked = readAttr(trigger, 'data-enabled') === 'true';
-            filterProductIconGroup('ALL');
-            syncProductIconPicker(editIcon);
+            filterIconPickerGroup(productIconPicker, 'ALL');
+            syncIconPicker(productIconPicker, editIcon);
         } else {
             titleEl.textContent = '新增商品';
             submitBtn.textContent = '保存商品';
@@ -217,8 +237,8 @@
             document.getElementById('prodFieldMaxQuantity').value = '20';
             document.getElementById('prodFieldDescription').value = '';
             document.getElementById('prodFieldEnabled').checked = true;
-            filterProductIconGroup('ALL');
-            syncProductIconPicker('');
+            filterIconPickerGroup(productIconPicker, 'ALL');
+            syncIconPicker(productIconPicker, '');
         }
 
         syncProductDeliveryHint();
@@ -331,46 +351,54 @@
                 return;
             }
 
-            // 商品图标选择器：点击分组标签
+            // 通用图标选择器：点击分组标签
             var iconGroupTab = event.target.closest('[data-icon-group-tab]');
             if (iconGroupTab) {
                 event.preventDefault();
-                filterProductIconGroup(readAttr(iconGroupTab, 'data-icon-group-tab'));
+                var tabPicker = iconGroupTab.closest('[data-icon-picker]');
+                filterIconPickerGroup(tabPicker, readAttr(iconGroupTab, 'data-icon-group-tab'));
                 return;
             }
 
-            // 商品图标选择器：点击预设图标块
+            // 通用图标选择器：点击预设图标块
             var iconOption = event.target.closest('[data-icon-value]');
             if (iconOption) {
                 event.preventDefault();
-                var iconInput = document.getElementById('prodFieldIcon');
+                var optionPicker = iconOption.closest('[data-icon-picker]');
+                var iconInput = optionPicker ? optionPicker.querySelector('[data-icon-input]') : null;
                 var chosen = readAttr(iconOption, 'data-icon-value');
                 if (iconInput) {
                     iconInput.value = chosen;
                 }
-                syncProductIconPicker(chosen);
+                syncIconPicker(optionPicker, chosen);
                 return;
             }
 
-            // 商品图标选择器：恢复默认图标
-            if (event.target.closest('#prodIconResetBtn')) {
+            // 通用图标选择器：恢复默认图标
+            var iconResetBtn = event.target.closest('[data-icon-reset]');
+            if (iconResetBtn) {
                 event.preventDefault();
-                var resetInput = document.getElementById('prodFieldIcon');
+                var resetPicker = iconResetBtn.closest('[data-icon-picker]');
+                var resetInput = resetPicker ? resetPicker.querySelector('[data-icon-input]') : null;
                 if (resetInput) {
                     resetInput.value = '';
                 }
-                syncProductIconPicker('');
+                syncIconPicker(resetPicker, '');
             }
         });
 
-        // 监听手动输入自定义 Emoji 图标，实时刷新预览与高亮
-        var prodIconInput = document.getElementById('prodFieldIcon');
-        if (prodIconInput) {
-            prodIconInput.addEventListener('input', function () {
-                syncProductIconPicker(prodIconInput.value);
+        // 监听所有图标选择器手动输入自定义 Emoji，实时刷新预览与高亮
+        var iconPickers = document.querySelectorAll('[data-icon-picker]');
+        iconPickers.forEach(function (picker) {
+            var input = picker.querySelector('[data-icon-input]');
+            if (!input) {
+                return;
+            }
+            input.addEventListener('input', function () {
+                syncIconPicker(picker, input.value);
             });
-            syncProductIconPicker(prodIconInput.value);
-        }
+            syncIconPicker(picker, input.value);
+        });
 
         // ESC 键关闭当前最顶层的已打开弹框
         document.addEventListener('keydown', function (event) {

@@ -14,6 +14,12 @@ public enum ProductIconPreset {
 
     /** 通用商品默认图标 */
     PACKAGE("📦", "通用商品", ProductIconPreset.GROUP_GENERAL),
+    /** 分类目录默认图标 */
+    FOLDER("📁", "分类目录", ProductIconPreset.GROUP_GENERAL),
+    /** 专题合集分类图标 */
+    CARD_INDEX("🗂️", "专题合集", ProductIconPreset.GROUP_GENERAL),
+    /** 综合商城/购物袋图标 */
+    SHOPPING_BAGS("🛍️", "综合商城", ProductIconPreset.GROUP_GENERAL),
     /** 礼品卡与兑换礼盒 */
     GIFT("🎁", "礼品卡券", ProductIconPreset.GROUP_GENERAL),
     /** 优惠折扣与特价标 */
@@ -99,6 +105,9 @@ public enum ProductIconPreset {
 
     /** 商品未设置自定义图标时的兜底默认图标 */
     public static final String DEFAULT_ICON = "📦";
+
+    /** 商品分类未设置自定义图标时的兜底默认图标 */
+    public static final String DEFAULT_CATEGORY_ICON = "📁";
 
     /** 图标分组名：常用通用 */
     public static final String GROUP_GENERAL = "常用通用";
@@ -227,5 +236,16 @@ public enum ProductIconPreset {
             return EMAIL.symbol;
         }
         return PACKAGE.symbol;
+    }
+
+    /**
+     * 根据分类名推断一个贴合语境的默认分类图标（未命中特定类目时回退默认分类图标 📁）。
+     *
+     * @param categoryName 分类名称
+     * @return 推荐的分类 Emoji 图标字符
+     */
+    public static String suggestCategoryIcon(String categoryName) {
+        String suggested = suggestIcon(categoryName, null);
+        return PACKAGE.symbol.equals(suggested) ? DEFAULT_CATEGORY_ICON : suggested;
     }
 }

@@ -335,4 +335,79 @@ class AdminStandardPagesIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute(AdminViewConstants.ATTR_ERROR_MESSAGE, containsString("不能超过 16 个字符")));
     }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void categoriesPageSupportsDiverseIconPickerSaveAndValidation() throws Exception {
+        // 1. 新建带预设图标的分类（🎬）
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SAVE_SUB)
+                        .with(csrf())
+                        .param("name", "影音娱乐")
+                        .param("icon", ProductIconPreset.CLAPPER.getSymbol())
+                        .param("description", "Netflix 与 Disney+ 订阅")
+                        .param("sortOrder", "1")
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB));
+
+        Category saved = categoryRepository.findAllByOrderBySortOrderAscIdAsc().stream()
+                .filter(c -> "影音娱乐".equals(c.getName()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(saved.getIcon()).isEqualTo("🎬");
+        assertThat(saved.getEffectiveIcon()).isEqualTo("🎬");
+
+        // 2. 分类页渲染包含图标选择器、表格图标与编辑回填 data-icon；商品页分类下拉同步展示图标
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"categoryIconPicker\"")))
+                .andExpect(content().string(containsString("data-default-icon=\"📁\"")))
+                .andExpect(content().string(containsString("data-icon=\"🎬\"")))
+                .andExpect(content().string(containsString("AI与软件")));
+
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("🎬 影音娱乐")));
+
+        // 3. 编辑修改为自定义 Emoji（🍿）并验证持久化
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SAVE_SUB)
+                        .with(csrf())
+                        .param("id", String.valueOf(saved.getId()))
+                        .param("name", "影音娱乐")
+                        .param("icon", "🍿")
+                        .param("description", "Netflix 与 Disney+ 订阅")
+                        .param("sortOrder", "1")
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection());
+
+        Category edited = productService.getCategory(saved.getId());
+        assertThat(edited.getIcon()).isEqualTo("🍿");
+        assertThat(edited.getEffectiveIcon()).isEqualTo("🍿");
+
+        // 4. 清空图标则回退至默认分类图标 📁
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SAVE_SUB)
+                        .with(csrf())
+                        .param("id", String.valueOf(saved.getId()))
+                        .param("name", "影音娱乐")
+                        .param("icon", "  ")
+                        .param("description", "Netflix 与 Disney+ 订阅")
+                        .param("sortOrder", "1")
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection());
+
+        Category reset = productService.getCategory(saved.getId());
+        assertThat(reset.getIcon()).isNull();
+        assertThat(reset.getEffectiveIcon()).isEqualTo(ProductIconPreset.DEFAULT_CATEGORY_ICON);
+
+        // 5. 超长文本误填入分类图标字段被安全拦截
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SAVE_SUB)
+                        .with(csrf())
+                        .param("id", String.valueOf(saved.getId()))
+                        .param("name", "影音娱乐")
+                        .param("icon", "this-is-way-too-long-for-category-icon")
+                        .param("sortOrder", "1")
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute(AdminViewConstants.ATTR_ERROR_MESSAGE, containsString("不能超过 16 个字符")));
+    }
 }

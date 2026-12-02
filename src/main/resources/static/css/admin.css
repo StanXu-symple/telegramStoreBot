@@ -582,6 +582,12 @@ textarea:focus {
     gap: 10px;
 }
 
+.category-cell-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .product-icon-badge {
     width: 34px;
     height: 34px;
@@ -795,6 +801,10 @@ body.modal-open {
 
 .modal-dialog.modal-lg {
     max-width: 780px;
+}
+
+.modal-dialog.modal-md {
+    max-width: 660px;
 }
 
 .modal-dialog.modal-sm {

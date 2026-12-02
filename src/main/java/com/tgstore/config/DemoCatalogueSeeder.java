@@ -158,7 +158,8 @@ if (name.equals(category.getName())) {
 return category;
 }
 }
-return productService.saveCategory(null, name, "演示目录分类（Jk Digital 商品池）", sortOrder, true);
+return productService.saveCategory(
+null, name, ProductIconPreset.suggestCategoryIcon(name), "演示目录分类（Jk Digital 商品池）", sortOrder, true);
 }
 
 private void seedAnnouncements() {

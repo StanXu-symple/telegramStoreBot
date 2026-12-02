@@ -116,7 +116,7 @@ public class ProductService {
     }
 
     /**
-     * 新增或更新商品分类。
+     * 新增或更新商品分类（兼容未传图标的调用：新建默认空图标，编辑保留原图标）。
      *
      * @param id          分类 ID（为空表示新增）
      * @param name        分类名称
@@ -127,15 +127,39 @@ public class ProductService {
      */
     @Transactional
     public Category saveCategory(Long id, String name, String description, Integer sortOrder, boolean enabled) {
+        String preservedIcon = id != null ? getCategory(id).getIcon() : null;
+        return saveCategory(id, name, preservedIcon, description, sortOrder, enabled);
+    }
+
+    /**
+     * 新增或更新商品分类（支持指定多元化分类图标）。
+     *
+     * @param id          分类 ID（为空表示新增）
+     * @param name        分类名称
+     * @param icon        分类图标（可选 Emoji，空白表示使用默认图标 📁）
+     * @param description 分类描述
+     * @param sortOrder   排序权重
+     * @param enabled     是否启用
+     * @return 保存后的分类实体
+     */
+    @Transactional
+    public Category saveCategory(Long id,
+                                 String name,
+                                 String icon,
+                                 String description,
+                                 Integer sortOrder,
+                                 boolean enabled) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException(MessageConstants.ERR_CATEGORY_NAME_REQUIRED);
         }
+        String normalizedIcon = normalizeIcon(icon, MessageConstants.ERR_CATEGORY_ICON_TOO_LONG);
         LocalDateTime now = LocalDateTime.now();
         Category category = id != null ? getCategory(id) : new Category();
         if (category.getCreatedAt() == null) {
             category.setCreatedAt(now);
         }
         category.setName(name.trim());
+        category.setIcon(normalizedIcon);
         category.setDescription(description == null ? SettingKeyConstants.EMPTY : description.trim());
         category.setSortOrder(sortOrder == null ? 0 : sortOrder);
         category.setEnabled(enabled);
@@ -321,7 +345,7 @@ public class ProductService {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_PRICE_INVALID);
         }
-        String normalizedIcon = normalizeProductIcon(icon);
+        String normalizedIcon = normalizeIcon(icon, MessageConstants.ERR_PRODUCT_ICON_TOO_LONG);
         // 供应商代发与人工发货共用人工库存计数；其余情况一律按卡密自动发货处理
         DeliveryType actualType = (deliveryType == DeliveryType.MANUAL || deliveryType == DeliveryType.SUPPLIER)
                 ? deliveryType : DeliveryType.AUTO_CARD;
@@ -497,15 +521,15 @@ public class ProductService {
     }
 
     /**
-     * 规范化并校验商品图标输入：空白返回 null（前端与机器人端回退默认图标），超长则拒绝保存。
+     * 规范化并校验商品/分类图标输入：空白返回 null（前端与机器人端回退默认图标），超长则抛出指定提示异常。
      */
-    private String normalizeProductIcon(String icon) {
+    private String normalizeIcon(String icon, String errorMessage) {
         if (icon == null || icon.isBlank()) {
             return null;
         }
         String trimmed = icon.trim();
         if (trimmed.length() > AdminViewConstants.MAX_PRODUCT_ICON_LENGTH) {
-            throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_ICON_TOO_LONG);
+            throw new IllegalArgumentException(errorMessage);
         }
         return trimmed;
     }

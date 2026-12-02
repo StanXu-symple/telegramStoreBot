@@ -79,7 +79,13 @@
                         <tr th:each="c : ${categories}"
                             th:with="productCount=${categoryProductCountMap[c.id] != null ? categoryProductCountMap[c.id] : 0}">
                             <td class="text-mono" th:text="${c.id}"></td>
-                            <td class="text-nowrap"><strong th:text="${c.name}"></strong></td>
+                            <td class="text-nowrap">
+                                <div class="category-cell-main">
+                                    <span class="product-icon-badge" th:text="${c.effectiveIcon}"
+                                          th:title="${'分类图标：' + c.effectiveIcon}">📁</span>
+                                    <strong th:text="${c.name}"></strong>
+                                </div>
+                            </td>
                             <td>
                                 <div class="cell-desc" th:title="${c.description}"
                                      th:text="${#strings.isEmpty(c.description) ? '-' : c.description}"></div>
@@ -99,6 +105,7 @@
                                         data-category-modal-trigger="true" data-mode="edit"
                                         th:attr="data-id=${c.id},
                                                  data-name=${c.name},
+                                                 data-icon=${c.icon != null ? c.icon : ''},
                                                  data-description=${c.description != null ? c.description : ''},
                                                  data-sort-order=${c.sortOrder != null ? c.sortOrder : 0},
                                                  data-enabled=${c.enabled}">编辑</button>
@@ -122,7 +129,7 @@
 <div id="categoryModal" class="modal-backdrop" role="dialog" aria-modal="true"
      aria-labelledby="categoryModalTitle" aria-hidden="true"
      th:attr="data-auto-open=${openEditModal}" hidden>
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-md">
         <div class="modal-header">
             <h3 id="categoryModalTitle" class="modal-title"
                 th:text="${editing.id != null} ? '编辑分类 #' + ${editing.id} : '新增分类'">新增分类</h3>
@@ -135,6 +142,36 @@
                     <label for="catFieldName">分类名称</label>
                     <input id="catFieldName" type="text" name="name" th:value="${editing.name}" required
                            placeholder="例如：会员账号 / 礼品卡">
+                </div>
+                <div class="form-group">
+                    <label for="catFieldIcon">分类图标（用于后台列表及 Telegram 机器人分类按钮/标题展示）</label>
+                    <div class="icon-picker" id="categoryIconPicker" data-icon-picker="true" data-default-icon="📁">
+                        <div class="icon-picker-input-row">
+                            <span id="catIconPreview" class="icon-preview-box" data-icon-preview="true"
+                                  th:text="${editing.effectiveIcon}">📁</span>
+                            <input id="catFieldIcon" type="text" name="icon" maxlength="16" data-icon-input="true"
+                                   th:value="${editing.icon}"
+                                   placeholder="点击下方预设图标选择，或输入任意自定义 Emoji（留空默认 📁）">
+                            <button type="button" class="btn btn-sm btn-secondary" data-icon-reset="true">默认 📁</button>
+                        </div>
+                        <div class="icon-group-tabs" role="tablist" aria-label="图标分组">
+                            <button type="button" class="icon-group-tab is-active" data-icon-group-tab="ALL">全部</button>
+                            <button type="button" class="icon-group-tab"
+                                    th:each="grp : ${productIconGroups}"
+                                    th:attr="data-icon-group-tab=${grp}"
+                                    th:text="${grp}"></button>
+                        </div>
+                        <div class="icon-preset-grid">
+                            <button type="button" class="icon-option"
+                                    th:each="preset : ${productIconPresets}"
+                                    th:attr="data-icon-value=${preset.symbol}, data-icon-group=${preset.group}"
+                                    th:title="${preset.label + '（' + preset.group + '）'}"
+                                    th:classappend="${editing.effectiveIcon == preset.symbol} ? ' is-selected'">
+                                <span class="icon-option-symbol" th:text="${preset.symbol}">📁</span>
+                                <span class="icon-option-label" th:text="${preset.label}">分类目录</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label for="catFieldDescription">分类描述</label>

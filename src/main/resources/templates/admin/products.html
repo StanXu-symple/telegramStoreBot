@@ -34,7 +34,8 @@
                         <label for="filterProductCategory">所属分类</label>
                         <select id="filterProductCategory" name="categoryId">
                             <option value="" th:selected="${selectedCategoryId == null}">全部分类</option>
-                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                            <option th:each="c : ${categories}" th:value="${c.id}"
+                                    th:text="${c.effectiveIcon + ' ' + c.name}"
                                     th:selected="${selectedCategoryId != null and selectedCategoryId == c.id}"></option>
                         </select>
                     </div>
@@ -192,7 +193,8 @@
                         <label for="prodFieldCategoryId">所属分类</label>
                         <select id="prodFieldCategoryId" name="categoryId" required>
                             <option value="">-- 请选择分类 --</option>
-                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                            <option th:each="c : ${categories}" th:value="${c.id}"
+                                    th:text="${c.effectiveIcon + ' ' + c.name}"
                                     th:selected="${editing.categoryId == c.id}"></option>
                         </select>
                     </div>
@@ -203,14 +205,14 @@
                     </div>
                     <div class="form-group full">
                         <label for="prodFieldIcon">商品图标（用于后台列表及 Telegram 机器人商品按钮/详情展示）</label>
-                        <div class="icon-picker" id="productIconPicker">
+                        <div class="icon-picker" id="productIconPicker" data-icon-picker="true" data-default-icon="📦">
                             <div class="icon-picker-input-row">
-                                <span id="prodIconPreview" class="icon-preview-box"
+                                <span id="prodIconPreview" class="icon-preview-box" data-icon-preview="true"
                                       th:text="${editing.effectiveIcon}">📦</span>
-                                <input id="prodFieldIcon" type="text" name="icon" maxlength="16"
+                                <input id="prodFieldIcon" type="text" name="icon" maxlength="16" data-icon-input="true"
                                        th:value="${editing.icon}"
                                        placeholder="点击下方预设图标选择，或输入任意自定义 Emoji（留空默认 📦）">
-                                <button id="prodIconResetBtn" type="button" class="btn btn-sm btn-secondary">默认 📦</button>
+                                <button id="prodIconResetBtn" type="button" class="btn btn-sm btn-secondary" data-icon-reset="true">默认 📦</button>
                             </div>
                             <div class="icon-group-tabs" role="tablist" aria-label="图标分组">
                                 <button type="button" class="icon-group-tab is-active" data-icon-group-tab="ALL">全部</button>

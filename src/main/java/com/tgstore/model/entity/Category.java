@@ -1,5 +1,6 @@
 package com.tgstore.model.entity;
 
+import com.tgstore.model.enums.ProductIconPreset;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -19,6 +20,10 @@ public class Category {
 
     @Column(name = "name", nullable = false)
     private String name;
+
+    /** 分类展示图标（Emoji 字符，为空时默认展示 📁） */
+    @Column(name = "icon")
+    private String icon;
 
     @Column(name = "description")
     private String description;
@@ -49,6 +54,23 @@ public class Category {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getIcon() {
+        return icon;
+    }
+
+    public void setIcon(String icon) {
+        this.icon = icon;
+    }
+
+    /**
+     * 获取分类最终展示图标：优先返回管理员选定的图标，未设置或为空白时回退至默认图标 {@code 📁}。
+     *
+     * @return 非空的分类展示图标字符
+     */
+    public String getEffectiveIcon() {
+        return (icon != null && !icon.isBlank()) ? icon : ProductIconPreset.DEFAULT_CATEGORY_ICON;
     }
 
     public String getDescription() {

@@ -65,21 +65,24 @@ public class AdminCatalogController {
         model.addAttribute(AdminViewConstants.ATTR_SELECTED_ENABLED, enabled);
         model.addAttribute(AdminViewConstants.ATTR_EDITING, editId != null ? productService.getCategory(editId) : new Category());
         model.addAttribute(AdminViewConstants.ATTR_OPEN_EDIT_MODAL, editId != null);
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCT_ICON_PRESETS, ProductIconPreset.values());
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCT_ICON_GROUPS, ProductIconPreset.listGroups());
         return AdminViewConstants.VIEW_CATEGORIES;
     }
 
     /**
-     * 保存商品分类。
+     * 保存商品分类（含自定义分类图标）。
      */
     @PostMapping(ApiPathConstants.ADMIN_CATEGORIES_SAVE_SUB)
     public String saveCategory(@RequestParam(required = false) Long id,
                                @RequestParam String name,
+                               @RequestParam(required = false) String icon,
                                @RequestParam(required = false) String description,
                                @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ZERO) Integer sortOrder,
                                @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean enabled,
                                RedirectAttributes redirectAttributes) {
         try {
-            productService.saveCategory(id, name, description, sortOrder, enabled);
+            productService.saveCategory(id, name, icon, description, sortOrder, enabled);
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_CATEGORY_SAVED);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
@@ -125,7 +128,7 @@ public class AdminCatalogController {
         Map<Long, ProductDetail> productDetailMap = productService.getProductDetailMap(filteredProducts);
         Map<Long, String> categoryNameMap = new HashMap<>();
         for (Category c : categories) {
-            categoryNameMap.put(c.getId(), c.getName());
+            categoryNameMap.put(c.getId(), c.getEffectiveIcon() + " " + c.getName());
         }
 
         model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, categories);

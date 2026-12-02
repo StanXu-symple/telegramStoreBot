@@ -2,10 +2,12 @@ package com.tgstore;
 
 import com.tgstore.constant.DataDirConstants;
 import com.tgstore.model.entity.AdminUser;
+import com.tgstore.model.entity.Category;
 import com.tgstore.model.entity.Product;
 import com.tgstore.model.entity.StoreOrder;
 import com.tgstore.model.enums.ProductIconPreset;
 import com.tgstore.repository.AdminUserRepository;
+import com.tgstore.repository.CategoryRepository;
 import com.tgstore.repository.ProductRepository;
 import com.tgstore.repository.StoreOrderRepository;
 import com.tgstore.service.DashboardService;
@@ -196,6 +198,9 @@ class LegacySchemaUpgradeIntegrationTest {
     private AdminUserRepository adminUserRepository;
 
     @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
     private ProductRepository productRepository;
 
     @Autowired
@@ -228,6 +233,15 @@ class LegacySchemaUpgradeIntegrationTest {
                 "PRAGMA table_info(reseller_api_key)",
                 (rs, rowNum) -> rs.getString("name"));
         assertThat(keyColumns).contains("expires_at");
+
+        // 验证 category.icon 列已补齐且历史分类回退展示默认图标 📁
+        List<String> categoryColumns = jdbcTemplate.query(
+                "PRAGMA table_info(category)",
+                (rs, rowNum) -> rs.getString("name"));
+        assertThat(categoryColumns).contains("icon");
+        Category legacyCategory = categoryRepository.findById(1L).orElseThrow();
+        assertThat(legacyCategory.getIcon()).isNull();
+        assertThat(legacyCategory.getEffectiveIcon()).isEqualTo(ProductIconPreset.DEFAULT_CATEGORY_ICON);
 
         // 验证 product.icon 列已补齐且历史商品回退展示默认图标 📦
         List<String> productColumns = jdbcTemplate.query(

@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS tg_user (
 CREATE TABLE IF NOT EXISTS category (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT NOT NULL,
+    -- 分类图标（Emoji 字符，为空时默认展示 📁；历史库由 SqliteSchemaMigrator 启动前置补列）
+    icon        TEXT,
     description TEXT,
     sort_order  INTEGER NOT NULL DEFAULT 0,
     enabled     INTEGER NOT NULL DEFAULT 1,

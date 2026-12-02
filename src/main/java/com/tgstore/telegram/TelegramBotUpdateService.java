@@ -875,7 +875,7 @@ public class TelegramBotUpdateService {
             sb.append("点击下方分类查看商品列表：");
             for (Category c : categories) {
                 rows.add(List.of(InlineKeyboardButton.callback(
-                        "📁 " + c.getName(), TelegramCallbackConstants.PREFIX_CATEGORY + c.getId())));
+                        c.getEffectiveIcon() + " " + c.getName(), TelegramCallbackConstants.PREFIX_CATEGORY + c.getId())));
             }
         }
         rows.add(List.of(InlineKeyboardButton.callback(MessageConstants.BTN_BACK_HOME, TelegramCallbackConstants.MENU_HOME)));
@@ -888,7 +888,7 @@ public class TelegramBotUpdateService {
         String currency = currency();
 
         StringBuilder sb = new StringBuilder();
-        sb.append("<b>📁 ").append(esc(category.getName())).append("</b>\n");
+        sb.append("<b>").append(esc(category.getEffectiveIcon())).append(" ").append(esc(category.getName())).append("</b>\n");
         if (category.getDescription() != null && !category.getDescription().isBlank()) {
             sb.append(esc(category.getDescription())).append("\n");
         }
