@@ -88,17 +88,21 @@ public class AdminSettingsController {
             return ApiPathConstants.REDIRECT_SETTINGS;
         }
         Map<String, String> values = new LinkedHashMap<>();
-        values.put(SettingKeyConstants.STORE_NAME, storeName);
-        values.put(SettingKeyConstants.STORE_CURRENCY, storeCurrency);
-        values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes);
+        // 必填/数值类字段：提交为空表示“未提供”，保持数据库原值，绝不用空串覆盖
+        // 已存配置（上一轮的教训：空白提交曾被原样写入，导致已存地址被清空）。
+        values.put(SettingKeyConstants.STORE_NAME, keepIfBlank(SettingKeyConstants.STORE_NAME, storeName));
+        values.put(SettingKeyConstants.STORE_CURRENCY, keepIfBlank(SettingKeyConstants.STORE_CURRENCY, storeCurrency));
+        values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES,
+                keepIfBlank(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes));
         values.put(SettingKeyConstants.BOT_TOKEN, resolveSecretSubmission(SettingKeyConstants.BOT_TOKEN, botToken));
-        values.put(SettingKeyConstants.BOT_USERNAME, botUsername);
-        values.put(SettingKeyConstants.BOT_WEBHOOK_URL, webhookUrl);
+        values.put(SettingKeyConstants.BOT_USERNAME, keepIfBlank(SettingKeyConstants.BOT_USERNAME, botUsername));
+        values.put(SettingKeyConstants.BOT_WEBHOOK_URL, keepIfBlank(SettingKeyConstants.BOT_WEBHOOK_URL, webhookUrl));
         values.put(SettingKeyConstants.BOT_WEBHOOK_SECRET, effectiveWebhookSecret);
         values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
         values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
         values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
-        values.put(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND, rateLimitPerSecond);
+        values.put(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND,
+                keepIfBlank(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND, rateLimitPerSecond));
         values.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL, announceChannel);
         values.put(SettingKeyConstants.BOT_PROXY_ENABLED, String.valueOf(proxyEnabled));
         values.put(SettingKeyConstants.BOT_PROXY_HOST, proxyHost);
@@ -213,11 +217,15 @@ public class AdminSettingsController {
         values.put(SettingKeyConstants.PAY_USDT_ADDRESS_BEP20, usdtAddressBep20);
         values.put(SettingKeyConstants.PAY_USDT_ADDRESS_TON, usdtAddressTon);
         values.put(SettingKeyConstants.PAY_USDT_ADDRESS_POLYGON, usdtAddressPolygon);
-        values.put(SettingKeyConstants.PAY_USDT_EXPIRE_MINUTES, usdtExpireMinutes);
-        values.put(SettingKeyConstants.PAY_USDT_EXACT_SUFFIX, usdtExactSuffix);
-        values.put(SettingKeyConstants.RECHARGE_MIN_AMOUNT, rechargeMinAmount);
-        values.put(SettingKeyConstants.RECHARGE_MAX_AMOUNT, rechargeMaxAmount);
-        values.put(SettingKeyConstants.PAY_USDT_RATE, usdtRate);
+        values.put(SettingKeyConstants.PAY_USDT_EXPIRE_MINUTES,
+                keepIfBlank(SettingKeyConstants.PAY_USDT_EXPIRE_MINUTES, usdtExpireMinutes));
+        values.put(SettingKeyConstants.PAY_USDT_EXACT_SUFFIX,
+                keepIfBlank(SettingKeyConstants.PAY_USDT_EXACT_SUFFIX, usdtExactSuffix));
+        values.put(SettingKeyConstants.RECHARGE_MIN_AMOUNT,
+                keepIfBlank(SettingKeyConstants.RECHARGE_MIN_AMOUNT, rechargeMinAmount));
+        values.put(SettingKeyConstants.RECHARGE_MAX_AMOUNT,
+                keepIfBlank(SettingKeyConstants.RECHARGE_MAX_AMOUNT, rechargeMaxAmount));
+        values.put(SettingKeyConstants.PAY_USDT_RATE, keepIfBlank(SettingKeyConstants.PAY_USDT_RATE, usdtRate));
         values.put(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET,
                 resolveSecretSubmission(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET, usdtCallbackSecret));
         values.put(SettingKeyConstants.PAY_USDT_NOTE, usdtNote);
@@ -254,10 +262,14 @@ public class AdminSettingsController {
             @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_RESELLER_DOCS_URL) String resellerDocsUrl,
             RedirectAttributes redirectAttributes) {
         Map<String, String> values = new LinkedHashMap<>();
-        values.put(SettingKeyConstants.LEVEL_SILVER_MIN_SPEND, silverMinSpend);
-        values.put(SettingKeyConstants.LEVEL_GOLD_MIN_SPEND, goldMinSpend);
-        values.put(SettingKeyConstants.LEVEL_VIP_MIN_SPEND, vipMinSpend);
-        values.put(SettingKeyConstants.INVITE_COMMISSION_RATE, inviteCommissionRate);
+        values.put(SettingKeyConstants.LEVEL_SILVER_MIN_SPEND,
+                keepIfBlank(SettingKeyConstants.LEVEL_SILVER_MIN_SPEND, silverMinSpend));
+        values.put(SettingKeyConstants.LEVEL_GOLD_MIN_SPEND,
+                keepIfBlank(SettingKeyConstants.LEVEL_GOLD_MIN_SPEND, goldMinSpend));
+        values.put(SettingKeyConstants.LEVEL_VIP_MIN_SPEND,
+                keepIfBlank(SettingKeyConstants.LEVEL_VIP_MIN_SPEND, vipMinSpend));
+        values.put(SettingKeyConstants.INVITE_COMMISSION_RATE,
+                keepIfBlank(SettingKeyConstants.INVITE_COMMISSION_RATE, inviteCommissionRate));
         values.put(SettingKeyConstants.INVITE_COMMISSION_AUTO_CREDIT, String.valueOf(inviteCommissionAutoCredit));
         values.put(SettingKeyConstants.INVITE_WITHDRAW_NOTE, inviteWithdrawNote);
         values.put(SettingKeyConstants.RESELLER_ENABLED, String.valueOf(resellerEnabled));
@@ -325,6 +337,23 @@ public class AdminSettingsController {
     private String resolveSecretSubmission(String key, String submitted) {
         if (submitted == null || submitted.isBlank() || settingService.isMaskedHint(key, submitted.trim())) {
             return settingService.getSecret(key);
+        }
+        return submitted.trim();
+    }
+
+    /**
+     * 解析必填/数值类非密钥字段的表单提交值：提交为空时保持数据库原值。
+     * <p>表单始终全量提交；陈旧渲染、浏览器自动填充失败或局部提交都可能带空字段，
+     * 空值原样入库会悄悄清空已存配置（例如 Webhook 地址），且页面上无任何提示。
+     * 只有空串不是合法值的字段才用本方法；地址、文案类“留空即未配置”的字段不在此列。</p>
+     *
+     * @param key       配置键
+     * @param submitted 表单提交值
+     * @return 提交值（非空）或数据库原值（提交为空时）
+     */
+    private String keepIfBlank(String key, String submitted) {
+        if (submitted == null || submitted.isBlank()) {
+            return settingService.getRaw(key);
         }
         return submitted.trim();
     }
