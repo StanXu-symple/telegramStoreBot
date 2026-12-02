@@ -152,6 +152,9 @@ public final class ApiPathConstants {
     /** 公告广播推送子路径 */
     public static final String ANNOUNCEMENT_PUBLISH_SUB = "/{id}/publish";
 
+    /** 商城基础与展示配置保存子路径 */
+    public static final String SETTINGS_STORE_SUB = "/store";
+
     /** 会员与邀请配置保存子路径 */
     public static final String SETTINGS_MEMBERSHIP_SUB = "/membership";
 

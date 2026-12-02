@@ -19,14 +19,33 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * 管理端 Bot Webhook、支付渠道开关参数及管理员密码配置控制器。
+ * 管理端商城展示、Bot Webhook、支付渠道、会员分销及管理员密码分 Tab 配置控制器。
  */
 @Controller
 @RequestMapping(ApiPathConstants.ADMIN_SETTINGS)
 public class AdminSettingsController {
+
+    /** 合法主 Tab 标识白名单 */
+    private static final Set<String> VALID_TABS = Set.of(
+            AdminViewConstants.SETTINGS_TAB_STORE,
+            AdminViewConstants.SETTINGS_TAB_BOT,
+            AdminViewConstants.SETTINGS_TAB_PAYMENTS,
+            AdminViewConstants.SETTINGS_TAB_MEMBERSHIP,
+            AdminViewConstants.SETTINGS_TAB_SECURITY
+    );
+
+    /** 合法支付子 Tab 标识白名单 */
+    private static final Set<String> VALID_PAY_TABS = Set.of(
+            AdminViewConstants.PAY_SUBTAB_GENERAL,
+            AdminViewConstants.PAY_SUBTAB_USDT,
+            AdminViewConstants.PAY_SUBTAB_GATEWAY,
+            AdminViewConstants.PAY_SUBTAB_MANUAL
+    );
 
     private final SystemSettingService settingService;
     private final TelegramApiClient telegramApiClient;
@@ -41,12 +60,14 @@ public class AdminSettingsController {
     }
 
     /**
-     * 展示全部系统配置表单页面。若当前管理员首次登录尚未改密，页面会显示常驻警告横幅。
+     * 展示分 Tab 系统配置页面。若当前管理员首次登录尚未改密，页面会显示常驻警告横幅并自动聚焦至安全改密 Tab。
      * <p>拦截器重定向带上的 {@code ?changePasswordRequired} 参数会兜底显示一条错误提示，
      * 即使 FlashMap 因故丢失，管理员也能看到本次操作是被拦截而非成功。</p>
      */
     @GetMapping
     public String settingsPage(Authentication authentication, Model model,
+                               @RequestParam(required = false) String tab,
+                               @RequestParam(required = false) String payTab,
                                @RequestParam(required = false) String changePasswordRequired) {
         model.addAttribute(AdminViewConstants.ATTR_SETTINGS, settingService.getAllAsMap());
         boolean mustChangePassword = authentication != null
@@ -56,25 +77,63 @@ public class AdminSettingsController {
             model.addAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
                     MessageConstants.FLASH_PASSWORD_CHANGE_REQUIRED);
         }
+        String activeTab = resolveActiveTab(tab, model, mustChangePassword, changePasswordRequired != null);
+        String activePayTab = resolveActivePayTab(payTab, model);
+        model.addAttribute(AdminViewConstants.ATTR_ACTIVE_TAB, activeTab);
+        model.addAttribute(AdminViewConstants.ATTR_ACTIVE_PAY_TAB, activePayTab);
         return AdminViewConstants.VIEW_SETTINGS;
     }
 
     /**
-     * 保存商城基础信息、Bot Token、Webhook 与代理配置。
+     * 保存商城基础信息、Telegram 分类展示列数、欢迎语与客服文案配置（Tab 1：商城与展示）。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_STORE_SUB)
+    public String saveStoreSettings(@RequestParam(required = false) String storeName,
+                                    @RequestParam(required = false) String storeCurrency,
+                                    @RequestParam(required = false) String orderExpireMinutes,
+                                    @RequestParam(required = false) String categoryColumns,
+                                    @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String announceChannel,
+                                    @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String welcomeMessage,
+                                    @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String helpMessage,
+                                    @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String supportContact,
+                                    RedirectAttributes redirectAttributes) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(SettingKeyConstants.STORE_NAME, keepIfBlank(SettingKeyConstants.STORE_NAME, storeName));
+        values.put(SettingKeyConstants.STORE_CURRENCY, keepIfBlank(SettingKeyConstants.STORE_CURRENCY, storeCurrency));
+        values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES,
+                keepIfBlank(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes));
+        values.put(SettingKeyConstants.BOT_CATEGORY_COLUMNS, resolveCategoryColumnsSubmission(categoryColumns));
+        values.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL, announceChannel);
+        values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
+        values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
+        values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
+
+        settingService.updateSettings(values, SettingKeyConstants.CATEGORY_STORE);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                MessageConstants.FLASH_STORE_SETTINGS_SAVED);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_STORE);
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 保存 Bot Token、Webhook、限流与代理配置（Tab 2：Bot 与 Webhook）。
+     * <p>同时向后兼容旧版合并表单提交：仅当请求中携带了商城/文案参数时才一并更新，未传则保留数据库原值。</p>
      */
     @PostMapping(ApiPathConstants.SETTINGS_BOT_SUB)
-    public String saveBotSettings(@RequestParam String storeName,
-                                  @RequestParam String storeCurrency,
-                                  @RequestParam String orderExpireMinutes,
+    public String saveBotSettings(@RequestParam(required = false) String storeName,
+                                  @RequestParam(required = false) String storeCurrency,
+                                  @RequestParam(required = false) String orderExpireMinutes,
+                                  @RequestParam(required = false) String categoryColumns,
                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String botToken,
                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String botUsername,
                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String webhookUrl,
                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String webhookSecret,
-                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String welcomeMessage,
-                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String helpMessage,
-                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String supportContact,
+                                  @RequestParam(required = false) String welcomeMessage,
+                                  @RequestParam(required = false) String helpMessage,
+                                  @RequestParam(required = false) String supportContact,
                                   @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_RATE_LIMIT_PER_SECOND_STR) String rateLimitPerSecond,
-                                  @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String announceChannel,
+                                  @RequestParam(required = false) String announceChannel,
                                   @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean proxyEnabled,
                                   @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_HOST) String proxyHost,
                                   @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_PORT_STR) String proxyPort,
@@ -85,31 +144,51 @@ public class AdminSettingsController {
         if (effectiveWebhookSecret.isBlank()) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
                     MessageConstants.FLASH_WEBHOOK_SECRET_REQUIRED);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                    AdminViewConstants.SETTINGS_TAB_BOT);
             return ApiPathConstants.REDIRECT_SETTINGS;
         }
         Map<String, String> values = new LinkedHashMap<>();
-        // 必填/数值类字段：提交为空表示“未提供”，保持数据库原值，绝不用空串覆盖
-        // 已存配置（上一轮的教训：空白提交曾被原样写入，导致已存地址被清空）。
-        values.put(SettingKeyConstants.STORE_NAME, keepIfBlank(SettingKeyConstants.STORE_NAME, storeName));
-        values.put(SettingKeyConstants.STORE_CURRENCY, keepIfBlank(SettingKeyConstants.STORE_CURRENCY, storeCurrency));
-        values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES,
-                keepIfBlank(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes));
+        // 兼容旧版全量表单提交：未携带的参数（null）不覆盖，携带空白的必填项保持数据库原值
+        if (storeName != null) {
+            values.put(SettingKeyConstants.STORE_NAME, keepIfBlank(SettingKeyConstants.STORE_NAME, storeName));
+        }
+        if (storeCurrency != null) {
+            values.put(SettingKeyConstants.STORE_CURRENCY, keepIfBlank(SettingKeyConstants.STORE_CURRENCY, storeCurrency));
+        }
+        if (orderExpireMinutes != null) {
+            values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES,
+                    keepIfBlank(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes));
+        }
+        if (categoryColumns != null) {
+            values.put(SettingKeyConstants.BOT_CATEGORY_COLUMNS, resolveCategoryColumnsSubmission(categoryColumns));
+        }
+        if (welcomeMessage != null) {
+            values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
+        }
+        if (helpMessage != null) {
+            values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
+        }
+        if (supportContact != null) {
+            values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
+        }
+        if (announceChannel != null) {
+            values.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL, announceChannel);
+        }
         values.put(SettingKeyConstants.BOT_TOKEN, resolveSecretSubmission(SettingKeyConstants.BOT_TOKEN, botToken));
         values.put(SettingKeyConstants.BOT_USERNAME, keepIfBlank(SettingKeyConstants.BOT_USERNAME, botUsername));
         values.put(SettingKeyConstants.BOT_WEBHOOK_URL, keepIfBlank(SettingKeyConstants.BOT_WEBHOOK_URL, webhookUrl));
         values.put(SettingKeyConstants.BOT_WEBHOOK_SECRET, effectiveWebhookSecret);
-        values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
-        values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
-        values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
         values.put(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND,
                 keepIfBlank(SettingKeyConstants.BOT_RATE_LIMIT_PER_SECOND, rateLimitPerSecond));
-        values.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL, announceChannel);
         values.put(SettingKeyConstants.BOT_PROXY_ENABLED, String.valueOf(proxyEnabled));
         values.put(SettingKeyConstants.BOT_PROXY_HOST, proxyHost);
         values.put(SettingKeyConstants.BOT_PROXY_PORT, proxyPort);
 
         settingService.updateSettings(values, SettingKeyConstants.CATEGORY_BOT);
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_BOT_SETTINGS_SAVED);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_BOT);
         return ApiPathConstants.REDIRECT_SETTINGS;
     }
 
@@ -118,6 +197,8 @@ public class AdminSettingsController {
      */
     @PostMapping(ApiPathConstants.SETTINGS_WEBHOOK_SYNC_SUB)
     public String syncWebhook(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_BOT);
         String webhookUrl = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_URL);
         String secret = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
         if (webhookUrl.isBlank()) {
@@ -153,6 +234,8 @@ public class AdminSettingsController {
      */
     @PostMapping(ApiPathConstants.SETTINGS_WEBHOOK_DELETE_SUB)
     public String deleteWebhook(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_BOT);
         TelegramApiResponse res = telegramApiClient.deleteWebhook(false);
         if (res.ok()) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_WEBHOOK_DELETE_SUCCESS);
@@ -168,6 +251,8 @@ public class AdminSettingsController {
      */
     @PostMapping(ApiPathConstants.SETTINGS_WEBHOOK_INFO_SUB)
     public String inspectWebhook(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_BOT);
         TelegramApiResponse res = telegramApiClient.getWebhookInfo();
         if (res.ok()) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_WEBHOOK_INFO, res.result());
@@ -180,7 +265,7 @@ public class AdminSettingsController {
     }
 
     /**
-     * 保存余额、USDT、第三方网关与人工转账等支付通道配置。
+     * 保存余额、USDT、第三方网关与人工转账等支付通道配置（Tab 3：支付渠道）。
      */
     @PostMapping(ApiPathConstants.SETTINGS_PAYMENTS_SUB)
     public String savePaymentSettings(@RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean balanceEnabled,
@@ -208,6 +293,7 @@ public class AdminSettingsController {
                                       @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_MANUAL_TITLE) String manualTitle,
                                       @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String manualInstructions,
                                       @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean testModeEnabled,
+                                      @RequestParam(required = false) String activePayTab,
                                       RedirectAttributes redirectAttributes) {
         // 密钥字段：提交为空或与当前掩码一致表示保持原值；仅真正的新值才覆盖。
         Map<String, String> values = new LinkedHashMap<>();
@@ -245,11 +331,14 @@ public class AdminSettingsController {
 
         settingService.updateSettings(values, SettingKeyConstants.CATEGORY_PAYMENT);
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PAYMENT_SETTINGS_SAVED);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_PAYMENTS);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_PAY_TAB, normalizePayTab(activePayTab));
         return ApiPathConstants.REDIRECT_SETTINGS;
     }
 
     /**
-     * 保存会员等级门槛、邀请返利与分销商 API 配置。
+     * 保存会员等级门槛、邀请返利与分销商 API 配置（Tab 4：会员与分销）。
      * 等级门槛与返利比例的默认值为保守估计，Jk 侧真实数值未验证，待手机核对后在此调整。
      */
     @PostMapping(ApiPathConstants.SETTINGS_MEMBERSHIP_SUB)
@@ -280,6 +369,8 @@ public class AdminSettingsController {
         settingService.updateSettings(values, SettingKeyConstants.CATEGORY_MEMBERSHIP);
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
                 MessageConstants.FLASH_MEMBERSHIP_SETTINGS_SAVED);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_MEMBERSHIP);
         return ApiPathConstants.REDIRECT_SETTINGS;
     }
 
@@ -294,9 +385,15 @@ public class AdminSettingsController {
             if (SettingKeyConstants.BOT_WEBHOOK_SECRET.equals(key)) {
                 redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
                         MessageConstants.FLASH_WEBHOOK_SECRET_REGENERATED);
+                redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                        AdminViewConstants.SETTINGS_TAB_BOT);
             } else {
                 redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
                         MessageConstants.FLASH_USDT_SECRET_REGENERATED);
+                redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                        AdminViewConstants.SETTINGS_TAB_PAYMENTS);
+                redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_PAY_TAB,
+                        AdminViewConstants.PAY_SUBTAB_USDT);
             }
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
@@ -305,7 +402,7 @@ public class AdminSettingsController {
     }
 
     /**
-     * 修改当前登录管理员密码。
+     * 修改当前登录管理员密码（Tab 5：账号安全）。
      * <p>成功后跳到仪表盘（而非留在设置页）：仪表盘同样受拦截器保护，能打开即证明
      * 强制改密标记已清除；同时改密后立即以新事务重读一次标记，持久化失败时当场
      * 报错，绝不让“以为改好了、其实标记还在”的静默状态出现。</p>
@@ -324,8 +421,97 @@ public class AdminSettingsController {
             return ApiPathConstants.REDIRECT_ADMIN;
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                    AdminViewConstants.SETTINGS_TAB_SECURITY);
         }
         return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 解析并校验分类每行展示列数提交值：空白保留原值，非法/越界数值安全收敛至 1~3 列。
+     */
+    private String resolveCategoryColumnsSubmission(String submitted) {
+        if (submitted == null || submitted.isBlank()) {
+            return settingService.get(
+                    SettingKeyConstants.BOT_CATEGORY_COLUMNS,
+                    SettingKeyConstants.DEFAULT_CATEGORY_COLUMNS_STR);
+        }
+        try {
+            int parsed = Integer.parseInt(submitted.trim());
+            int clamped = Math.max(SettingKeyConstants.MIN_CATEGORY_COLUMNS,
+                    Math.min(SettingKeyConstants.MAX_CATEGORY_COLUMNS, parsed));
+            return String.valueOf(clamped);
+        } catch (NumberFormatException e) {
+            return settingService.get(
+                    SettingKeyConstants.BOT_CATEGORY_COLUMNS,
+                    SettingKeyConstants.DEFAULT_CATEGORY_COLUMNS_STR);
+        }
+    }
+
+    /**
+     * 决定设置页首次渲染时应激活的主 Tab（强制改密拦截 > URL 参数 > Flash 回显 > Webhook 查询 > 强制改密状态 > 默认商城 Tab）。
+     */
+    private String resolveActiveTab(String queryTab,
+                                    Model model,
+                                    boolean mustChangePassword,
+                                    boolean redirectedForPassword) {
+        if (redirectedForPassword) {
+            return AdminViewConstants.SETTINGS_TAB_SECURITY;
+        }
+        String normalizedQuery = normalizeMainTab(queryTab);
+        if (normalizedQuery != null) {
+            return normalizedQuery;
+        }
+        Object flashTab = model.getAttribute(AdminViewConstants.ATTR_ACTIVE_TAB);
+        if (flashTab instanceof String s) {
+            String normalizedFlash = normalizeMainTab(s);
+            if (normalizedFlash != null) {
+                return normalizedFlash;
+            }
+        }
+        if (model.containsAttribute(AdminViewConstants.ATTR_WEBHOOK_INFO)) {
+            return AdminViewConstants.SETTINGS_TAB_BOT;
+        }
+        if (mustChangePassword) {
+            return AdminViewConstants.SETTINGS_TAB_SECURITY;
+        }
+        return AdminViewConstants.SETTINGS_TAB_STORE;
+    }
+
+    /**
+     * 决定支付渠道 Tab 内当前激活的子 Tab。
+     */
+    private String resolveActivePayTab(String queryPayTab, Model model) {
+        if (queryPayTab != null && !queryPayTab.isBlank()) {
+            return normalizePayTab(queryPayTab);
+        }
+        Object flashPayTab = model.getAttribute(AdminViewConstants.ATTR_ACTIVE_PAY_TAB);
+        if (flashPayTab instanceof String s && !s.isBlank()) {
+            return normalizePayTab(s);
+        }
+        return AdminViewConstants.PAY_SUBTAB_GENERAL;
+    }
+
+    /**
+     * 校验主 Tab 名称合法性，非法时返回 null。
+     */
+    private String normalizeMainTab(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String candidate = raw.trim().toLowerCase(Locale.ROOT);
+        return VALID_TABS.contains(candidate) ? candidate : null;
+    }
+
+    /**
+     * 校验支付子 Tab 名称合法性，非法或为空时回退至默认子 Tab。
+     */
+    private String normalizePayTab(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return AdminViewConstants.PAY_SUBTAB_GENERAL;
+        }
+        String candidate = raw.trim().toLowerCase(Locale.ROOT);
+        return VALID_PAY_TABS.contains(candidate) ? candidate : AdminViewConstants.PAY_SUBTAB_GENERAL;
     }
 
     /**

@@ -65,6 +65,60 @@
     }
 
     /**
+     * 切换指定 Tab 分组容器内的激活标签与对应面板（支持外层主 Tab 与内层子 Tab 嵌套互不干扰）。
+     *
+     * @param {HTMLElement|null} groupEl Tab 容器元素（带 data-tab-group 属性）
+     * @param {string} targetName        目标 Tab 标识
+     * @param {boolean} updateHash       是否同步更新 URL Hash
+     */
+    function activateTab(groupEl, targetName, updateHash) {
+        if (!groupEl || !targetName) {
+            return;
+        }
+        var groupName = readAttr(groupEl, 'data-tab-group');
+        var buttons = groupEl.querySelectorAll('[data-tab-target]');
+        var matched = false;
+
+        buttons.forEach(function (btn) {
+            // 只操作直属于当前 Tab 组的按钮，避免外层切换影响内层子 Tab
+            if (btn.closest('[data-tab-group]') !== groupEl) {
+                return;
+            }
+            var isTarget = readAttr(btn, 'data-tab-target') === targetName;
+            if (isTarget) {
+                matched = true;
+            }
+            btn.classList.toggle('is-active', isTarget);
+            btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+        });
+        if (!matched) {
+            return;
+        }
+
+        var panels = groupEl.querySelectorAll('[data-tab-panel]');
+        panels.forEach(function (panel) {
+            if (panel.closest('[data-tab-group]') !== groupEl) {
+                return;
+            }
+            var isTarget = readAttr(panel, 'data-tab-panel') === targetName;
+            panel.hidden = !isTarget;
+        });
+
+        // 同步隐藏表单字段（例如支付子 Tab 标识，保存后自动停留在当前子 Tab）
+        var syncSelector = readAttr(groupEl, 'data-tab-sync-input');
+        if (syncSelector) {
+            var syncInput = document.querySelector(syncSelector);
+            if (syncInput) {
+                syncInput.value = targetName;
+            }
+        }
+
+        if (updateHash && readAttr(groupEl, 'data-tab-hash-sync') === 'true' && window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '#tab-' + groupName + '-' + targetName);
+        }
+    }
+
+    /**
      * 同步指定图标选择器容器内的预览框与预设高亮状态。
      *
      * @param {HTMLElement|null} pickerEl 图标选择器容器（带 data-icon-picker 属性）
@@ -384,6 +438,28 @@
                     resetInput.value = '';
                 }
                 syncIconPicker(resetPicker, '');
+                return;
+            }
+
+            // 通用分 Tab 切换（支持设置页主 Tab 与支付子 Tab 独立切换）
+            var tabTrigger = event.target.closest('[data-tab-target]');
+            if (tabTrigger) {
+                event.preventDefault();
+                var tabGroup = tabTrigger.closest('[data-tab-group]');
+                activateTab(tabGroup, readAttr(tabTrigger, 'data-tab-target'), true);
+            }
+        });
+
+        // 初始化设置页主 Tab 的 URL Hash 恢复（仅在服务端未强制指定 Tab 时生效）
+        var hashSyncGroups = document.querySelectorAll('[data-tab-group][data-tab-hash-sync="true"]');
+        hashSyncGroups.forEach(function (groupEl) {
+            if (readAttr(groupEl, 'data-tab-server-locked') === 'true') {
+                return;
+            }
+            var prefix = '#tab-' + readAttr(groupEl, 'data-tab-group') + '-';
+            if (window.location.hash && window.location.hash.indexOf(prefix) === 0) {
+                var targetFromHash = window.location.hash.substring(prefix.length);
+                activateTab(groupEl, targetFromHash, false);
             }
         });
 

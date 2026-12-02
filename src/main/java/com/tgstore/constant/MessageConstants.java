@@ -287,6 +287,9 @@ public final class MessageConstants {
     /** 用户状态更新成功 */
     public static final String FLASH_USER_STATUS_UPDATED = "用户状态已更新";
 
+    /** 商城基础与展示配置保存成功 */
+    public static final String FLASH_STORE_SETTINGS_SAVED = "商城基础与展示配置已保存";
+
     /** Bot 配置保存成功 */
     public static final String FLASH_BOT_SETTINGS_SAVED = "商城与机器人基础配置已保存";
 

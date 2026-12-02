@@ -873,13 +873,35 @@ public class TelegramBotUpdateService {
             sb.append("暂无上架分类，请稍后再来。");
         } else {
             sb.append("点击下方分类查看商品列表：");
-            for (Category c : categories) {
-                rows.add(List.of(InlineKeyboardButton.callback(
-                        c.getEffectiveIcon() + " " + c.getName(), TelegramCallbackConstants.PREFIX_CATEGORY + c.getId())));
+            // 按后台配置的列数（1~3 列）将分类按钮分组排布，奇数余项自动独占末行
+            int columns = resolveCategoryColumns();
+            for (int i = 0; i < categories.size(); i += columns) {
+                int end = Math.min(i + columns, categories.size());
+                List<InlineKeyboardButton> row = new ArrayList<>(end - i);
+                for (int j = i; j < end; j++) {
+                    Category c = categories.get(j);
+                    row.add(InlineKeyboardButton.callback(
+                            c.getEffectiveIcon() + " " + c.getName(),
+                            TelegramCallbackConstants.PREFIX_CATEGORY + c.getId()));
+                }
+                rows.add(row);
             }
         }
         rows.add(List.of(InlineKeyboardButton.callback(MessageConstants.BTN_BACK_HOME, TelegramCallbackConstants.MENU_HOME)));
         render(chatId, editMessageId, sb.toString(), new InlineKeyboardMarkup(rows));
+    }
+
+    /**
+     * 读取并安全收敛 Telegram 分类列表每行展示列数（限制在 1~3 列，避免异常配置破坏键盘渲染）。
+     *
+     * @return 生效的每行分类按钮数量
+     */
+    private int resolveCategoryColumns() {
+        int configured = settingService.getInt(
+                SettingKeyConstants.BOT_CATEGORY_COLUMNS,
+                SettingKeyConstants.DEFAULT_CATEGORY_COLUMNS);
+        return Math.max(SettingKeyConstants.MIN_CATEGORY_COLUMNS,
+                Math.min(SettingKeyConstants.MAX_CATEGORY_COLUMNS, configured));
     }
 
     private void sendProductsByCategory(Long chatId, Long editMessageId, Long categoryId, TgUser user) {

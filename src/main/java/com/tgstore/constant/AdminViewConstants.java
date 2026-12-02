@@ -238,4 +238,39 @@ public final class AdminViewConstants {
 
     /** 商品图标允许存储的最大字符长度（兼容复合 Emoji / ZWJ 序列并防止误粘贴长文本） */
     public static final int MAX_PRODUCT_ICON_LENGTH = 16;
+
+    // ==================== 系统设置页 Tab 标识与属性键 ====================
+
+    /** 设置页当前激活的主 Tab 属性键 */
+    public static final String ATTR_ACTIVE_TAB = "activeTab";
+
+    /** 支付渠道配置当前激活的子 Tab 属性键 */
+    public static final String ATTR_ACTIVE_PAY_TAB = "activePayTab";
+
+    /** 设置页主 Tab：商城与展示 */
+    public static final String SETTINGS_TAB_STORE = "store";
+
+    /** 设置页主 Tab：Bot 与 Webhook */
+    public static final String SETTINGS_TAB_BOT = "bot";
+
+    /** 设置页主 Tab：支付渠道 */
+    public static final String SETTINGS_TAB_PAYMENTS = "payments";
+
+    /** 设置页主 Tab：会员与分销 */
+    public static final String SETTINGS_TAB_MEMBERSHIP = "membership";
+
+    /** 设置页主 Tab：账号安全 */
+    public static final String SETTINGS_TAB_SECURITY = "security";
+
+    /** 支付渠道子 Tab：余额与测试模式 */
+    public static final String PAY_SUBTAB_GENERAL = "general";
+
+    /** 支付渠道子 Tab：USDT 多链收款 */
+    public static final String PAY_SUBTAB_USDT = "usdt";
+
+    /** 支付渠道子 Tab：第三方支付网关 */
+    public static final String PAY_SUBTAB_GATEWAY = "gateway";
+
+    /** 支付渠道子 Tab：人工转账确认 */
+    public static final String PAY_SUBTAB_MANUAL = "manual";
 }

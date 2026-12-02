@@ -728,6 +728,190 @@ textarea:focus {
     font-weight: 600;
 }
 
+/* ==================== 设置页主 Tab 与支付子 Tab 组件 ==================== */
+
+.settings-tabs-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.settings-tab-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 18px;
+    background: #f9fafb;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.settings-tab-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 14px 16px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #4b5563;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    margin-bottom: -1px;
+    transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.settings-tab-btn:hover {
+    color: var(--primary);
+}
+
+.settings-tab-btn.is-active {
+    color: var(--primary);
+    font-weight: 600;
+    border-bottom-color: var(--primary);
+    background: #ffffff;
+}
+
+.tab-badge-danger {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.settings-tab-panel {
+    padding: 20px 22px 22px;
+}
+
+.settings-tab-panel[hidden] {
+    display: none !important;
+}
+
+.settings-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.settings-section-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.settings-section-head p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.sub-tab-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.sub-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.sub-tab-btn:hover {
+    border-color: #93c5fd;
+    color: var(--primary);
+}
+
+.sub-tab-btn.is-active {
+    background: #eff6ff;
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.status-dot.is-on {
+    background: var(--success);
+}
+
+.status-dot.is-off {
+    background: #d1d5db;
+}
+
+.sub-tab-panel[hidden] {
+    display: none !important;
+}
+
+.switch-card {
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+}
+
+.switch-card .checkbox-row {
+    margin-top: 0;
+}
+
+.form-footer-bar {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.webhook-result-box {
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid #bfdbfe;
+    background: #f8fbff;
+}
+
+.webhook-result-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e40af;
+    margin-bottom: 8px;
+}
+
 .text-nowrap {
     white-space: nowrap;
 }

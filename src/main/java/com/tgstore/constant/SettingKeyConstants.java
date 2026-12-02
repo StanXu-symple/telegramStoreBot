@@ -71,6 +71,9 @@ public final class SettingKeyConstants {
     /** 公告频道用户名（可填，如 @allAiTools_claude_gpt，用于展示） */
     public static final String BOT_ANNOUNCE_CHANNEL = "bot.announce_channel";
 
+    /** Telegram 分类列表每行展示按钮列数（1 / 2 / 3） */
+    public static final String BOT_CATEGORY_COLUMNS = "bot.category_columns";
+
     /** HTTP 代理主机 */
     public static final String BOT_PROXY_HOST = "bot.proxy_host";
 
@@ -224,6 +227,18 @@ public final class SettingKeyConstants {
 
     /** 默认机器人每秒请求上限字符串 */
     public static final String DEFAULT_RATE_LIMIT_PER_SECOND_STR = "3";
+
+    /** Telegram 分类列表默认每行展示列数（推荐 2 列，兼顾紧凑与按钮文案可读性） */
+    public static final int DEFAULT_CATEGORY_COLUMNS = 2;
+
+    /** Telegram 分类列表默认每行展示列数字符串 */
+    public static final String DEFAULT_CATEGORY_COLUMNS_STR = "2";
+
+    /** Telegram 分类列表允许设置的最小列数 */
+    public static final int MIN_CATEGORY_COLUMNS = 1;
+
+    /** Telegram 分类列表允许设置的最大列数 */
+    public static final int MAX_CATEGORY_COLUMNS = 3;
 
     /** 默认 Silver 升级门槛字符串（保守默认值，待手机核对） */
     public static final String DEFAULT_LEVEL_SILVER_MIN_SPEND_STR = "500";

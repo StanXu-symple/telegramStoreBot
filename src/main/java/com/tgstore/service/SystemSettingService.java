@@ -119,6 +119,8 @@ public class SystemSettingService {
                 new SettingDefault(SettingKeyConstants.DEFAULT_RATE_LIMIT_PER_SECOND_STR, SettingKeyConstants.CATEGORY_BOT, "机器人每秒对外请求上限（Jk 实测为 3 请求/秒）"));
         defaults.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL,
                 new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_BOT, "公告频道用户名（展示用，如 @allAiTools_claude_gpt）"));
+        defaults.put(SettingKeyConstants.BOT_CATEGORY_COLUMNS,
+                new SettingDefault(SettingKeyConstants.DEFAULT_CATEGORY_COLUMNS_STR, SettingKeyConstants.CATEGORY_BOT, "Telegram 分类列表每行展示按钮列数（1 / 2 / 3）"));
 
         defaults.put(SettingKeyConstants.PAY_BALANCE_ENABLED,
                 new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_PAYMENT, "是否启用站内余额支付"));

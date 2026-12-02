@@ -4,6 +4,7 @@ import com.tgstore.constant.AdminViewConstants;
 import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.DataDirConstants;
 import com.tgstore.constant.SecurityConstants;
+import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.Announcement;
 import com.tgstore.model.entity.Category;
 import com.tgstore.model.entity.Product;
@@ -18,9 +19,13 @@ import com.tgstore.repository.ProductRepository;
 import com.tgstore.service.AnnouncementService;
 import com.tgstore.service.ProductService;
 import com.tgstore.service.SecretCrypto;
+import com.tgstore.service.SystemSettingService;
 import com.tgstore.telegram.TelegramApiClient;
+import com.tgstore.telegram.TelegramBotUpdateService;
+import com.tgstore.telegram.TelegramDtos;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,10 +41,18 @@ import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -92,6 +105,12 @@ class AdminStandardPagesIntegrationTest {
 
     @Autowired
     private AnnouncementRepository announcementRepository;
+
+    @Autowired
+    private SystemSettingService settingService;
+
+    @Autowired
+    private TelegramBotUpdateService telegramBotUpdateService;
 
     @MockBean
     private TelegramApiClient telegramApiClient;
@@ -409,5 +428,164 @@ class AdminStandardPagesIntegrationTest {
                         .param("enabled", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute(AdminViewConstants.ATTR_ERROR_MESSAGE, containsString("不能超过 16 个字符")));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void settingsPageUsesTabsAndPersistsCategoryColumnsWithoutCrossTabOverwrite() throws Exception {
+        // 预设已有 Bot 与商城配置
+        settingService.updateSettings(Map.of(
+                SettingKeyConstants.STORE_NAME, "原始商城名",
+                SettingKeyConstants.BOT_TOKEN, "bot-token-keep-9999",
+                SettingKeyConstants.BOT_WEBHOOK_URL, "https://shop.example.com/api/telegram/webhook",
+                SettingKeyConstants.BOT_WEBHOOK_SECRET, "webhook-secret-keep-8888"
+        ), SettingKeyConstants.CATEGORY_BOT);
+
+        // 1. 访问设置页，验证 5 个主 Tab、4 个支付子 Tab 及分类列数配置项存在
+        mockMvc.perform(get(ApiPathConstants.ADMIN_SETTINGS)
+                        .param("tab", AdminViewConstants.SETTINGS_TAB_PAYMENTS)
+                        .param("payTab", AdminViewConstants.PAY_SUBTAB_USDT))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-tab-target=\"store\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"bot\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"payments\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"membership\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"security\"")))
+                .andExpect(content().string(containsString("name=\"categoryColumns\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"usdt\"")))
+                .andExpect(content().string(containsString("value=\"usdt\"")));
+
+        // 2. 提交「商城与展示」Tab：更新商城名与分类列数（2 列），不得破坏 Bot Token 与 Webhook
+        mockMvc.perform(post(ApiPathConstants.ADMIN_SETTINGS + ApiPathConstants.SETTINGS_STORE_SUB)
+                        .with(csrf())
+                        .param("storeName", "星辰数字商城")
+                        .param("storeCurrency", "USD")
+                        .param("orderExpireMinutes", "25")
+                        .param("categoryColumns", "2")
+                        .param("announceChannel", "@star_shop")
+                        .param("welcomeMessage", "欢迎光临")
+                        .param("helpMessage", "自助购买说明")
+                        .param("supportContact", "@star_support"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_SETTINGS))
+                .andExpect(flash().attribute(AdminViewConstants.ATTR_ACTIVE_TAB, AdminViewConstants.SETTINGS_TAB_STORE));
+
+        assertThat(settingService.get(SettingKeyConstants.STORE_NAME, "")).isEqualTo("星辰数字商城");
+        assertThat(settingService.getRaw(SettingKeyConstants.BOT_CATEGORY_COLUMNS)).isEqualTo("2");
+        assertThat(settingService.getSecret(SettingKeyConstants.BOT_TOKEN)).isEqualTo("bot-token-keep-9999");
+        assertThat(settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_URL))
+                .isEqualTo("https://shop.example.com/api/telegram/webhook");
+
+        // 3. 越界列数（99）提交时自动安全收敛至最大值 3 列
+        mockMvc.perform(post(ApiPathConstants.ADMIN_SETTINGS + ApiPathConstants.SETTINGS_STORE_SUB)
+                        .with(csrf())
+                        .param("storeName", "星辰数字商城")
+                        .param("storeCurrency", "USD")
+                        .param("orderExpireMinutes", "25")
+                        .param("categoryColumns", "99"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(settingService.getRaw(SettingKeyConstants.BOT_CATEGORY_COLUMNS)).isEqualTo("3");
+
+        // 4. 提交「Bot 与 Webhook」Tab（不含商城字段）：不覆盖已保存的商城名与分类列数，且回显 bot Tab
+        mockMvc.perform(post(ApiPathConstants.ADMIN_SETTINGS + ApiPathConstants.SETTINGS_BOT_SUB)
+                        .with(csrf())
+                        .param("botUsername", "star_store_bot")
+                        .param("webhookUrl", "https://new.example.com/api/telegram/webhook")
+                        .param("rateLimitPerSecond", "5")
+                        .param("proxyEnabled", "false")
+                        .param("proxyHost", "127.0.0.1")
+                        .param("proxyPort", "7890"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_SETTINGS))
+                .andExpect(flash().attribute(AdminViewConstants.ATTR_ACTIVE_TAB, AdminViewConstants.SETTINGS_TAB_BOT));
+
+        assertThat(settingService.get(SettingKeyConstants.STORE_NAME, "")).isEqualTo("星辰数字商城");
+        assertThat(settingService.getRaw(SettingKeyConstants.BOT_CATEGORY_COLUMNS)).isEqualTo("3");
+        assertThat(settingService.getRaw(SettingKeyConstants.BOT_USERNAME)).isEqualTo("star_store_bot");
+
+        // 5. 提交「支付渠道」Tab 携带 activePayTab=gateway，重定向后自动回显 gateway 子 Tab
+        mockMvc.perform(post(ApiPathConstants.ADMIN_SETTINGS + ApiPathConstants.SETTINGS_PAYMENTS_SUB)
+                        .with(csrf())
+                        .param("balanceEnabled", "true")
+                        .param("activePayTab", AdminViewConstants.PAY_SUBTAB_GATEWAY))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_SETTINGS))
+                .andExpect(flash().attribute(AdminViewConstants.ATTR_ACTIVE_TAB, AdminViewConstants.SETTINGS_TAB_PAYMENTS))
+                .andExpect(flash().attribute(AdminViewConstants.ATTR_ACTIVE_PAY_TAB, AdminViewConstants.PAY_SUBTAB_GATEWAY));
+    }
+
+    @Test
+    void telegramCategoriesRespectConfiguredColumnLayoutAndIcons() {
+        productService.saveCategory(null, "AI 工具", "🤖", "AI", 1, true);
+        productService.saveCategory(null, "流媒体", "🎬", "影视", 2, true);
+        productService.saveCategory(null, "音乐", "🎵", "音乐", 3, true);
+        productService.saveCategory(null, "游戏", "🎮", "游戏", 4, true);
+        productService.saveCategory(null, "网络代理", "🌐", "代理", 5, true);
+
+        TelegramDtos.Update shopUpdate = new TelegramDtos.Update(
+                9001L,
+                new TelegramDtos.Message(
+                        10L,
+                        new TelegramDtos.TgApiUser(880011L, "layout_tester", "Layout", "Tester"),
+                        new TelegramDtos.Chat(880011L, "private"),
+                        "/shop",
+                        null,
+                        null
+                ),
+                null
+        );
+
+        // 1. 每行 2 列：5 个分类应排为 [2, 2, 1] + 末行 [1 个返回主菜单] = 4 行
+        settingService.updateSettings(Map.of(SettingKeyConstants.BOT_CATEGORY_COLUMNS, "2"), SettingKeyConstants.CATEGORY_BOT);
+        reset(telegramApiClient);
+        when(telegramApiClient.sendMessage(eq(880011L), any(), any()))
+                .thenReturn(new TelegramDtos.TelegramApiResponse(true, null, null, null));
+
+        telegramBotUpdateService.handleUpdate(shopUpdate);
+
+        ArgumentCaptor<TelegramDtos.InlineKeyboardMarkup> markup2Captor =
+                ArgumentCaptor.forClass(TelegramDtos.InlineKeyboardMarkup.class);
+        verify(telegramApiClient, atLeastOnce()).sendMessage(eq(880011L), any(), markup2Captor.capture());
+        List<List<TelegramDtos.InlineKeyboardButton>> rows2 = markup2Captor.getValue().inlineKeyboard();
+        assertThat(rows2).hasSize(4);
+        assertThat(rows2.get(0)).hasSize(2);
+        assertThat(rows2.get(0).get(0).text()).isEqualTo("🤖 AI 工具");
+        assertThat(rows2.get(0).get(1).text()).isEqualTo("🎬 流媒体");
+        assertThat(rows2.get(1)).hasSize(2);
+        assertThat(rows2.get(2)).hasSize(1);
+        assertThat(rows2.get(2).get(0).text()).isEqualTo("🌐 网络代理");
+        assertThat(rows2.get(3)).hasSize(1);
+
+        // 2. 切换为每行 3 列：5 个分类应热更新为 [3, 2] + 末行 [1 个返回主菜单] = 3 行
+        settingService.updateSettings(Map.of(SettingKeyConstants.BOT_CATEGORY_COLUMNS, "3"), SettingKeyConstants.CATEGORY_BOT);
+        reset(telegramApiClient);
+        when(telegramApiClient.sendMessage(eq(880011L), any(), any()))
+                .thenReturn(new TelegramDtos.TelegramApiResponse(true, null, null, null));
+
+        telegramBotUpdateService.handleUpdate(shopUpdate);
+
+        ArgumentCaptor<TelegramDtos.InlineKeyboardMarkup> markup3Captor =
+                ArgumentCaptor.forClass(TelegramDtos.InlineKeyboardMarkup.class);
+        verify(telegramApiClient, atLeastOnce()).sendMessage(eq(880011L), any(), markup3Captor.capture());
+        List<List<TelegramDtos.InlineKeyboardButton>> rows3 = markup3Captor.getValue().inlineKeyboard();
+        assertThat(rows3).hasSize(3);
+        assertThat(rows3.get(0)).hasSize(3);
+        assertThat(rows3.get(1)).hasSize(2);
+        assertThat(rows3.get(2)).hasSize(1);
+
+        // 3. 切换为每行 1 列：5 个分类应为 [1, 1, 1, 1, 1] + 末行 [1 个返回主菜单] = 6 行
+        settingService.updateSettings(Map.of(SettingKeyConstants.BOT_CATEGORY_COLUMNS, "1"), SettingKeyConstants.CATEGORY_BOT);
+        reset(telegramApiClient);
+        when(telegramApiClient.sendMessage(eq(880011L), any(), any()))
+                .thenReturn(new TelegramDtos.TelegramApiResponse(true, null, null, null));
+
+        telegramBotUpdateService.handleUpdate(shopUpdate);
+
+        ArgumentCaptor<TelegramDtos.InlineKeyboardMarkup> markup1Captor =
+                ArgumentCaptor.forClass(TelegramDtos.InlineKeyboardMarkup.class);
+        verify(telegramApiClient, atLeastOnce()).sendMessage(eq(880011L), any(), markup1Captor.capture());
+        List<List<TelegramDtos.InlineKeyboardButton>> rows1 = markup1Captor.getValue().inlineKeyboard();
+        assertThat(rows1).hasSize(6);
+        assertThat(rows1.get(0)).hasSize(1);
     }
 }
