@@ -47,10 +47,11 @@ public class DashboardService {
      */
     public DashboardStats getStats() {
         LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
-        long totalOrders = orderRepository.count();
-        long todayOrders = orderRepository.countByCreatedAtGreaterThanEqual(startOfToday);
-        long pendingReviewOrders = orderRepository.countByStatus(OrderStatus.PENDING_REVIEW);
-        long waitingDeliveryOrders = orderRepository.countByStatus(OrderStatus.PAID_WAITING_DELIVERY);
+        // 挡板支付测试订单不计入仪表盘：只汇总真实订单
+        long totalOrders = orderRepository.countByTestOrderFalse();
+        long todayOrders = orderRepository.countByTestOrderFalseAndCreatedAtGreaterThanEqual(startOfToday);
+        long pendingReviewOrders = orderRepository.countByStatusAndTestOrderFalse(OrderStatus.PENDING_REVIEW);
+        long waitingDeliveryOrders = orderRepository.countByStatusAndTestOrderFalse(OrderStatus.PAID_WAITING_DELIVERY);
         BigDecimal totalSales = orderRepository.sumSalesAmount(PAID_STATUSES);
         BigDecimal todaySales = orderRepository.sumSalesAmountSince(PAID_STATUSES, startOfToday);
         long totalUsers = userRepository.count();

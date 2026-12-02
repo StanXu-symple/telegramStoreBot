@@ -67,6 +67,14 @@ public class StoreOrder {
     @Column(name = "status", nullable = false)
     private OrderStatus status;
 
+    /**
+     * 是否为挡板支付测试订单：仅经「🧪 测试支付」入口创建、由 PaymentStubService
+     * 模拟到账的订单为 true；真实支付订单恒为 false。测试订单不计入仪表盘
+     * 成交额/订单数与会员累计消费（见 StoreOrderRepository 相关查询）。
+     */
+    @Column(name = "test_order", nullable = false)
+    private Boolean testOrder = Boolean.FALSE;
+
     @Column(name = "payment_proof")
     private String paymentProof;
 
@@ -212,6 +220,15 @@ public class StoreOrder {
 
     public void setStatus(OrderStatus status) {
         this.status = status;
+    }
+
+    /** 是否为挡板支付测试订单（测试订单只发 TEST-STUB 卡密，不产生真实资金流动） */
+    public boolean isTestOrder() {
+        return Boolean.TRUE.equals(testOrder);
+    }
+
+    public void setTestOrder(boolean testOrder) {
+        this.testOrder = testOrder;
     }
 
     public String getPaymentProof() {

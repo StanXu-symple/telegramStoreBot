@@ -36,6 +36,7 @@ public class DataBootstrapRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         migrateAdminUserPasswordChangeColumn();
         migrateResellerApiKeyExpiryColumn();
+        migrateStoreOrderTestOrderColumn();
         settingService.initializeDefaults();
         adminAccountService.ensureDefaultAdminExists();
         // 演示目录默认关闭（SEED_DEMO_CATALOGUE=true 才播种），生产启动不受影响
@@ -85,6 +86,27 @@ public class DataBootstrapRunner implements ApplicationRunner {
         } catch (Exception e) {
             // 补列失败不阻断启动，但分销商密钥的过期校验会随查询一并失败，记错误日志便于排查
             log.error("补加 reseller_api_key.expires_at 列失败: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * 补齐历史数据库缺失的列：store_order.test_order（挡板支付测试订单标记）。
+     * <p>与上一个迁移同理：新库由 schema.sql 直接建出带该列的表，旧库启动时补列。
+     * 旧订单全部默认为真实订单（0），测试订单只可能由新版代码创建。</p>
+     */
+    private void migrateStoreOrderTestOrderColumn() {
+        try {
+            List<String> columns = jdbcTemplate.query(
+                    "PRAGMA table_info(store_order)",
+                    (rs, rowNum) -> rs.getString("name"));
+            if (columns.contains("test_order")) {
+                return;
+            }
+            jdbcTemplate.execute("ALTER TABLE store_order ADD COLUMN test_order INTEGER NOT NULL DEFAULT 0");
+            log.info("已为历史数据库补加 store_order.test_order 列");
+        } catch (Exception e) {
+            // 补列失败不阻断启动，但挡板支付的测试订单标记会随实体映射一并失败，记错误日志便于排查
+            log.error("补加 store_order.test_order 列失败: {}", e.getClass().getSimpleName());
         }
     }
 }

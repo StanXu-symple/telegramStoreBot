@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS store_order (
     payment_url      TEXT,
     delivery_content TEXT,
     admin_remark     TEXT,
+    -- 是否为挡板支付测试订单（1 = 测试订单，不计入仪表盘成交额/订单数与会员累计消费）
+    test_order       INTEGER NOT NULL DEFAULT 0,
     expires_at       TEXT,
     paid_at          TEXT,
     delivered_at     TEXT,
@@ -106,6 +108,8 @@ CREATE TABLE IF NOT EXISTS store_order (
 CREATE INDEX IF NOT EXISTS idx_store_order_user ON store_order (tg_user_id);
 CREATE INDEX IF NOT EXISTS idx_store_order_status ON store_order (status);
 CREATE INDEX IF NOT EXISTS idx_store_order_created ON store_order (created_at);
+-- 测试订单过滤索引：仪表盘统计只汇总真实订单（test_order = 0）
+CREATE INDEX IF NOT EXISTS idx_store_order_test_order ON store_order (test_order);
 
 CREATE TABLE IF NOT EXISTS balance_log (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -28,19 +28,35 @@ public interface StoreOrderRepository extends JpaRepository<StoreOrder, Long> {
 
     long countByCreatedAtGreaterThanEqual(LocalDateTime start);
 
+    /** 仅统计真实订单总数（挡板支付测试订单不计入仪表盘） */
+    long countByTestOrderFalse();
+
+    /** 仅统计真实订单在某时刻之后的数量（挡板支付测试订单不计入仪表盘） */
+    long countByTestOrderFalseAndCreatedAtGreaterThanEqual(LocalDateTime start);
+
+    /** 仅统计某状态的真实订单数（挡板支付测试订单不计入仪表盘） */
+    long countByStatusAndTestOrderFalse(OrderStatus status);
+
+    /** 按状态列出测试订单（供管理后台「挡板配置 / 测试支付」页触发模拟到账） */
+    List<StoreOrder> findByTestOrderTrueAndStatusInOrderByCreatedAtDesc(List<OrderStatus> statuses);
+
+    /** 取最近一单已写入外部交易流水号的订单（供挡板支付复用 TxHash 场景取已被使用的 TxHash） */
+    Optional<StoreOrder> findFirstByPaymentTradeNoIsNotNullOrderByIdDesc();
+
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM StoreOrder o " +
-            "WHERE o.status IN :statuses AND o.orderType = com.tgstore.model.enums.OrderType.PRODUCT")
+            "WHERE o.status IN :statuses AND o.orderType = com.tgstore.model.enums.OrderType.PRODUCT " +
+            "AND o.testOrder = false")
     BigDecimal sumSalesAmount(@Param("statuses") List<OrderStatus> statuses);
 
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM StoreOrder o " +
             "WHERE o.status IN :statuses AND o.orderType = com.tgstore.model.enums.OrderType.PRODUCT " +
-            "AND o.createdAt >= :since")
+            "AND o.createdAt >= :since AND o.testOrder = false")
     BigDecimal sumSalesAmountSince(@Param("statuses") List<OrderStatus> statuses, @Param("since") LocalDateTime since);
 
-    /** 统计某用户已支付商品订单的累计消费（用于会员等级判定） */
+    /** 统计某用户已支付商品订单的累计消费（用于会员等级判定；挡板支付测试订单不计入） */
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM StoreOrder o " +
             "WHERE o.tgUserId = :tgUserId AND o.status IN :statuses " +
-            "AND o.orderType = com.tgstore.model.enums.OrderType.PRODUCT")
+            "AND o.orderType = com.tgstore.model.enums.OrderType.PRODUCT AND o.testOrder = false")
     BigDecimal sumUserPaidAmount(@Param("tgUserId") Long tgUserId, @Param("statuses") List<OrderStatus> statuses);
 
     /** 统计某用户指定状态的订单数（用于个人卡片四类订单数） */
