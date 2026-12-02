@@ -39,6 +39,7 @@ public class TelegramWebhookController {
 
     /**
      * 校验 Webhook Secret Token 并分发 Telegram 更新事件。
+     * <p>Fail-closed：未配置 Webhook Secret 时一律拒绝（403），绝不放行无验签的推送。</p>
      *
      * @param headerSecret 请求头中的密钥值
      * @param update       Telegram 更新体
@@ -48,18 +49,23 @@ public class TelegramWebhookController {
     public ResponseEntity<Map<String, Object>> receiveWebhook(
             @RequestHeader(value = TelegramApiConstants.HEADER_SECRET_TOKEN, required = false) String headerSecret,
             @RequestBody(required = false) Update update) {
-        String expectedSecret = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_SECRET);
-        if (!expectedSecret.isBlank()) {
-            // 使用常量时间比较防止密钥被时序探测
-            if (headerSecret == null || !MessageDigest.isEqual(
-                    expectedSecret.getBytes(StandardCharsets.UTF_8),
-                    headerSecret.getBytes(StandardCharsets.UTF_8))) {
-                log.warn("拒绝非法 Telegram Webhook 请求：Secret Token 校验未通过");
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
-                        TelegramApiConstants.FIELD_OK, false,
-                        TelegramApiConstants.FIELD_ERROR, TelegramApiConstants.ERROR_INVALID_SECRET_TOKEN
-                ));
-            }
+        String expectedSecret = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
+        if (expectedSecret.isBlank()) {
+            log.warn("拒绝 Telegram Webhook 请求：Webhook Secret 尚未配置");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    TelegramApiConstants.FIELD_OK, false,
+                    TelegramApiConstants.FIELD_ERROR, TelegramApiConstants.ERROR_INVALID_SECRET_TOKEN
+            ));
+        }
+        // 使用常量时间比较防止密钥被时序探测
+        if (headerSecret == null || !MessageDigest.isEqual(
+                expectedSecret.getBytes(StandardCharsets.UTF_8),
+                headerSecret.getBytes(StandardCharsets.UTF_8))) {
+            log.warn("拒绝非法 Telegram Webhook 请求：Secret Token 校验未通过");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    TelegramApiConstants.FIELD_OK, false,
+                    TelegramApiConstants.FIELD_ERROR, TelegramApiConstants.ERROR_INVALID_SECRET_TOKEN
+            ));
         }
 
         if (update != null) {

@@ -29,6 +29,7 @@ import com.tgstore.service.ProductService;
 import com.tgstore.service.ReferralService;
 import com.tgstore.service.ResellerApiService;
 import com.tgstore.service.SystemSettingService;
+import com.tgstore.service.SecretCrypto;
 import com.tgstore.service.TgUserService;
 import com.tgstore.service.TicketService;
 import com.tgstore.telegram.TelegramApiClient;
@@ -47,7 +48,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,10 +78,15 @@ class JkParityIntegrationTest {
 
     private static Path tempDataDir;
 
+    /** 仅供测试使用的随机加密密钥（每次运行重新生成，不提交任何真实密钥）。 */
+    private static final String TEST_SECRET_ENCRYPTION_KEY = Base64.getEncoder()
+            .encodeToString(new SecureRandom().generateSeed(32));
+
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) throws Exception {
         tempDataDir = Files.createTempDirectory("tg-store-jk-parity-test-");
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
+        registry.add(SecretCrypto.ENV_SECRET_ENCRYPTION_KEY, () -> TEST_SECRET_ENCRYPTION_KEY);
     }
 
     @Autowired
@@ -335,7 +343,7 @@ class JkParityIntegrationTest {
     void webhookWalletLanguageAndPaysupportCommands() throws Exception {
         when(telegramApiClient.sendMessage(any(), any(), any()))
                 .thenReturn(new TelegramDtos.TelegramApiResponse(true, null, null, null));
-        String secret = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
 
         postWebhook(secret, 200111L, "/wallet");
         verify(telegramApiClient).sendMessage(eq(200111L), contains("钱包"), any());
@@ -350,7 +358,7 @@ class JkParityIntegrationTest {
     @Test
     void webhookIgnoresUnknownCommandsAndPlainText() throws Exception {
         clearInvocations(telegramApiClient);
-        String secret = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
 
         postWebhook(secret, 200121L, "/foobar");
         postWebhook(secret, 200122L, "你好");
@@ -362,7 +370,7 @@ class JkParityIntegrationTest {
     void webhookStartWithReferralRecordsInvite() throws Exception {
         when(telegramApiClient.sendMessage(any(), any(), any()))
                 .thenReturn(new TelegramDtos.TelegramApiResponse(true, null, null, null));
-        String secret = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
 
         TgUser referrer = tgUserService.upsertFromTelegram(200131L, "ref_link", "Ref", "Link");
         postWebhook(secret, 200132L, "/start ref_200131");
@@ -381,7 +389,7 @@ class JkParityIntegrationTest {
                 DeliveryType.MANUAL, 10, 1, 5, 1, true);
         StoreOrder order = orderService.createProductOrder(user.getId(), manualProd.getId(), 1,
                 PaymentMethod.USDT, UsdtNetwork.BEP20);
-        String secret = settingService.getRaw(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
 
         mockMvc.perform(post(ApiPathConstants.USDT_EXACT_MATCH)
                         .header(PaymentConstants.HEADER_USDT_CALLBACK_SECRET, secret)

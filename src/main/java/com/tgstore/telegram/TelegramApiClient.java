@@ -201,7 +201,7 @@ public class TelegramApiClient implements TelegramNotifier {
     }
 
     private TelegramApiResponse postMethod(String method, Map<String, Object> payload) {
-        String token = settingService.getRaw(SettingKeyConstants.BOT_TOKEN);
+        String token = settingService.getSecret(SettingKeyConstants.BOT_TOKEN);
         if (token.isBlank()) {
             log.debug("跳过 Telegram API 调用 '{}'：Bot Token 尚未配置", method);
             return new TelegramApiResponse(false, MessageConstants.ERR_BOT_TOKEN_NOT_CONFIGURED,

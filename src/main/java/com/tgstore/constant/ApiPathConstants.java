@@ -158,6 +158,9 @@ public final class ApiPathConstants {
     /** 支付渠道配置保存子路径 */
     public static final String SETTINGS_PAYMENTS_SUB = "/payments";
 
+    /** 密钥重新生成子路径（仅限 Webhook Secret 与 USDT 回调密钥） */
+    public static final String SETTINGS_SECRET_REGENERATE_SUB = "/secrets/regenerate";
+
     /** 管理员密码修改子路径 */
     public static final String SETTINGS_PASSWORD_SUB = "/password";
 

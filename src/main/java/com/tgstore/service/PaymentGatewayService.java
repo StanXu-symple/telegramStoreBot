@@ -120,7 +120,7 @@ public class PaymentGatewayService {
             return SettingKeyConstants.EMPTY;
         }
         String merchantId = settingService.getRaw(SettingKeyConstants.PAY_GATEWAY_MERCHANT_ID);
-        String secretKey = settingService.getRaw(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY);
+        String secretKey = settingService.getSecret(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY);
         String notifyUrl = settingService.getRaw(SettingKeyConstants.PAY_GATEWAY_NOTIFY_URL);
         String returnUrl = settingService.getRaw(SettingKeyConstants.PAY_GATEWAY_RETURN_URL);
 
@@ -163,7 +163,7 @@ public class PaymentGatewayService {
      * @return 签名是否合法
      */
     public boolean verifyGatewayCallback(Map<String, String> params) {
-        String secretKey = settingService.getRaw(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY);
+        String secretKey = settingService.getSecret(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY);
         if (secretKey.isBlank()) {
             return false;
         }
@@ -197,7 +197,7 @@ public class PaymentGatewayService {
      * @return 密钥是否匹配
      */
     public boolean verifyUsdtCallbackSecret(String providedSecret) {
-        String configured = settingService.getRaw(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
+        String configured = settingService.getSecret(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
         if (configured.isBlank() || providedSecret == null || providedSecret.isBlank()) {
             return false;
         }

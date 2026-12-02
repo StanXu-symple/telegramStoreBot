@@ -248,6 +248,18 @@ public final class MessageConstants {
     /** Webhook 状态查询失败前缀 */
     public static final String FLASH_WEBHOOK_INFO_FAILED = "获取 Webhook 状态失败：";
 
+    /** Webhook Secret 为空时的保存拒绝提示（fail-closed：未配置密钥时 Telegram 推送将被全部拒绝） */
+    public static final String FLASH_WEBHOOK_SECRET_REQUIRED = "Webhook Secret 不能为空：未配置密钥时 Telegram 推送将被全部拒绝，请先填写密钥再保存";
+
+    /** 同步注册 Webhook 时 Secret 未配置的提示 */
+    public static final String FLASH_WEBHOOK_SYNC_SECRET_REQUIRED = "请先设置 Webhook Secret 再同步注册 Webhook";
+
+    /** Webhook Secret 重新生成成功提示 */
+    public static final String FLASH_WEBHOOK_SECRET_REGENERATED = "Webhook Secret 已重新生成，请点击「同步注册 Webhook」使新密钥生效";
+
+    /** USDT 回调密钥重新生成成功提示 */
+    public static final String FLASH_USDT_SECRET_REGENERATED = "USDT 回调密钥已重新生成，请同步更新监听方配置";
+
     /** 支付配置保存成功 */
     public static final String FLASH_PAYMENT_SETTINGS_SAVED = "支付渠道配置已保存";
 

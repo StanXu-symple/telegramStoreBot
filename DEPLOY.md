@@ -159,6 +159,10 @@ TZ=Asia/Shanghai
 HOST_PORT=18081
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD='请替换为高强度随机密码'
+# SECRET_ENCRYPTION_KEY：必填，32 字节 Base64（生成命令：openssl rand -base64 32），用于加密库中
+# Bot Token / Webhook Secret / 支付密钥；未配置时应用拒绝启动。密钥丢失后已加密密钥无法读取，
+# 首次升级到含密钥加密的版本前，请先按“六、4”备份 data/sqlite/store.db（含 WAL 文件）。
+# SECRET_ENCRYPTION_KEY=<在此填入生成的 32 字节 Base64 密钥>
 JAVA_OPTS='-Xms64m -Xmx256m'
 EOF
 
@@ -183,6 +187,8 @@ services:
       SERVER_PORT: 8080
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # 密钥加密主密钥：仅通过环境变量传入，绝不写入仓库；未配置时应用拒绝启动。
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
       JAVA_OPTS: ${JAVA_OPTS:--Xms64m -Xmx256m}
     volumes:
       - ./data:/app/data
@@ -286,6 +292,9 @@ ssh <your-server> "KJ_APP_NONINTERACTIVE=1 KJ_APP_ACTION=update bash ~/kejilion.
 ```
 
 （也可登录服务器执行 `bash ~/kejilion.sh telegramStoreBot` 后在菜单中输入 `2` 执行交互式更新。）
+
+> [!IMPORTANT]
+> **首次升级到含密钥加密的版本前，请先按下方“4. SQLite 数据库安全备份与恢复”备份 `store.db`（含 WAL 文件），并在 `.env` 中设置 `SECRET_ENCRYPTION_KEY`（32 字节 Base64，`openssl rand -base64 32` 生成）。** 升级时启动迁移会将库中明文密钥就地加密；若密钥丢失或回滚到旧版代码，已加密的密钥将无法读取，只能在后台重新填写（密钥值本身不变，Telegram 注册与支付回调不受影响）。
 
 ### 2. 快速版本回滚
 

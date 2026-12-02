@@ -6,6 +6,8 @@ import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.SystemSetting;
 import com.tgstore.model.enums.PaymentMethod;
 import com.tgstore.repository.SystemSettingRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -26,11 +29,54 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class SystemSettingService {
 
+    private static final Logger log = LoggerFactory.getLogger(SystemSettingService.class);
+
+    /**
+     * 必须加密存储的密钥配置键。缓存与数据库中保存的是 AES-256-GCM 密文信封，
+     * 业务代码读取明文必须走 {@link #getSecret(String)}，禁止用 {@link #getRaw(String)} 读取这些键。
+     */
+    public static final Set<String> SECRET_KEYS = Set.of(
+            SettingKeyConstants.BOT_TOKEN,
+            SettingKeyConstants.BOT_WEBHOOK_SECRET,
+            SettingKeyConstants.PAY_USDT_CALLBACK_SECRET,
+            SettingKeyConstants.PAY_GATEWAY_SECRET_KEY);
+
+    /** 密钥掩码前缀（仅展示用，页面上只出现掩码，永不出现明文） */
+    public static final String SECRET_MASK_PREFIX = "••••";
+
     private final SystemSettingRepository settingRepository;
+    private final SecretCrypto secretCrypto;
     private final Map<String, String> cache = new ConcurrentHashMap<>();
 
-    public SystemSettingService(SystemSettingRepository settingRepository) {
+    public SystemSettingService(SystemSettingRepository settingRepository, SecretCrypto secretCrypto) {
         this.settingRepository = settingRepository;
+        this.secretCrypto = secretCrypto;
+    }
+
+    /**
+     * 判断某配置键是否为必须加密存储的密钥。
+     *
+     * @param key 配置键
+     * @return 是否为密钥配置键
+     */
+    public static boolean isSecretKey(String key) {
+        return SECRET_KEYS.contains(key);
+    }
+
+    /**
+     * 将明文密钥转为展示用掩码：{@code •••• + 末 4 位}；空值返回空串，4 位及以下仅返回掩码。
+     *
+     * @param plaintext 明文密钥
+     * @return 掩码提示
+     */
+    public static String maskSecretValue(String plaintext) {
+        if (plaintext == null || plaintext.isEmpty()) {
+            return SettingKeyConstants.EMPTY;
+        }
+        if (plaintext.length() <= 4) {
+            return SECRET_MASK_PREFIX;
+        }
+        return SECRET_MASK_PREFIX + plaintext.substring(plaintext.length() - 4);
     }
 
     /**
@@ -151,7 +197,34 @@ public class SystemSettingService {
                 settingRepository.save(new SystemSetting(entry.getKey(), def.value(), def.category(), def.description(), now));
             }
         }
+        migratePlaintextSecrets();
         reloadCache();
+    }
+
+    /**
+     * 启动迁移：将密钥配置键中仍为明文的存储值就地加密（幂等：已是 {@code v1:} 信封或空值时跳过）。
+     * <p>升级前请先备份数据目录下的 {@code store.db}（含 WAL 文件）：若 {@code SECRET_ENCRYPTION_KEY}
+     * 丢失，已加密的密钥将无法读取，只能在后台重新填写（密钥值本身不变，Telegram 注册与支付回调不受影响）；
+     * 回滚到旧版代码后加密值同样不可读，需用升级前的备份恢复。</p>
+     */
+    @Transactional
+    public void migratePlaintextSecrets() {
+        LocalDateTime now = LocalDateTime.now();
+        for (String key : SECRET_KEYS) {
+            SystemSetting setting = settingRepository.findById(key).orElse(null);
+            if (setting == null) {
+                continue;
+            }
+            String stored = setting.getSettingValue();
+            if (stored == null || stored.isEmpty() || SecretCrypto.isEncrypted(stored)) {
+                continue;
+            }
+            setting.setSettingValue(secretCrypto.encrypt(stored));
+            setting.setUpdatedAt(now);
+            settingRepository.save(setting);
+            // 仅记录配置键名，绝不记录密钥值
+            log.info("已将配置项 {} 的明文密钥迁移为加密存储", key);
+        }
     }
 
     /**
@@ -181,6 +254,8 @@ public class SystemSettingService {
 
     /**
      * 获取配置项原始值（未配置时返回空串）。
+     * <p>注意：对密钥配置键（见 {@link #SECRET_KEYS}），此处返回的是加密信封而非明文；
+     * 需要明文的业务代码必须改用 {@link #getSecret(String)}。</p>
      *
      * @param key 配置键
      * @return 原始配置字符串
@@ -190,6 +265,68 @@ public class SystemSettingService {
             reloadCache();
         }
         return cache.getOrDefault(key, SettingKeyConstants.EMPTY);
+    }
+
+    /**
+     * 解密读取密钥配置项的明文值。非密钥键与 {@link #getRaw(String)} 等价。
+     * 仅供确需明文的服务端逻辑调用（Telegram API、Webhook 验签、支付回调验签），
+     * 返回值禁止写入日志、禁止放入页面 Model、禁止返回给前端。
+     *
+     * @param key 配置键
+     * @return 明文密钥（未配置时返回空串）
+     */
+    public String getSecret(String key) {
+        String stored = getRaw(key);
+        if (!isSecretKey(key)) {
+            return stored;
+        }
+        return secretCrypto.decrypt(stored);
+    }
+
+    /**
+     * 返回某密钥配置键的展示用掩码（{@code •••• + 末 4 位}），未配置时返回空串。
+     *
+     * @param key 密钥配置键
+     * @return 掩码提示
+     */
+    public String maskedHint(String key) {
+        return maskSecretValue(getSecret(key));
+    }
+
+    /**
+     * 判断一次表单提交值是否为当前掩码提示（即管理员未改动该密钥，应保持原值）。
+     *
+     * @param key       密钥配置键
+     * @param submitted 表单提交值
+     * @return 提交值与当前掩码一致时为 true
+     */
+    public boolean isMaskedHint(String key, String submitted) {
+        if (submitted == null || submitted.isEmpty()) {
+            return false;
+        }
+        String hint = maskedHint(key);
+        return !hint.isEmpty() && hint.equals(submitted);
+    }
+
+    /**
+     * 重新生成一个密钥配置项的值（仅限 Webhook Secret 与 USDT 回调密钥），
+     * 新值随机生成并加密入库。调用方需注意：更换 Webhook Secret 后须重新同步注册 Webhook，
+     * 更换 USDT 回调密钥后须同步更新监听方配置。
+     *
+     * @param key 密钥配置键
+     */
+    @Transactional
+    public void regenerateSecret(String key) {
+        final String category;
+        if (SettingKeyConstants.BOT_WEBHOOK_SECRET.equals(key)) {
+            category = SettingKeyConstants.CATEGORY_BOT;
+        } else if (SettingKeyConstants.PAY_USDT_CALLBACK_SECRET.equals(key)) {
+            category = SettingKeyConstants.CATEGORY_PAYMENT;
+        } else {
+            throw new IllegalArgumentException("仅支持重新生成 Webhook Secret 与 USDT 回调密钥");
+        }
+        updateSettings(Map.of(key, generateSecret()), category);
+        log.info("已重新生成配置项 {} 的密钥", key);
     }
 
     /**
@@ -243,6 +380,7 @@ public class SystemSettingService {
 
     /**
      * 返回全部配置项的有序副本，供后台表单渲染。
+     * <p>密钥配置键只返回掩码提示（{@code •••• + 末 4 位}），永不返回明文或密文信封。</p>
      *
      * @return 配置键值映射
      */
@@ -250,11 +388,19 @@ public class SystemSettingService {
         if (cache.isEmpty()) {
             reloadCache();
         }
-        return new LinkedHashMap<>(cache);
+        Map<String, String> view = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : cache.entrySet()) {
+            String key = entry.getKey();
+            view.put(key, isSecretKey(key)
+                    ? maskSecretValue(secretCrypto.decrypt(entry.getValue()))
+                    : entry.getValue());
+        }
+        return view;
     }
 
     /**
      * 批量保存配置并同步刷新内存缓存。
+     * <p>密钥配置键写入时加密存储；空值保持为空（表示未配置），已是 {@code v1:} 信封的值原样保存。</p>
      *
      * @param values   待更新配置键值集合
      * @param category 所属配置分类
@@ -265,12 +411,16 @@ public class SystemSettingService {
         for (Map.Entry<String, String> entry : values.entrySet()) {
             String key = entry.getKey();
             String val = entry.getValue() == null ? SettingKeyConstants.EMPTY : entry.getValue().trim();
+            String storedVal = val;
+            if (isSecretKey(key) && !val.isEmpty() && !SecretCrypto.isEncrypted(val)) {
+                storedVal = secretCrypto.encrypt(val);
+            }
             SystemSetting setting = settingRepository.findById(key)
-                    .orElseGet(() -> new SystemSetting(key, val, category, SettingKeyConstants.EMPTY, now));
-            setting.setSettingValue(val);
+                    .orElseGet(() -> new SystemSetting(key, storedVal, category, SettingKeyConstants.EMPTY, now));
+            setting.setSettingValue(storedVal);
             setting.setUpdatedAt(now);
             settingRepository.save(setting);
-            cache.put(key, val);
+            cache.put(key, storedVal);
         }
     }
 

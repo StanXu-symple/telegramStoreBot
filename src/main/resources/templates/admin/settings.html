@@ -35,6 +35,11 @@
                               onsubmit="return confirm('确认解绑 Webhook？');">
                             <button type="submit" class="btn btn-sm btn-danger">解绑 Webhook</button>
                         </form>
+                        <form th:action="@{/admin/settings/secrets/regenerate}" method="post" class="inline-form"
+                              onsubmit="return confirm('确认重新生成 Webhook Secret？生成后需重新点击「同步注册 Webhook」才能生效。');">
+                            <input type="hidden" name="key" value="bot.webhook_secret">
+                            <button type="submit" class="btn btn-sm btn-secondary">重新生成 Secret</button>
+                        </form>
                     </div>
                 </div>
                 <form th:action="@{/admin/settings/bot}" method="post" class="form-grid">
@@ -56,7 +61,8 @@
                     </div>
                     <div class="form-group full">
                         <label>Telegram Bot Token（@BotFather 申请）</label>
-                        <input type="text" name="botToken" th:value="${settings['bot.token']}" placeholder="123456789:AAH...">
+                        <input type="password" name="botToken" th:value="${settings['bot.token']}" autocomplete="new-password" placeholder="123456789:AAH...">
+                        <div class="muted">仅显示掩码；留空或保持原值则不修改，填写新值将替换原 Token。</div>
                     </div>
                     <div class="form-group">
                         <label>公网 HTTPS Webhook 地址</label>
@@ -66,7 +72,8 @@
                     </div>
                     <div class="form-group">
                         <label>Webhook Secret Token（防伪造验签）</label>
-                        <input type="text" name="webhookSecret" th:value="${settings['bot.webhook_secret']}">
+                        <input type="password" name="webhookSecret" th:value="${settings['bot.webhook_secret']}" autocomplete="new-password">
+                        <div class="muted">仅显示掩码；留空或保持原值则不修改。不能为空：未配置时 Telegram 推送将被全部拒绝。</div>
                     </div>
                     <div class="form-group">
                         <label>机器人每秒对外请求上限（Jk 实测 3 请求/秒）</label>
@@ -110,6 +117,11 @@
 
             <div class="card">
                 <div class="card-title">2. 支付方式配置（全部支持按需开关）</div>
+                <form th:action="@{/admin/settings/secrets/regenerate}" method="post" class="inline-form" style="margin-bottom: 12px;"
+                      onsubmit="return confirm('确认重新生成 USDT 回调密钥？生成后需同步更新监听方配置。');">
+                    <input type="hidden" name="key" value="pay.usdt.callback_secret">
+                    <button type="submit" class="btn btn-sm btn-secondary">重新生成 USDT 回调密钥</button>
+                </form>
                 <form th:action="@{/admin/settings/payments}" method="post">
                     <h3 style="margin-top: 0;">站内余额支付</h3>
                     <div class="form-group checkbox-row">
@@ -169,7 +181,8 @@
                         </div>
                         <div class="form-group">
                             <label>USDT 自动回调密钥（Header: X-Callback-Secret）</label>
-                            <input type="text" name="usdtCallbackSecret" th:value="${settings['pay.usdt.callback_secret']}">
+                            <input type="password" name="usdtCallbackSecret" th:value="${settings['pay.usdt.callback_secret']}" autocomplete="new-password">
+                            <div class="muted">仅显示掩码；留空或保持原值则不修改，填写新值将替换原密钥。</div>
                         </div>
                         <div class="form-group full">
                             <label>USDT 付款提示</label>
@@ -201,7 +214,8 @@
                         </div>
                         <div class="form-group">
                             <label>签名密钥（Key）</label>
-                            <input type="text" name="gatewaySecretKey" th:value="${settings['pay.gateway.secret_key']}">
+                            <input type="password" name="gatewaySecretKey" th:value="${settings['pay.gateway.secret_key']}" autocomplete="new-password">
+                            <div class="muted">仅显示掩码；留空或保持原值则不修改，填写新值将替换原密钥。</div>
                         </div>
                         <div class="form-group">
                             <label>异步通知地址（notify_url）</label>

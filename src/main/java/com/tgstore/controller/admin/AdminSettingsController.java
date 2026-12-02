@@ -69,14 +69,22 @@ public class AdminSettingsController {
                                   @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_HOST) String proxyHost,
                                   @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_PROXY_PORT_STR) String proxyPort,
                                   RedirectAttributes redirectAttributes) {
+        // 密钥字段：提交为空或与当前掩码一致表示保持原值；仅真正的新值才覆盖。
+        // Fail-closed：生效后的 Webhook Secret 不得为空（未配置时 Telegram 推送将被全部拒绝）。
+        String effectiveWebhookSecret = resolveSecretSubmission(SettingKeyConstants.BOT_WEBHOOK_SECRET, webhookSecret);
+        if (effectiveWebhookSecret.isBlank()) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.FLASH_WEBHOOK_SECRET_REQUIRED);
+            return ApiPathConstants.REDIRECT_SETTINGS;
+        }
         Map<String, String> values = new LinkedHashMap<>();
         values.put(SettingKeyConstants.STORE_NAME, storeName);
         values.put(SettingKeyConstants.STORE_CURRENCY, storeCurrency);
         values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes);
-        values.put(SettingKeyConstants.BOT_TOKEN, botToken);
+        values.put(SettingKeyConstants.BOT_TOKEN, resolveSecretSubmission(SettingKeyConstants.BOT_TOKEN, botToken));
         values.put(SettingKeyConstants.BOT_USERNAME, botUsername);
         values.put(SettingKeyConstants.BOT_WEBHOOK_URL, webhookUrl);
-        values.put(SettingKeyConstants.BOT_WEBHOOK_SECRET, webhookSecret);
+        values.put(SettingKeyConstants.BOT_WEBHOOK_SECRET, effectiveWebhookSecret);
         values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
         values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
         values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
@@ -97,9 +105,14 @@ public class AdminSettingsController {
     @PostMapping(ApiPathConstants.SETTINGS_WEBHOOK_SYNC_SUB)
     public String syncWebhook(RedirectAttributes redirectAttributes) {
         String webhookUrl = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_URL);
-        String secret = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
         if (webhookUrl.isBlank()) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, MessageConstants.FLASH_WEBHOOK_URL_REQUIRED);
+            return ApiPathConstants.REDIRECT_SETTINGS;
+        }
+        if (secret.isBlank()) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.FLASH_WEBHOOK_SYNC_SECRET_REQUIRED);
             return ApiPathConstants.REDIRECT_SETTINGS;
         }
         TelegramApiResponse me = telegramApiClient.getMe();
@@ -179,6 +192,7 @@ public class AdminSettingsController {
                                       @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_MANUAL_TITLE) String manualTitle,
                                       @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String manualInstructions,
                                       RedirectAttributes redirectAttributes) {
+        // 密钥字段：提交为空或与当前掩码一致表示保持原值；仅真正的新值才覆盖。
         Map<String, String> values = new LinkedHashMap<>();
         values.put(SettingKeyConstants.PAY_BALANCE_ENABLED, String.valueOf(balanceEnabled));
         values.put(SettingKeyConstants.PAY_USDT_ENABLED, String.valueOf(usdtEnabled));
@@ -192,13 +206,15 @@ public class AdminSettingsController {
         values.put(SettingKeyConstants.RECHARGE_MIN_AMOUNT, rechargeMinAmount);
         values.put(SettingKeyConstants.RECHARGE_MAX_AMOUNT, rechargeMaxAmount);
         values.put(SettingKeyConstants.PAY_USDT_RATE, usdtRate);
-        values.put(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET, usdtCallbackSecret);
+        values.put(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET,
+                resolveSecretSubmission(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET, usdtCallbackSecret));
         values.put(SettingKeyConstants.PAY_USDT_NOTE, usdtNote);
         values.put(SettingKeyConstants.PAY_GATEWAY_ENABLED, String.valueOf(gatewayEnabled));
         values.put(SettingKeyConstants.PAY_GATEWAY_NAME, gatewayName);
         values.put(SettingKeyConstants.PAY_GATEWAY_API_URL, gatewayApiUrl);
         values.put(SettingKeyConstants.PAY_GATEWAY_MERCHANT_ID, gatewayMerchantId);
-        values.put(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY, gatewaySecretKey);
+        values.put(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY,
+                resolveSecretSubmission(SettingKeyConstants.PAY_GATEWAY_SECRET_KEY, gatewaySecretKey));
         values.put(SettingKeyConstants.PAY_GATEWAY_NOTIFY_URL, gatewayNotifyUrl);
         values.put(SettingKeyConstants.PAY_GATEWAY_RETURN_URL, gatewayReturnUrl);
         values.put(SettingKeyConstants.PAY_MANUAL_ENABLED, String.valueOf(manualEnabled));
@@ -242,6 +258,27 @@ public class AdminSettingsController {
     }
 
     /**
+     * 重新生成 Webhook Secret 或 USDT 回调密钥（随机新值，加密入库）。
+     * 仅接受白名单内的两个密钥配置键。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_SECRET_REGENERATE_SUB)
+    public String regenerateSecret(@RequestParam String key, RedirectAttributes redirectAttributes) {
+        try {
+            settingService.regenerateSecret(key);
+            if (SettingKeyConstants.BOT_WEBHOOK_SECRET.equals(key)) {
+                redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                        MessageConstants.FLASH_WEBHOOK_SECRET_REGENERATED);
+            } else {
+                redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                        MessageConstants.FLASH_USDT_SECRET_REGENERATED);
+            }
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
      * 修改当前登录管理员密码。
      */
     @PostMapping(ApiPathConstants.SETTINGS_PASSWORD_SUB)
@@ -256,5 +293,20 @@ public class AdminSettingsController {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
         }
         return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 解析密钥字段的表单提交值：提交为空或与当前掩码提示一致时保持数据库原值，
+     * 仅当管理员填写了真正的新值时才返回该新值（由调用方加密入库）。
+     *
+     * @param key       密钥配置键
+     * @param submitted 表单提交值
+     * @return 生效的明文密钥（未配置时返回空串）
+     */
+    private String resolveSecretSubmission(String key, String submitted) {
+        if (submitted == null || submitted.isBlank() || settingService.isMaskedHint(key, submitted.trim())) {
+            return settingService.getSecret(key);
+        }
+        return submitted.trim();
     }
 }

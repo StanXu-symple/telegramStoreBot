@@ -6,6 +6,7 @@ import com.tgstore.constant.SecurityConstants;
 import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.constant.TelegramApiConstants;
 import com.tgstore.repository.TgUserRepository;
+import com.tgstore.service.SecretCrypto;
 import com.tgstore.service.SystemSettingService;
 import com.tgstore.telegram.TelegramApiClient;
 import com.tgstore.telegram.TelegramDtos;
@@ -22,6 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,10 +41,15 @@ class TelegramWebhookAndAdminTest {
 
     private static Path tempDataDir;
 
+    /** 仅供测试使用的随机加密密钥（每次运行重新生成，不提交任何真实密钥）。 */
+    private static final String TEST_SECRET_ENCRYPTION_KEY = Base64.getEncoder()
+            .encodeToString(new SecureRandom().generateSeed(32));
+
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) throws Exception {
         tempDataDir = Files.createTempDirectory("tg-store-web-test-");
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
+        registry.add(SecretCrypto.ENV_SECRET_ENCRYPTION_KEY, () -> TEST_SECRET_ENCRYPTION_KEY);
     }
 
     @Autowired
@@ -58,7 +66,7 @@ class TelegramWebhookAndAdminTest {
 
     @Test
     void webhookRejectsInvalidSecretAndAcceptsValidStartUpdate() throws Exception {
-        String secret = settingService.getRaw(SettingKeyConstants.BOT_WEBHOOK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
         assertThat(secret).isNotBlank();
 
         when(telegramApiClient.sendMessage(eq(777888L), any(), any()))

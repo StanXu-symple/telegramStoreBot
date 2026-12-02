@@ -14,6 +14,7 @@ import com.tgstore.model.enums.PaymentMethod;
 import com.tgstore.service.OrderService;
 import com.tgstore.service.PaymentGatewayService;
 import com.tgstore.service.ProductService;
+import com.tgstore.service.SecretCrypto;
 import com.tgstore.service.SystemSettingService;
 import com.tgstore.service.TgUserService;
 import com.tgstore.telegram.TelegramApiClient;
@@ -27,6 +28,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -40,10 +43,15 @@ class StoreFlowIntegrationTest {
 
     private static Path tempDataDir;
 
+    /** 仅供测试使用的随机加密密钥（每次运行重新生成，不提交任何真实密钥）。 */
+    private static final String TEST_SECRET_ENCRYPTION_KEY = Base64.getEncoder()
+            .encodeToString(new SecureRandom().generateSeed(32));
+
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) throws Exception {
         tempDataDir = Files.createTempDirectory("tg-store-flow-test-");
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
+        registry.add(SecretCrypto.ENV_SECRET_ENCRYPTION_KEY, () -> TEST_SECRET_ENCRYPTION_KEY);
     }
 
     @Autowired

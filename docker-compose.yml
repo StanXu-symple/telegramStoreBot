@@ -15,6 +15,10 @@ services:
       SERVER_PORT: 8080
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me_123}
+      # 密钥加密主密钥：32 字节 Base64，仅通过环境变量传入（生成命令：openssl rand -base64 32）。
+      # 未配置时应用拒绝启动；该值绝不写入仓库、.env 提交记录或日志。丢失后库中已加密的
+      # Bot Token / Webhook Secret / 支付密钥将无法读取，只能在后台重新填写；首次升级前请先备份 ./data。
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
       JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0}
     volumes:
       # 映射出 data 数据卷，自动包含：
