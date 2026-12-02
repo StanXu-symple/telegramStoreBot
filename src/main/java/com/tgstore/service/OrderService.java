@@ -627,20 +627,49 @@ public class OrderService {
     }
 
     /**
+     * 检查指定 TxHash 是否已被另一订单使用。
+     * <p>payment_trade_no 仅在确认收款时写入，因此只要存在持有该 TxHash 的其他订单，
+     * 即视为该笔链上转账已被消费，禁止用同一 TxHash 确认第二单（见 H3）。
+     * 同一订单的重复回调（excludeOrderNo 与持有订单相同）不在此限，由 confirmPayment
+     * 的幂等保护处理。</p>
+     *
+     * @param txHash         链上交易哈希
+     * @param excludeOrderNo 排除的订单号（同一订单的重放回调放行，可为空）
+     * @return 该 TxHash 是否已被其他订单使用
+     */
+    public boolean isTxHashAlreadyUsed(String txHash, String excludeOrderNo) {
+        if (txHash == null || txHash.isBlank()) {
+            return false;
+        }
+        Optional<StoreOrder> found = orderRepository.findByPaymentTradeNo(txHash.trim());
+        if (found.isEmpty()) {
+            return false;
+        }
+        return excludeOrderNo == null || !excludeOrderNo.equals(found.get().getOrderNo());
+    }
+
+    /**
      * 按（网络，精确金额）匹配待支付 USDT 订单并确认收款。
      * <p>监听方收到链上转账后调用本方法：同一网络下精确金额唯一，因此命中即为该单；
      * 若同金额出现多单（理论上不应发生），取最早创建的一单。未命中时返回空，
-     * 不产生任何状态变更。原 TxHash 回调方式仍保留作兼容。</p>
+     * 不产生任何状态变更。原 TxHash 回调方式仍保留作兼容。
+     * TxHash 必填：缺失或已被其他订单使用时拒绝确认（见 H3）。</p>
      *
      * @param network 收款网络
      * @param amount  链上到账精确金额
-     * @param txHash  链上交易哈希（可为空）
+     * @param txHash  链上交易哈希（必填，用于去重）
      * @return 匹配并确认的订单，未匹配返回空
      */
     @Transactional
     public Optional<StoreOrder> confirmPaymentByExactAmount(UsdtNetwork network, BigDecimal amount, String txHash) {
         if (network == null || amount == null) {
             return Optional.empty();
+        }
+        if (txHash == null || txHash.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_TX_HASH_REQUIRED);
+        }
+        if (isTxHashAlreadyUsed(txHash, null)) {
+            throw new IllegalStateException(MessageConstants.ERR_TX_HASH_REUSED);
         }
         String payCurrency = OrderConstants.PAY_CURRENCY_USDT_PREFIX + network.getCode();
         List<StoreOrder> candidates = orderRepository.findByStatusAndPayCurrencyAndPayAmount(
@@ -717,7 +746,11 @@ public class OrderService {
     }
 
     private String generateOrderNo(String prefix) {
-        int rand = OrderConstants.ORDER_NO_RANDOM_BASE + RANDOM.nextInt(OrderConstants.ORDER_NO_RANDOM_BOUND);
-        return prefix + LocalDateTime.now().format(ORDER_NO_TIME) + rand;
+        String alphabet = OrderConstants.ORDER_NO_RANDOM_ALPHABET;
+        StringBuilder suffix = new StringBuilder(OrderConstants.ORDER_NO_RANDOM_SUFFIX_LENGTH);
+        for (int i = 0; i < OrderConstants.ORDER_NO_RANDOM_SUFFIX_LENGTH; i++) {
+            suffix.append(alphabet.charAt(RANDOM.nextInt(alphabet.length())));
+        }
+        return prefix + LocalDateTime.now().format(ORDER_NO_TIME) + suffix;
     }
 }

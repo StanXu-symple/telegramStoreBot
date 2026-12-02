@@ -3,9 +3,9 @@ package com.tgstore.telegram;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.List;
-import java.util.Map;
 
 public final class TelegramDtos {
 
@@ -83,12 +83,19 @@ public final class TelegramDtos {
         }
     }
 
+    /**
+     * Telegram Bot API 通用响应。
+     * <p>result 的 JSON 形态因方法而异：setWebhook / deleteWebhook 返回布尔值
+     * {@code true}，getMe / getWebhookInfo / sendMessage 等返回对象。
+     * 因此 result 使用 JsonNode 而非 Map，避免布尔结果反序列化失败（见 H4：
+     * 旧版 Map 类型导致 setWebhook 明明已注册成功、后台却总报失败）。</p>
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record TelegramApiResponse(
             boolean ok,
             String description,
             @JsonProperty("error_code") Integer errorCode,
-            Map<String, Object> result
+            JsonNode result
     ) {
     }
 }

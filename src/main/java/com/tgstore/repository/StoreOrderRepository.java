@@ -51,4 +51,7 @@ public interface StoreOrderRepository extends JpaRepository<StoreOrder, Long> {
 
     /** 查找某网络下待支付且应付金额完全相同的 USDT 订单（用于精确金额匹配与去重） */
     List<StoreOrder> findByStatusAndPayCurrencyAndPayAmount(OrderStatus status, String payCurrency, BigDecimal payAmount);
+
+    /** 按外部交易流水号查找订单（用于 USDT TxHash 去重：payment_trade_no 仅在确认收款时写入） */
+    Optional<StoreOrder> findByPaymentTradeNo(String paymentTradeNo);
 }

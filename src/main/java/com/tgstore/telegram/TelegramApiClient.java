@@ -227,8 +227,10 @@ public class TelegramApiClient implements TelegramNotifier {
             }
             return response;
         } catch (Exception e) {
-            log.error("调用 Telegram API '{}' 失败: {}", method, e.getMessage());
-            return new TelegramApiResponse(false, e.getMessage(), TelegramApiConstants.HTTP_INTERNAL_ERROR, null);
+            // 只记录异常类名，不把原始异常文本（含内部类名与可能的上游细节）返回给管理后台（见 L1）
+            log.error("调用 Telegram API '{}' 失败: {}", method, e.getClass().getSimpleName());
+            return new TelegramApiResponse(false, MessageConstants.ERR_TELEGRAM_REQUEST_FAILED,
+                    TelegramApiConstants.HTTP_INTERNAL_ERROR, null);
         }
     }
 

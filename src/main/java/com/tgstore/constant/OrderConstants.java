@@ -28,11 +28,11 @@ public final class OrderConstants {
     /** 面向用户展示的日期时间格式 */
     public static final String DISPLAY_TIME_PATTERN = "yyyy-MM-dd HH:mm:ss";
 
-    /** 订单号随机尾数下限 */
-    public static final int ORDER_NO_RANDOM_BASE = 1000;
+    /** 订单号随机后缀长度（SecureRandom 字母数字，62^10 组合，见 L4） */
+    public static final int ORDER_NO_RANDOM_SUFFIX_LENGTH = 10;
 
-    /** 订单号随机尾数范围 */
-    public static final int ORDER_NO_RANDOM_BOUND = 9000;
+    /** 订单号随机后缀字符集（0-9A-Za-z） */
+    public static final String ORDER_NO_RANDOM_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
     /** 默认订单超时时间（分钟） */
     public static final int DEFAULT_EXPIRE_MINUTES = 30;

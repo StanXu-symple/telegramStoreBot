@@ -76,6 +76,11 @@ public class StoreOrder {
     @Column(name = "payment_url")
     private String paymentUrl;
 
+    // TODO(H5, follow-up): delivery_content 仍为明文存储，处理方式与 CardKey.cardContent
+    // 相同：待 SecretCrypto 落地后用同一个 AES-256-GCM 信封（v1:<iv>:<ciphertext>，
+    // SECRET_ENCRYPTION_KEY）经 AttributeConverter 加密，并做启动期迁移。本轮
+    // 已先行收紧暴露面：分销商订单列表不再返回 delivery_content（见 M5），
+    // 仅按单显式拉取；但数据库明文问题仍待该跟进项解决。
     @Column(name = "delivery_content")
     private String deliveryContent;
 

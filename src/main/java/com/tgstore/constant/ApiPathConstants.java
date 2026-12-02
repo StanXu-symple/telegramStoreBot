@@ -54,6 +54,9 @@ public final class ApiPathConstants {
     /** 分销商 API 订单子路径 */
     public static final String RESELLER_ORDERS_SUB = "/orders";
 
+    /** 分销商 API 按订单取发货内容子路径（仅限密钥持有人本人订单） */
+    public static final String RESELLER_ORDER_DELIVERY_SUB = "/orders/{orderId}/delivery";
+
     // ==================== 管理后台基础路径 ====================
 
     /** 管理端根路径 */

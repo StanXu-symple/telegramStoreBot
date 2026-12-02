@@ -16,11 +16,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Map;
 import java.util.Optional;
 
@@ -42,7 +42,27 @@ public class PaymentCallbackController {
     }
 
     /**
+     * 校验 USDT 回调密钥（仅允许请求头传递，见 M2）。
+     * <p>请求体中出现 {@code secret} 字段即直接拒绝——无论请求头是否有效。
+     * 请求体字段比请求头更容易落入代理日志或被持久化，且监听方理应只用请求头传密钥。</p>
+     *
+     * @param headerSecret 请求头携带的回调密钥
+     * @param body         JSON 请求体
+     * @return 密钥校验是否通过（未通过时调用方应直接返回 403）
+     */
+    private boolean verifyUsdtSecretHeaderOnly(String headerSecret, Map<String, Object> body) {
+        if (body.containsKey(PaymentConstants.FIELD_SECRET)) {
+            log.warn("USDT 回调请求体中携带 secret 字段，已拒绝（密钥只允许通过请求头传递）");
+            return false;
+        }
+        return paymentGatewayService.verifyUsdtCallbackSecret(headerSecret);
+    }
+
+    /**
      * 接收 USDT 链上监听服务推送的到账回调。
+     * <p>密钥只认请求头 {@code X-Callback-Secret}，请求体带 secret 字段直接拒绝（M2）。
+     * TxHash 必填且全局去重：同一 TxHash 只能确认一单，复用直接拒绝（H3）；
+     * 同一订单的重复回调由 confirmPayment 的幂等保护放行。</p>
      *
      * @param headerSecret 请求头携带的回调密钥
      * @param body         JSON 请求体（含 order_no、tx_hash 等字段）
@@ -52,10 +72,7 @@ public class PaymentCallbackController {
     public ResponseEntity<Map<String, Object>> usdtCallback(
             @RequestHeader(value = PaymentConstants.HEADER_USDT_CALLBACK_SECRET, required = false) String headerSecret,
             @RequestBody Map<String, Object> body) {
-        String secret = headerSecret != null
-                ? headerSecret
-                : String.valueOf(body.getOrDefault(PaymentConstants.FIELD_SECRET, SettingKeyConstants.EMPTY));
-        if (!paymentGatewayService.verifyUsdtCallbackSecret(secret)) {
+        if (!verifyUsdtSecretHeaderOnly(headerSecret, body)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                     PaymentConstants.FIELD_OK, false,
                     PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_INVALID_CALLBACK_SECRET
@@ -67,6 +84,28 @@ public class PaymentCallbackController {
             return ResponseEntity.badRequest().body(Map.of(
                     PaymentConstants.FIELD_OK, false,
                     PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_ORDER_NO_REQUIRED
+            ));
+        }
+        if (txHash.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_TX_HASH_REQUIRED
+            ));
+        }
+        try {
+            // 先确认订单存在，再做 TxHash 去重：避免用 409 响应向调用方泄露 TxHash 是否已被使用
+            orderService.getByOrderNo(orderNo);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_ORDER_NOT_FOUND
+            ));
+        }
+        if (orderService.isTxHashAlreadyUsed(txHash, orderNo)) {
+            log.warn("USDT 回调 TxHash 已被其他订单使用，拒绝确认：订单号 {}，TxHash {}", orderNo, txHash);
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_TX_HASH_REUSED
             ));
         }
         try {
@@ -87,8 +126,9 @@ public class PaymentCallbackController {
     /**
      * 接收 USDT 链上监听服务推送的精确金额到账回调。
      * <p>与 Jk Digital 的精确金额识别机制一致：监听方按（网络，精确到账金额）匹配
-     * 待支付订单，无需用户提交 TxHash。请求体含 network（BEP20 / TON / Polygon）、
-     * amount（精确金额，如 12.0001）与可选 tx_hash；密钥校验与旧回调共用同一密钥。</p>
+     * 待支付订单；密钥校验与旧回调共用同一密钥（仅请求头，M2）。
+     * TxHash 自本版本起必填且全局去重，复用直接拒绝（H3）；服务层在匹配确认前
+     * 会再次校验去重。</p>
      *
      * @param headerSecret 请求头携带的回调密钥
      * @param body         JSON 请求体（含 network、amount、tx_hash 等字段）
@@ -98,10 +138,7 @@ public class PaymentCallbackController {
     public ResponseEntity<Map<String, Object>> usdtExactMatch(
             @RequestHeader(value = PaymentConstants.HEADER_USDT_CALLBACK_SECRET, required = false) String headerSecret,
             @RequestBody Map<String, Object> body) {
-        String secret = headerSecret != null
-                ? headerSecret
-                : String.valueOf(body.getOrDefault(PaymentConstants.FIELD_SECRET, SettingKeyConstants.EMPTY));
-        if (!paymentGatewayService.verifyUsdtCallbackSecret(secret)) {
+        if (!verifyUsdtSecretHeaderOnly(headerSecret, body)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                     PaymentConstants.FIELD_OK, false,
                     PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_INVALID_CALLBACK_SECRET
@@ -114,6 +151,20 @@ public class PaymentCallbackController {
             return ResponseEntity.badRequest().body(Map.of(
                     PaymentConstants.FIELD_OK, false,
                     PaymentConstants.FIELD_MESSAGE, PaymentConstants.ERR_EXACT_MATCH_PARAMS_REQUIRED
+            ));
+        }
+        if (txHash.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_TX_HASH_REQUIRED
+            ));
+        }
+        if (orderService.isTxHashAlreadyUsed(txHash, null)) {
+            log.warn("USDT 精确金额回调 TxHash 已被其他订单使用，拒绝确认：网络 {} 金额 {} TxHash {}",
+                    networkRaw, amountRaw, txHash);
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_TX_HASH_REUSED
             ));
         }
         try {
@@ -135,6 +186,19 @@ public class PaymentCallbackController {
                     PaymentConstants.FIELD_OK, false,
                     PaymentConstants.FIELD_MESSAGE, PaymentConstants.ERR_EXACT_MATCH_PARAMS_REQUIRED
             ));
+        } catch (IllegalStateException e) {
+            // TxHash 去重（服务层二次校验）与其他状态异常：去重返回 409，其余返回 400
+            if (MessageConstants.ERR_TX_HASH_REUSED.equals(e.getMessage())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        PaymentConstants.FIELD_OK, false,
+                        PaymentConstants.FIELD_MESSAGE, MessageConstants.ERR_TX_HASH_REUSED
+                ));
+            }
+            log.warn("USDT 精确金额回调处理失败，网络 {} 金额 {}: {}", networkRaw, amountRaw, e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    PaymentConstants.FIELD_MESSAGE, e.getMessage()
+            ));
         } catch (Exception e) {
             log.warn("USDT 精确金额回调处理失败，网络 {} 金额 {}: {}", networkRaw, amountRaw, e.getMessage());
             return ResponseEntity.badRequest().body(Map.of(
@@ -145,12 +209,16 @@ public class PaymentCallbackController {
     }
 
     /**
-     * 接收第三方支付网关异步通知（兼容 GET/POST 表单参数与 MD5 验签）。
+     * 接收第三方支付网关异步通知（仅 POST + MD5 验签）。
+     * <p>仅接受 POST：GET 会把签名参数（含签名值）暴露在 URL 中，易落入访问日志
+     * 与 Referer（M1）。签名仍为 MD5——易支付类网关协议强制要求，不可更换。
+     * 确认收款前校验通知金额 {@code money} 与订单应付总额一致，不一致直接拒绝
+     * 并记告警日志，不确认收款（H3）。</p>
      *
      * @param params 网关推送参数映射
      * @return 标准应答文本（success / fail）
      */
-    @RequestMapping(value = ApiPathConstants.GATEWAY_NOTIFY_SUB, method = {RequestMethod.GET, RequestMethod.POST})
+    @PostMapping(ApiPathConstants.GATEWAY_NOTIFY_SUB)
     public ResponseEntity<String> gatewayNotify(@RequestParam Map<String, String> params) {
         if (!paymentGatewayService.verifyGatewayCallback(params)) {
             log.warn("第三方支付回调签名校验未通过，参数键集合: {}", params.keySet());
@@ -166,12 +234,36 @@ public class PaymentCallbackController {
         if (orderNo.isEmpty()) {
             return ResponseEntity.badRequest().body(PaymentConstants.NOTIFY_RESPONSE_FAIL);
         }
+        StoreOrder order;
+        try {
+            order = orderService.getByOrderNo(orderNo);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(PaymentConstants.NOTIFY_RESPONSE_FAIL);
+        }
+        BigDecimal notifiedMoney = parseMoney(params.get(PaymentConstants.PARAM_MONEY));
+        BigDecimal orderTotal = order.getTotalAmount().setScale(2, RoundingMode.HALF_UP);
+        if (notifiedMoney == null || notifiedMoney.setScale(2, RoundingMode.HALF_UP).compareTo(orderTotal) != 0) {
+            log.warn("第三方支付回调金额与订单应付金额不一致，拒绝确认：订单号 {}，通知金额 {}，订单金额 {}",
+                    orderNo, params.get(PaymentConstants.PARAM_MONEY), orderTotal.toPlainString());
+            return ResponseEntity.badRequest().body(PaymentConstants.NOTIFY_RESPONSE_FAIL);
+        }
         try {
             orderService.confirmPayment(orderNo, tradeNo, MessageConstants.REMARK_GATEWAY_AUTO_NOTIFY);
             return ResponseEntity.ok(PaymentConstants.NOTIFY_RESPONSE_SUCCESS);
         } catch (Exception e) {
             log.error("第三方支付异步通知处理异常，订单号 {}", orderNo, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(PaymentConstants.NOTIFY_RESPONSE_FAIL);
+        }
+    }
+
+    private BigDecimal parseMoney(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 }

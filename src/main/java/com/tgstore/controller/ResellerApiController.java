@@ -15,6 +15,7 @@ import com.tgstore.service.ResellerApiService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -30,8 +31,11 @@ import java.util.Optional;
 /**
  * 分销商 API 对外接口控制器（Reseller API）。
  * <p>调用方在请求头 X-Reseller-Key 中携带机器人“API 权限”页生成的密钥，
- * 密钥按 SHA-256 摘要比对，原文不落库。Jk Digital 的官方文档页内容未验证，
- * 本接口先提供商品目录、订单查询与余额下单三类端点，文档以 /docs 占位说明为准。</p>
+ * 密钥按 HMAC-SHA-256（pepper 见环境变量）摘要比对，原文不落库。
+ * Jk Digital 的官方文档页内容未验证，本接口先提供商品目录、订单查询、
+ * 余额下单与按订单取发货内容四类端点，文档以 /docs 占位说明为准。
+ * 订单列表不再返回发货内容（见 M5），发货内容须通过
+ * GET /api/reseller/v1/orders/{id}/delivery 按单显式拉取。</p>
  */
 @RestController
 @RequestMapping(ApiPathConstants.RESELLER_BASE)
@@ -86,7 +90,8 @@ public class ResellerApiController {
                 FIELD_ENDPOINTS, List.of(
                         "GET " + ApiPathConstants.RESELLER_BASE + ApiPathConstants.RESELLER_PRODUCTS_SUB + " - 商品目录",
                         "GET " + ApiPathConstants.RESELLER_BASE + ApiPathConstants.RESELLER_ORDERS_SUB + " - 我的订单",
-                        "POST " + ApiPathConstants.RESELLER_BASE + ApiPathConstants.RESELLER_ORDERS_SUB + " - 余额下单（product_id / quantity）"
+                        "POST " + ApiPathConstants.RESELLER_BASE + ApiPathConstants.RESELLER_ORDERS_SUB + " - 余额下单（product_id / quantity）",
+                        "GET " + ApiPathConstants.RESELLER_BASE + "/orders/{id}/delivery - 按订单取发货内容（仅本人订单）"
                 ),
                 FIELD_NOTE, "完整文档待与 Jk Digital 官方文档核对后补全，当前端点以本接口实际行为为准。"
         );
@@ -128,6 +133,8 @@ public class ResellerApiController {
 
     /**
      * 查询密钥持有人的最近订单。
+     * <p>出于安全考虑，列表不返回发货内容（见 M5）：批量拉取订单不应顺带
+     * 暴露全部已购卡密。发货内容须通过 {@link #getOrderDelivery} 按单显式拉取。</p>
      *
      * @param apiKey 调用方 API 密钥
      * @return 订单列表 JSON
@@ -144,6 +151,43 @@ public class ResellerApiController {
             orders.add(orderSummary(order));
         }
         return ResponseEntity.ok(Map.of(FIELD_ORDERS, orders));
+    }
+
+    /**
+     * 按订单取发货内容（仅限密钥持有人本人订单，未发货时 delivery_content 为空）。
+     *
+     * @param apiKey  调用方 API 密钥
+     * @param orderId 订单主键 ID
+     * @return 发货内容 JSON；订单不存在返回 404，非本人订单返回 403
+     */
+    @GetMapping(ApiPathConstants.RESELLER_ORDER_DELIVERY_SUB)
+    public ResponseEntity<Map<String, Object>> getOrderDelivery(
+            @RequestHeader(value = MessageConstants.RESELLER_KEY_HEADER, required = false) String apiKey,
+            @PathVariable("orderId") Long orderId) {
+        Optional<ResellerApiKey> validated = resellerApiService.validateApiKey(apiKey);
+        if (validated.isEmpty()) {
+            return unauthorized(apiKey);
+        }
+        StoreOrder order;
+        try {
+            order = orderService.getOrder(orderId);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    FIELD_ERROR, MessageConstants.ERR_ORDER_NOT_FOUND
+            ));
+        }
+        if (!order.getTgUserId().equals(validated.get().getTgUserId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    PaymentConstants.FIELD_OK, false,
+                    FIELD_ERROR, MessageConstants.ERR_ORDER_NO_PERMISSION
+            ));
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put(FIELD_ORDER_NO, order.getOrderNo());
+        body.put(FIELD_STATUS, order.getStatus().name());
+        body.put(FIELD_DELIVERY_CONTENT, order.getDeliveryContent());
+        return ResponseEntity.ok(body);
     }
 
     /**
@@ -184,7 +228,7 @@ public class ResellerApiController {
         item.put(FIELD_TOTAL_AMOUNT, order.getTotalAmount().toPlainString());
         item.put(FIELD_CURRENCY, order.getPayCurrency());
         item.put(FIELD_STATUS, order.getStatus() == OrderStatus.COMPLETED ? "COMPLETED" : order.getStatus().name());
-        item.put(FIELD_DELIVERY_CONTENT, order.getDeliveryContent());
+        // 注意：列表不返回 delivery_content（见 M5），发货内容须走按单拉取端点
         return item;
     }
 

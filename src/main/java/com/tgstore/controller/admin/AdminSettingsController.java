@@ -119,9 +119,11 @@ public class AdminSettingsController {
             return ApiPathConstants.REDIRECT_SETTINGS;
         }
         TelegramApiResponse me = telegramApiClient.getMe();
-        if (me.ok() && me.result() != null && me.result().get(TelegramApiConstants.FIELD_USERNAME) != null) {
+        if (me.ok() && me.result() != null && me.result().get(TelegramApiConstants.FIELD_USERNAME) != null
+                && !me.result().get(TelegramApiConstants.FIELD_USERNAME).isNull()) {
             settingService.updateSettings(
-                    Map.of(SettingKeyConstants.BOT_USERNAME, String.valueOf(me.result().get(TelegramApiConstants.FIELD_USERNAME))),
+                    Map.of(SettingKeyConstants.BOT_USERNAME,
+                            me.result().get(TelegramApiConstants.FIELD_USERNAME).asText()),
                     SettingKeyConstants.CATEGORY_BOT);
         }
         TelegramApiResponse res = telegramApiClient.setWebhook(webhookUrl, secret);

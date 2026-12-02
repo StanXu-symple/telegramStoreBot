@@ -23,6 +23,12 @@ public class CardKey {
     @Column(name = "product_id", nullable = false)
     private Long productId;
 
+    // TODO(H5, follow-up): card_content 仍为明文存储。待 secrets agent 的 SecretCrypto
+    // 落地后，用 JPA AttributeConverter 做字段级 AES-256-GCM 加密（信封格式
+    // v1:<base64(iv)>:<base64(ciphertext+tag)>，密钥只从 SECRET_ENCRYPTION_KEY
+    // 环境变量读取），并做一次启动期明文值原地加密迁移。本轮未做的原因：与并行
+    // 进行的 SecretCrypto 归属冲突（同名类合并风险）、无 JDK 可验证转换器与
+    // 迁移行为；半实现比不实现更危险，故只留此标记，不做任何部分加密。
     @Column(name = "card_content", nullable = false)
     private String cardContent;
 

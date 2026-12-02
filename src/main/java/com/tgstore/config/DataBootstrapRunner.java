@@ -32,6 +32,7 @@ public class DataBootstrapRunner implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         migrateAdminUserPasswordChangeColumn();
+        migrateResellerApiKeyExpiryColumn();
         settingService.initializeDefaults();
         adminAccountService.ensureDefaultAdminExists();
         log.info("Telegram Store Bot bootstrap completed.");
@@ -58,6 +59,27 @@ public class DataBootstrapRunner implements ApplicationRunner {
                     + "feature; they must change their password on next login. If the old public default "
                     + "password is still in use, rotate it immediately in the admin settings page.",
                     legacyAdmins);
+        }
+    }
+
+    /**
+     * 补齐历史数据库缺失的列：schema.sql 只在建表时生效（CREATE TABLE IF NOT
+     * EXISTS），已存在的库不会自动获得新列；实体映射又要求该列存在，因此启动时
+     * 显式检查并补列。幂等：列已存在时不做任何事。
+     */
+    private void migrateResellerApiKeyExpiryColumn() {
+        try {
+            List<String> columns = jdbcTemplate.query(
+                    "PRAGMA table_info(reseller_api_key)",
+                    (rs, rowNum) -> rs.getString("name"));
+            if (columns.contains("expires_at")) {
+                return;
+            }
+            jdbcTemplate.execute("ALTER TABLE reseller_api_key ADD COLUMN expires_at TEXT");
+            log.info("已为历史数据库补加 reseller_api_key.expires_at 列");
+        } catch (Exception e) {
+            // 补列失败不阻断启动，但分销商密钥的过期校验会随查询一并失败，记错误日志便于排查
+            log.error("补加 reseller_api_key.expires_at 列失败: {}", e.getClass().getSimpleName());
         }
     }
 }

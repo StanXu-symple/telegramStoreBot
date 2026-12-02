@@ -184,7 +184,9 @@ CREATE TABLE IF NOT EXISTS support_ticket_reply (
 
 CREATE INDEX IF NOT EXISTS idx_support_ticket_reply_ticket ON support_ticket_reply (ticket_id);
 
--- 分销商 API 密钥：数据库只存 SHA-256 摘要与前缀，密钥原文仅在生成当时展示一次
+-- 分销商 API 密钥：数据库只存 HMAC-SHA-256 摘要（pepper 见环境变量 RESELLER_KEY_PEPPER，
+-- 未配置时回落旧版无盐 SHA-256）与固定前缀 tgk_，密钥原文仅在生成当时展示一次。
+-- expires_at 为空表示永不过期；历史库由 DataBootstrapRunner 启动时补列。
 CREATE TABLE IF NOT EXISTS reseller_api_key (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     tg_user_id   INTEGER NOT NULL,
@@ -193,6 +195,7 @@ CREATE TABLE IF NOT EXISTS reseller_api_key (
     name         TEXT,
     enabled      INTEGER NOT NULL DEFAULT 1,
     created_at   TEXT NOT NULL,
+    expires_at   TEXT,
     last_used_at TEXT,
     FOREIGN KEY (tg_user_id) REFERENCES tg_user (id)
 );

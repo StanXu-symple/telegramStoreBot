@@ -136,11 +136,20 @@ public final class MessageConstants {
     /** Telegram API 空响应提示 */
     public static final String ERR_TELEGRAM_EMPTY_RESPONSE = "Telegram API 返回空响应";
 
+    /** Telegram API 请求失败通用提示（不向管理后台暴露内部异常文本，见 H4/L1） */
+    public static final String ERR_TELEGRAM_REQUEST_FAILED = "Telegram API 请求失败，请稍后重试";
+
     /** 支付回调密钥校验失败提示 */
     public static final String ERR_INVALID_CALLBACK_SECRET = "Invalid callback secret";
 
     /** USDT 回调缺少订单号提示 */
     public static final String ERR_ORDER_NO_REQUIRED = "order_no is required";
+
+    /** USDT 回调缺少 TxHash 提示（TxHash 必填，用于去重，见 H3） */
+    public static final String ERR_TX_HASH_REQUIRED = "tx_hash is required";
+
+    /** USDT 回调 TxHash 已被其他订单使用提示 */
+    public static final String ERR_TX_HASH_REUSED = "tx_hash already used by another order";
 
     /** MD5 算法不可用异常 */
     public static final String ERR_MD5_UNAVAILABLE = "MD5 算法不可用";
@@ -604,8 +613,8 @@ public final class MessageConstants {
     /** 分销商 API 密钥随机部分长度（十六进制字符数） */
     public static final int RESELLER_KEY_RANDOM_HEX_LENGTH = 32;
 
-    /** 分销商 API 密钥展示前缀长度 */
-    public static final int RESELLER_KEY_DISPLAY_PREFIX_LENGTH = 8;
+    /** 分销商 API 密钥展示前缀长度（仅存固定前缀 tgk_ 共 4 字符，不含密钥随机部分，避免泄露密钥信息，见 M3） */
+    public static final int RESELLER_KEY_DISPLAY_PREFIX_LENGTH = 4;
 
     /** 分销商 API 密钥请求头 */
     public static final String RESELLER_KEY_HEADER = "X-Reseller-Key";
