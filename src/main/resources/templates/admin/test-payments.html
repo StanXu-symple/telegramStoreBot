@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>挡板配置 / 测试支付 - Telegram 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <h1>挡板配置 / 测试支付</h1>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card">
+                <div class="card-title">测试模式状态</div>
+                <table>
+                    <tr>
+                        <th>测试模式</th>
+                        <td>
+                            <span class="badge" th:classappend="${testModeEnabled} ? ' badge-green' : ' badge-gray'"
+                                  th:text="${testModeEnabled} ? '已开启' : '已关闭'"></span>
+                            <span class="muted">关闭时机器人内不展示测试支付入口，任何模拟请求都会被拒绝。</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>环境变量 TEST_MODE</th>
+                        <td>
+                            <code th:text="${testModeEnv != null and !testModeEnv.isEmpty()} ? ${testModeEnv} : '未设置'"></code>
+                            <span class="muted">设置后优先于后台开关（true / 1 / on 强制开启，false / 0 / off 强制关闭），改后需重启生效。</span>
+                        </td>
+                    </tr>
+                </table>
+                <div class="muted" style="margin-top: 8px;">
+                    开关位置：<a th:href="@{/admin/settings}">Bot 与支付配置 → 支付方式配置 → 启用测试模式（挡板支付）</a>。
+                    测试订单不计入仪表盘成交额/订单数与会员累计消费；自动发卡只发 TEST-STUB 桩卡密，不消耗真实卡密池；测试充值不入真实余额。
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">待模拟测试订单</div>
+                <div th:if="${testOrders == null or testOrders.isEmpty()}" class="muted">
+                    当前没有待模拟的测试订单。请先在机器人内开启测试模式后走「🧪 测试支付」下单（商品购买或余额充值均可）。
+                </div>
+                <table th:if="${testOrders != null and !testOrders.isEmpty()}">
+                    <thead>
+                    <tr>
+                        <th>订单号</th>
+                        <th>内容</th>
+                        <th>应付金额</th>
+                        <th>支付方式</th>
+                        <th>状态</th>
+                        <th>模拟场景</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="order : ${testOrders}">
+                        <td><a th:href="@{/admin/orders/{id}(id=${order.id})}"><code th:text="${order.orderNo}"></code></a></td>
+                        <td th:text="${order.productName + ' × ' + order.quantity}"></td>
+                        <td th:text="${order.payAmount + ' ' + order.payCurrency}"></td>
+                        <td th:text="${order.paymentMethod.label}"></td>
+                        <td th:text="${order.status.label}"></td>
+                        <td>
+                            <form th:action="@{/admin/test-payments/simulate}" method="post" class="inline-form">
+                                <input type="hidden" name="orderNo" th:value="${order.orderNo}">
+                                <select name="scenarioCode">
+                                    <option th:each="scenario : ${stubScenarios}"
+                                            th:value="${scenario.code}"
+                                            th:text="${scenario.label}"></option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-success">模拟到账</button>
+                            </form>
+                        </td>
+                        <td><span class="muted">场景按渠道校验：网关无重复 TxHash，人工仅成功/过期</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="muted" style="margin-top: 8px;">
+                    模拟说明：USDT 按（网络，精确金额）构造与真实监听相同的回调体并直投生产回调入口；
+                    网关按 MD5 签名协议构造相同通知参数直投生产通知入口；人工走提交凭证 + 确认收款。
+                    成功场景完成订单并交付 TEST-STUB 卡密，其余场景应被真实校验逻辑拒绝。
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -13,6 +13,7 @@
         <a th:href="@{/admin/announcements}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/announcements')} ? ' active'">公告管理</a>
         <a th:href="@{/admin/users}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/users')} ? ' active'">用户与余额</a>
         <a th:href="@{/admin/settings}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/settings')} ? ' active'">Bot 与支付配置</a>
+        <a th:href="@{/admin/test-payments}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/test-payments')} ? ' active'">挡板测试支付</a>
     </nav>
     <div class="sidebar-footer">
         <form th:action="@{/logout}" method="post">

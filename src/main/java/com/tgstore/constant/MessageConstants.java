@@ -242,6 +242,9 @@ public final class MessageConstants {
 
     // ==================== 管理端 Flash 提示文案 ====================
 
+    /** 挡板模拟完成提示模板（%s 结论，%d 为真实回调入口返回的 HTTP 状态码） */
+    public static final String FLASH_STUB_SIMULATED_FMT = "挡板模拟完成：%s（HTTP %d）";
+
     /** 分类保存成功 */
     public static final String FLASH_CATEGORY_SAVED = "分类保存成功";
 

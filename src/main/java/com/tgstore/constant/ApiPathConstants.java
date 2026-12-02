@@ -122,6 +122,12 @@ public final class ApiPathConstants {
     /** 系统配置完整路径 */
     public static final String ADMIN_SETTINGS = "/admin/settings";
 
+    /** 挡板配置 / 测试支付完整路径 */
+    public static final String ADMIN_TEST_PAYMENTS = "/admin/test-payments";
+
+    /** 挡板模拟触发子路径 */
+    public static final String TEST_PAYMENTS_SIMULATE_SUB = "/simulate";
+
     /** 工单管理完整路径 */
     public static final String ADMIN_TICKETS = "/admin/tickets";
 

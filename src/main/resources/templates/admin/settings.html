@@ -229,6 +229,18 @@
 
                     <hr style="border: 0; border-top: 1px solid var(--border); margin: 18px 0;">
 
+                    <h3>测试模式（挡板支付，仅用于上线前验证）</h3>
+                    <div class="form-group checkbox-row">
+                        <input id="testModeEnabled" type="checkbox" name="testModeEnabled" value="true"
+                               th:checked="${settings['test.mode.enabled'] == 'true'}">
+                        <label for="testModeEnabled">启用测试模式（挡板支付）：机器人下单/充值页展示「🧪 测试支付」入口，可模拟到账验证全流程</label>
+                    </div>
+                    <div class="muted">开启后测试订单不计入仪表盘统计，自动发卡只发 TEST-STUB 桩卡密，测试充值不入真实余额。环境变量 <code>TEST_MODE</code> 设置后优先于本开关（true 强制开启，false 强制关闭），改后需重启生效。
+                        <a th:href="@{/admin/test-payments}">前往挡板配置 / 测试支付页 →</a>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid var(--border); margin: 18px 0;">
+
                     <h3>人工转账确认</h3>
                     <div class="form-group checkbox-row">
                         <input id="manualEnabled" type="checkbox" name="manualEnabled" value="true"

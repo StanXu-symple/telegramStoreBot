@@ -207,6 +207,7 @@ public class AdminSettingsController {
                                       @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean manualEnabled,
                                       @RequestParam(defaultValue = SettingKeyConstants.DEFAULT_MANUAL_TITLE) String manualTitle,
                                       @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String manualInstructions,
+                                      @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean testModeEnabled,
                                       RedirectAttributes redirectAttributes) {
         // 密钥字段：提交为空或与当前掩码一致表示保持原值；仅真正的新值才覆盖。
         Map<String, String> values = new LinkedHashMap<>();
@@ -240,6 +241,7 @@ public class AdminSettingsController {
         values.put(SettingKeyConstants.PAY_MANUAL_ENABLED, String.valueOf(manualEnabled));
         values.put(SettingKeyConstants.PAY_MANUAL_TITLE, manualTitle);
         values.put(SettingKeyConstants.PAY_MANUAL_INSTRUCTIONS, manualInstructions);
+        values.put(SettingKeyConstants.TEST_MODE_ENABLED, String.valueOf(testModeEnabled));
 
         settingService.updateSettings(values, SettingKeyConstants.CATEGORY_PAYMENT);
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PAYMENT_SETTINGS_SAVED);

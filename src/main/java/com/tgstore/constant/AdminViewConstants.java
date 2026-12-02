@@ -46,6 +46,9 @@ public final class AdminViewConstants {
     /** 公告管理页 */
     public static final String VIEW_ANNOUNCEMENTS = "admin/announcements";
 
+    /** 挡板配置 / 测试支付页 */
+    public static final String VIEW_TEST_PAYMENTS = "admin/test-payments";
+
     // ==================== Model / Flash 属性键 ====================
 
     /** 商城名称（全局导航展示） */
@@ -155,6 +158,18 @@ public final class AdminViewConstants {
 
     /** Webhook 实时查询信息 */
     public static final String ATTR_WEBHOOK_INFO = "webhookInfo";
+
+    /** 测试模式是否开启（挡板页展示） */
+    public static final String ATTR_TEST_MODE_ENABLED = "testModeEnabled";
+
+    /** 测试模式环境变量覆盖值（挡板页展示，未设置时为空串） */
+    public static final String ATTR_TEST_MODE_ENV = "testModeEnv";
+
+    /** 待模拟的测试订单列表 */
+    public static final String ATTR_TEST_ORDERS = "testOrders";
+
+    /** 全部模拟场景枚举 */
+    public static final String ATTR_STUB_SCENARIOS = "stubScenarios";
 
     /** 后台调账参考单号标识 */
     public static final String ADMIN_ADJUST_REF = "ADMIN";
