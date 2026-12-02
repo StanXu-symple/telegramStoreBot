@@ -107,7 +107,7 @@ class PaymentCallbackStubTest {
         // 25.00 × 0.14 = 3.50，精确金额加 0.0001 后缀（与 Jk 实测机制一致）
         assertThat(order.getPayAmount()).isEqualByComparingTo("3.5001");
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
-        String secret = settingService.getRaw(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
 
         // 伪造链上到账回调：金额命中，TxHash 为 TEST-TX-… 桩数据
         mockMvc.perform(post(ApiPathConstants.USDT_EXACT_MATCH)
@@ -149,7 +149,7 @@ class PaymentCallbackStubTest {
         StoreOrder recharge = orderService.createRechargeOrder(
                 user.getId(), new BigDecimal("12.00"), PaymentMethod.USDT);
         assertThat(recharge.getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
-        String secret = settingService.getRaw(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
 
         mockMvc.perform(post(ApiPathConstants.USDT_CALLBACK)
                         .header(PaymentConstants.HEADER_USDT_CALLBACK_SECRET, secret)

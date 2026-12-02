@@ -175,8 +175,12 @@ class SecretStorageIntegrationTest {
     @Test
     @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
     void regenerateWebhookSecretRotatesValue() throws Exception {
+        // 先写入一个已知密钥：本类其它用例会清空该密钥，执行顺序不同时此处可能已为空
+        settingService.updateSettings(
+                Map.of(SettingKeyConstants.BOT_WEBHOOK_SECRET, "regen-before-secret-123456"),
+                SettingKeyConstants.CATEGORY_BOT);
         String before = settingService.getSecret(SettingKeyConstants.BOT_WEBHOOK_SECRET);
-        assertThat(before).isNotBlank();
+        assertThat(before).isEqualTo("regen-before-secret-123456");
 
         mockMvc.perform(post(ApiPathConstants.ADMIN_SETTINGS + ApiPathConstants.SETTINGS_SECRET_REGENERATE_SUB)
                         .with(csrf())

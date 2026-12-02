@@ -186,7 +186,7 @@ class PaymentSecurityFixTest {
     void usdtCallbackRejectsBodySuppliedSecret() throws Exception {
         TgUser user = tgUserService.upsertFromTelegram(300011L, "usdt_body_user", "Body", "User");
         StoreOrder order = orderService.createRechargeOrder(user.getId(), new BigDecimal("10.00"), PaymentMethod.USDT);
-        String secret = settingService.getRaw(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
 
         // 密钥只放请求体（请求头缺失）：403
         mockMvc.perform(post(ApiPathConstants.USDT_CALLBACK)
@@ -203,7 +203,7 @@ class PaymentSecurityFixTest {
         TgUser user = tgUserService.upsertFromTelegram(300021L, "usdt_reuse_user", "Reuse", "User");
         StoreOrder first = orderService.createRechargeOrder(user.getId(), new BigDecimal("10.00"), PaymentMethod.USDT);
         StoreOrder second = orderService.createRechargeOrder(user.getId(), new BigDecimal("20.00"), PaymentMethod.USDT);
-        String secret = settingService.getRaw(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
 
         // 缺少 TxHash：400
         mockMvc.perform(post(ApiPathConstants.USDT_CALLBACK)
@@ -258,7 +258,7 @@ class PaymentSecurityFixTest {
                 PaymentMethod.USDT, UsdtNetwork.BEP20);
         StoreOrder second = orderService.createProductOrder(user.getId(), prod.getId(), 1,
                 PaymentMethod.USDT, UsdtNetwork.BEP20);
-        String secret = settingService.getRaw(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
+        String secret = settingService.getSecret(SettingKeyConstants.PAY_USDT_CALLBACK_SECRET);
 
         // 缺少 TxHash：400
         mockMvc.perform(post(ApiPathConstants.USDT_EXACT_MATCH)

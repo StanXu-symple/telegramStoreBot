@@ -172,7 +172,7 @@ class AdminSecurityTest {
                         .param("password", TestAdminCredentials.PASSWORD)
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/admin"))
+                .andExpect(redirectedUrl("/admin"))
                 .andReturn();
         MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
         assertThat(session).isNotNull();
