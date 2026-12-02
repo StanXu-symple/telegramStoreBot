@@ -187,14 +187,14 @@ class AdminSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("必须先修改管理员密码")));
 
-        // 改密成功后标记清除，管理页恢复访问
+        // 改密成功后标记清除，管理页恢复访问；成功后跳到仪表盘（能打开即证明标记已清）
         String newPassword = TestAdminCredentials.generateStrongPassword();
         mockMvc.perform(post("/admin/settings/password").session(session)
                         .param("oldPassword", TestAdminCredentials.PASSWORD)
                         .param("newPassword", newPassword)
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/settings"));
+                .andExpect(redirectedUrl("/admin"));
         assertThat(adminAccountService.isPasswordChangeRequired(TestAdminCredentials.USERNAME)).isFalse();
         mockMvc.perform(get("/admin").session(session)).andExpect(status().isOk());
     }

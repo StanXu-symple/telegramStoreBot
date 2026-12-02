@@ -144,6 +144,9 @@ public class AdminAccountService {
         admin.setMustChangePassword(false);
         admin.setUpdatedAt(LocalDateTime.now());
         adminUserRepository.save(admin);
+        // 立即 flush：把 SQL 在当前事务内真正发到数据库，持久化失败当场抛错，
+        // 而不是等到事务提交时才以 500 暴露；标记是否清除由调用方以新事务重读验证。
+        adminUserRepository.flush();
         log.info("Admin '{}' changed password; first-login password-change requirement cleared.", username);
     }
 }

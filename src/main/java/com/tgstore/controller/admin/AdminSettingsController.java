@@ -42,13 +42,20 @@ public class AdminSettingsController {
 
     /**
      * 展示全部系统配置表单页面。若当前管理员首次登录尚未改密，页面会显示常驻警告横幅。
+     * <p>拦截器重定向带上的 {@code ?changePasswordRequired} 参数会兜底显示一条错误提示，
+     * 即使 FlashMap 因故丢失，管理员也能看到本次操作是被拦截而非成功。</p>
      */
     @GetMapping
-    public String settingsPage(Authentication authentication, Model model) {
+    public String settingsPage(Authentication authentication, Model model,
+                               @RequestParam(required = false) String changePasswordRequired) {
         model.addAttribute(AdminViewConstants.ATTR_SETTINGS, settingService.getAllAsMap());
         boolean mustChangePassword = authentication != null
                 && adminAccountService.isPasswordChangeRequired(authentication.getName());
         model.addAttribute(AdminViewConstants.ATTR_MUST_CHANGE_PASSWORD, mustChangePassword);
+        if (changePasswordRequired != null) {
+            model.addAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.FLASH_PASSWORD_CHANGE_REQUIRED);
+        }
         return AdminViewConstants.VIEW_SETTINGS;
     }
 
@@ -285,6 +292,9 @@ public class AdminSettingsController {
 
     /**
      * 修改当前登录管理员密码。
+     * <p>成功后跳到仪表盘（而非留在设置页）：仪表盘同样受拦截器保护，能打开即证明
+     * 强制改密标记已清除；同时改密后立即以新事务重读一次标记，持久化失败时当场
+     * 报错，绝不让“以为改好了、其实标记还在”的静默状态出现。</p>
      */
     @PostMapping(ApiPathConstants.SETTINGS_PASSWORD_SUB)
     public String changePassword(Authentication authentication,
@@ -293,7 +303,11 @@ public class AdminSettingsController {
                                  RedirectAttributes redirectAttributes) {
         try {
             adminAccountService.changePassword(authentication.getName(), oldPassword, newPassword);
+            if (adminAccountService.isPasswordChangeRequired(authentication.getName())) {
+                throw new IllegalStateException("密码已更新但强制改密标记未能清除，请重新登录后重试");
+            }
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PASSWORD_UPDATED);
+            return ApiPathConstants.REDIRECT_ADMIN;
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
         }
