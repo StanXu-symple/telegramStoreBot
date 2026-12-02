@@ -167,6 +167,9 @@ public class SystemSettingService {
 
         defaults.put(SettingKeyConstants.PAY_MANUAL_ENABLED,
                 new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_PAYMENT, "是否启用人工转账确认"));
+        defaults.put(SettingKeyConstants.TEST_MODE_ENABLED,
+                new SettingDefault(SettingKeyConstants.DEFAULT_TEST_MODE_ENABLED_STR, SettingKeyConstants.CATEGORY_PAYMENT,
+                        "是否启用测试模式（挡板支付）：开启后机器人才展示测试支付入口，默认关闭"));
         defaults.put(SettingKeyConstants.PAY_MANUAL_TITLE,
                 new SettingDefault(SettingKeyConstants.DEFAULT_MANUAL_TITLE, SettingKeyConstants.CATEGORY_PAYMENT, "人工支付展示名称"));
         defaults.put(SettingKeyConstants.PAY_MANUAL_INSTRUCTIONS,
@@ -436,6 +439,42 @@ public class SystemSettingService {
             settingRepository.save(setting);
             cache.put(key, storedVal);
         }
+    }
+
+    /**
+     * 判断测试模式（挡板支付）是否开启。
+     * <p>环境变量 {@code TEST_MODE} 为最高优先级覆盖：设为 true / 1 / on 时强制开启，
+     * 设为 false / 0 / off 时强制关闭；未设置时以后台开关 {@code test.mode.enabled} 为准，
+     * 默认关闭。挡板支付的所有入口（机器人按钮、管理后台模拟）都必须先过本方法。</p>
+     *
+     * @return 测试模式是否开启
+     */
+    public boolean isTestModeEnabled() {
+        String envOverride = System.getenv(SettingKeyConstants.ENV_TEST_MODE);
+        if (envOverride != null && !envOverride.isBlank()) {
+            String normalized = envOverride.trim();
+            if (SettingKeyConstants.VALUE_TRUE.equalsIgnoreCase(normalized)
+                    || SettingKeyConstants.VALUE_ONE.equals(normalized)
+                    || SettingKeyConstants.VALUE_ON.equalsIgnoreCase(normalized)) {
+                return true;
+            }
+            if (SettingKeyConstants.VALUE_FALSE.equalsIgnoreCase(normalized)
+                    || "0".equals(normalized)
+                    || "off".equalsIgnoreCase(normalized)) {
+                return false;
+            }
+        }
+        return getBoolean(SettingKeyConstants.TEST_MODE_ENABLED, false);
+    }
+
+    /**
+     * 返回测试模式环境变量覆盖的原始值（管理后台展示用，未设置时返回空串）。
+     *
+     * @return TEST_MODE 环境变量原始值
+     */
+    public String getTestModeEnvOverride() {
+        String envOverride = System.getenv(SettingKeyConstants.ENV_TEST_MODE);
+        return envOverride == null ? SettingKeyConstants.EMPTY : envOverride.trim();
     }
 
     /**

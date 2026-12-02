@@ -145,6 +145,12 @@ public final class SettingKeyConstants {
     /** 是否启用人工转账确认 */
     public static final String PAY_MANUAL_ENABLED = "pay.manual.enabled";
 
+    /** 是否启用测试模式（挡板支付）：开启后机器人才展示「🧪 测试支付」入口；默认关闭 */
+    public static final String TEST_MODE_ENABLED = "test.mode.enabled";
+
+    /** 测试模式环境变量覆盖名：设置 TEST_MODE=true 时强制开启，无视后台开关 */
+    public static final String ENV_TEST_MODE = "TEST_MODE";
+
     /** 人工转账展示名称 */
     public static final String PAY_MANUAL_TITLE = "pay.manual.title";
 
@@ -236,6 +242,9 @@ public final class SettingKeyConstants {
 
     /** 默认分销商 API 文档占位地址 */
     public static final String DEFAULT_RESELLER_DOCS_URL = "/api/reseller/v1/docs";
+
+    /** 默认测试模式关闭字符串（挡板支付仅在管理员显式开启后可用） */
+    public static final String DEFAULT_TEST_MODE_ENABLED_STR = "false";
 
     /** 默认 USDT 汇率字符串 */
     public static final String DEFAULT_USDT_RATE_STR = "0.14";
