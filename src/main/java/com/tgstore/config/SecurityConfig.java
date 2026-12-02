@@ -24,7 +24,6 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
-import org.springframework.security.web.header.writers.XXSSProtectionHeaderWriter;
 
 /**
  * Spring Security 管理端鉴权与外部回调放行安全配置类。
@@ -157,8 +156,9 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.deny())
                         .contentTypeOptions(Customizer.withDefaults())
-                        .xssProtection(xss -> xss.headerValue(
-                                XXSSProtectionHeaderWriter.HeaderValue.ENABLED_MODE_BLOCK))
+                        // No X-XSS-Protection header: XXSSProtectionHeaderWriter was removed in
+                        // Spring Security 6 and browsers have deprecated the header; the
+                        // content-type-options header above plus a future CSP cover this.
                         .referrerPolicy(referrer -> referrer.policy(
                                 ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .httpStrictTransportSecurity(hsts -> hsts
