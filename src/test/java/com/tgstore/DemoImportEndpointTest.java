@@ -68,11 +68,13 @@ class DemoImportEndpointTest {
 
     @Test
     void anonymousCannotImportDemoCatalogue() throws Exception {
+        // 顺序无关：匿名请求前后商品数必须不变（无论其他测试是否已导入）
+        long before = productRepository.count();
         mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_IMPORT_DEMO_SUB)
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**" + SecurityConstants.LOGIN_PATH));
-        assertThat(productRepository.count()).isZero();
+        assertThat(productRepository.count()).isEqualTo(before);
     }
 
     @Test
