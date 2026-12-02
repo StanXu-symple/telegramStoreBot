@@ -18,6 +18,7 @@ import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.MembershipLevel;
 import com.tgstore.model.enums.OrderStatus;
 import com.tgstore.model.enums.PaymentMethod;
+import com.tgstore.model.enums.StubScenario;
 import com.tgstore.model.enums.TicketStatus;
 import com.tgstore.model.enums.UsdtNetwork;
 import com.tgstore.model.enums.UserStatus;
@@ -27,6 +28,7 @@ import com.tgstore.service.LanguageService;
 import com.tgstore.service.MembershipService;
 import com.tgstore.service.OrderService;
 import com.tgstore.service.PaymentGatewayService;
+import com.tgstore.service.PaymentStubService;
 import com.tgstore.service.ProductService;
 import com.tgstore.service.ReferralService;
 import com.tgstore.service.ResellerApiService;
@@ -70,6 +72,7 @@ public class TelegramBotUpdateService {
     private final OrderService orderService;
     private final SystemSettingService settingService;
     private final PaymentGatewayService paymentGatewayService;
+    private final PaymentStubService paymentStubService;
     private final MembershipService membershipService;
     private final LanguageService languageService;
     private final ReferralService referralService;
@@ -84,6 +87,7 @@ public class TelegramBotUpdateService {
                                     OrderService orderService,
                                     SystemSettingService settingService,
                                     PaymentGatewayService paymentGatewayService,
+                                    PaymentStubService paymentStubService,
                                     MembershipService membershipService,
                                     LanguageService languageService,
                                     ReferralService referralService,
@@ -97,6 +101,7 @@ public class TelegramBotUpdateService {
         this.orderService = orderService;
         this.settingService = settingService;
         this.paymentGatewayService = paymentGatewayService;
+        this.paymentStubService = paymentStubService;
         this.membershipService = membershipService;
         this.languageService = languageService;
         this.referralService = referralService;
@@ -522,6 +527,41 @@ public class TelegramBotUpdateService {
                 apiClient.answerCallbackQuery(cb.id(), MessageConstants.TG_TOAST_CREATING_RECHARGE, false);
                 StoreOrder order = orderService.createRechargeOrder(user.getId(), amount, method);
                 sendOrderDetail(chatId, messageId, order);
+            } else if (data.startsWith(TelegramCallbackConstants.PREFIX_TEST_PAY)) {
+                String rest = data.substring(TelegramCallbackConstants.PREFIX_TEST_PAY.length());
+                apiClient.answerCallbackQuery(cb.id(), null, false);
+                sendTestChannelChooser(chatId, messageId, rest);
+            } else if (data.startsWith(TelegramCallbackConstants.PREFIX_TEST_CHANNEL)) {
+                String[] parts = data.split(TelegramCallbackConstants.DELIMITER);
+                PaymentMethod channel = PaymentMethod.valueOf(parts[1]);
+                String rest = parts[2] + TelegramCallbackConstants.DELIMITER + parts[3]
+                        + (parts.length > 4 ? TelegramCallbackConstants.DELIMITER + parts[4] : SettingKeyConstants.EMPTY);
+                apiClient.answerCallbackQuery(cb.id(), MessageConstants.TG_TOAST_CREATING_ORDER, false);
+                StoreOrder order = createTestOrder(user, channel, rest);
+                sendOrderDetail(chatId, messageId, order);
+            } else if (data.startsWith(TelegramCallbackConstants.PREFIX_TEST_SIMULATE)) {
+                String orderNo = data.substring(TelegramCallbackConstants.PREFIX_TEST_SIMULATE.length());
+                StoreOrder order = orderService.getByOrderNo(orderNo);
+                if (!order.getTgUserId().equals(user.getId())) {
+                    apiClient.answerCallbackQuery(cb.id(), MessageConstants.TG_TOAST_NO_OP_ORDER, true);
+                    return;
+                }
+                apiClient.answerCallbackQuery(cb.id(), null, false);
+                sendTestScenarioChooser(chatId, messageId, order);
+            } else if (data.startsWith(TelegramCallbackConstants.PREFIX_TEST_RUN)) {
+                String[] parts = data.split(TelegramCallbackConstants.DELIMITER);
+                PaymentMethod channel = PaymentMethod.valueOf(parts[1]);
+                StubScenario scenario = StubScenario.fromCode(parts[2]);
+                String orderNo = parts[3];
+                StoreOrder order = orderService.getByOrderNo(orderNo);
+                if (!order.getTgUserId().equals(user.getId())) {
+                    apiClient.answerCallbackQuery(cb.id(), MessageConstants.TG_TOAST_NO_OP_ORDER, true);
+                    return;
+                }
+                PaymentStubService.StubResult result = paymentStubService.simulate(orderNo, channel, scenario);
+                apiClient.answerCallbackQuery(cb.id(),
+                        MessageConstants.TG_TOAST_STUB_RESULT_PREFIX + result.message(), false);
+                sendOrderDetail(chatId, messageId, orderService.getByOrderNo(orderNo));
             } else if (data.startsWith(TelegramCallbackConstants.PREFIX_ORDER)) {
                 String orderNo = data.substring(TelegramCallbackConstants.PREFIX_ORDER.length());
                 StoreOrder order = orderService.getByOrderNo(orderNo);
@@ -978,6 +1018,12 @@ public class TelegramBotUpdateService {
                 rows.add(List.of(InlineKeyboardButton.callback(label, callback)));
             }
         }
+        // 测试模式开启时才展示挡板支付入口；关闭时机器人内无任何测试支付痕迹
+        if (paymentStubService.isTestModeEnabled()) {
+            rows.add(List.of(InlineKeyboardButton.callback(MessageConstants.BTN_TEST_PAY,
+                    TelegramCallbackConstants.PREFIX_TEST_PAY + "prod:" + product.getId()
+                            + TelegramCallbackConstants.DELIMITER + quantity)));
+        }
         rows.add(List.of(
                 InlineKeyboardButton.callback(MessageConstants.BTN_BACK_PRODUCT,
                         TelegramCallbackConstants.PREFIX_PRODUCT + product.getId()),
@@ -1014,6 +1060,9 @@ public class TelegramBotUpdateService {
         sb.append("订单金额：").append(order.getTotalAmount().toPlainString()).append(" ").append(esc(currency)).append("\n");
         sb.append("支付方式：").append(esc(settingService.getPaymentDisplayName(order.getPaymentMethod()))).append("\n");
         sb.append("订单状态：<b>").append(esc(order.getStatus().getLabel())).append("</b>\n");
+        if (order.isTestOrder()) {
+            sb.append(MessageConstants.TG_TEST_ORDER_NOTE).append("\n");
+        }
         if (order.getCreatedAt() != null) {
             sb.append("创建时间：").append(order.getCreatedAt().format(TIME_FMT)).append("\n");
         }
@@ -1142,11 +1191,97 @@ public class TelegramBotUpdateService {
             rows.add(List.of(InlineKeyboardButton.callback(
                     "💳 " + settingService.getPaymentDisplayName(method), callback)));
         }
+        // 测试模式开启时才展示挡板支付入口；关闭时机器人内无任何测试支付痕迹
+        if (paymentStubService.isTestModeEnabled()) {
+            rows.add(List.of(InlineKeyboardButton.callback(MessageConstants.BTN_TEST_PAY,
+                    TelegramCallbackConstants.PREFIX_TEST_PAY + "top:" + amount.toPlainString())));
+        }
         rows.add(List.of(
                 InlineKeyboardButton.callback(MessageConstants.BTN_BACK_RECHARGE, TelegramCallbackConstants.MENU_RECHARGE),
                 InlineKeyboardButton.callback(MessageConstants.BTN_HOME_SHORT, TelegramCallbackConstants.MENU_HOME)
         ));
         render(chatId, editMessageId, sb.toString(), new InlineKeyboardMarkup(rows));
+    }
+
+    /**
+     * 测试支付渠道选择页（挡板，仅测试模式可见）。
+     * <p>用户在此选择要模拟的真实支付渠道，随后按该渠道创建订单并打标为测试订单。</p>
+     *
+     * @param chatId        会话 ID
+     * @param editMessageId 原地编辑的消息 ID
+     * @param rest          业务上下文：prod:{productId}:{qty} 或 top:{amount}
+     */
+    private void sendTestChannelChooser(Long chatId, Long editMessageId, String rest) {
+        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
+        rows.add(List.of(InlineKeyboardButton.callback(MessageConstants.TG_TEST_CHANNEL_USDT,
+                TelegramCallbackConstants.PREFIX_TEST_CHANNEL + PaymentMethod.USDT.name()
+                        + TelegramCallbackConstants.DELIMITER + rest)));
+        rows.add(List.of(InlineKeyboardButton.callback(MessageConstants.TG_TEST_CHANNEL_GATEWAY,
+                TelegramCallbackConstants.PREFIX_TEST_CHANNEL + PaymentMethod.THIRD_PARTY.name()
+                        + TelegramCallbackConstants.DELIMITER + rest)));
+        rows.add(List.of(InlineKeyboardButton.callback(MessageConstants.TG_TEST_CHANNEL_MANUAL,
+                TelegramCallbackConstants.PREFIX_TEST_CHANNEL + PaymentMethod.MANUAL.name()
+                        + TelegramCallbackConstants.DELIMITER + rest)));
+        rows.add(List.of(
+                InlineKeyboardButton.callback(MessageConstants.BTN_HOME_SHORT, TelegramCallbackConstants.MENU_HOME)));
+        render(chatId, editMessageId, MessageConstants.TG_TEST_CHANNEL_TITLE, new InlineKeyboardMarkup(rows));
+    }
+
+    /**
+     * 挡板测试下单：按所选真实渠道创建订单并打标为测试订单。
+     * <p>USDT 走后台默认网络（精确金额由下单逻辑生成，模拟时按该金额回调）；
+     * 渠道本身的启用开关仍受后台控制（先启用渠道，再模拟到账）。</p>
+     *
+     * @param user    当前用户
+     * @param channel 模拟渠道（USDT / THIRD_PARTY / MANUAL）
+     * @param rest    业务上下文：prod:{productId}:{qty} 或 top:{amount}
+     * @return 已打标的测试订单
+     */
+    private StoreOrder createTestOrder(TgUser user, PaymentMethod channel, String rest) {
+        String[] parts = rest.split(TelegramCallbackConstants.DELIMITER);
+        StoreOrder order;
+        if ("prod".equals(parts[0])) {
+            Long prodId = Long.parseLong(parts[1]);
+            int qty = Integer.parseInt(parts[2]);
+            order = orderService.createProductOrder(user.getId(), prodId, qty, channel);
+        } else {
+            BigDecimal amount = new BigDecimal(parts[1]);
+            order = orderService.createRechargeOrder(user.getId(), amount, channel);
+        }
+        return paymentStubService.markAsTestOrder(order.getId());
+    }
+
+    /**
+     * 模拟场景选择页（挡板，仅测试订单可见）。
+     * <p>按订单支付渠道展示适用的模拟场景：USDT 五种全有，网关无重复 TxHash 场景，
+     * 人工仅成功与过期两种。</p>
+     *
+     * @param chatId        会话 ID
+     * @param editMessageId 原地编辑的消息 ID
+     * @param order         测试订单
+     */
+    private void sendTestScenarioChooser(Long chatId, Long editMessageId, StoreOrder order) {
+        List<StubScenario> scenarios = switch (order.getPaymentMethod()) {
+            case USDT -> List.of(StubScenario.SUCCESS, StubScenario.AMOUNT_MISMATCH, StubScenario.EXPIRED,
+                    StubScenario.DUPLICATE_TX_HASH, StubScenario.WRONG_SECRET);
+            case THIRD_PARTY -> List.of(StubScenario.SUCCESS, StubScenario.AMOUNT_MISMATCH, StubScenario.EXPIRED,
+                    StubScenario.WRONG_SECRET);
+            case MANUAL -> List.of(StubScenario.SUCCESS, StubScenario.EXPIRED);
+            default -> List.of();
+        };
+        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
+        for (StubScenario scenario : scenarios) {
+            rows.add(List.of(InlineKeyboardButton.callback("🧪 " + scenario.getLabel(),
+                    TelegramCallbackConstants.PREFIX_TEST_RUN + order.getPaymentMethod().name()
+                            + TelegramCallbackConstants.DELIMITER + scenario.getCode()
+                            + TelegramCallbackConstants.DELIMITER + order.getOrderNo())));
+        }
+        rows.add(List.of(
+                InlineKeyboardButton.callback(MessageConstants.BTN_HOME_SHORT, TelegramCallbackConstants.MENU_HOME)));
+        String text = String.format(MessageConstants.TG_TEST_SCENARIO_TITLE_FMT,
+                esc(order.getOrderNo()), settingService.getPaymentDisplayName(order.getPaymentMethod()),
+                order.getPayAmount().toPlainString() + " " + esc(order.getPayCurrency()));
+        render(chatId, editMessageId, text, new InlineKeyboardMarkup(rows));
     }
 
     /**
@@ -1191,6 +1326,12 @@ public class TelegramBotUpdateService {
     private InlineKeyboardMarkup orderDetailKeyboard(StoreOrder order) {
         List<List<InlineKeyboardButton>> rows = new ArrayList<>();
         if (order.getStatus() == OrderStatus.PENDING_PAYMENT) {
+            // 测试模式 + 测试订单：展示模拟到账入口（关闭测试模式后按钮消失，回调本身也会拒绝）
+            if (paymentStubService.isTestModeEnabled() && order.isTestOrder()) {
+                rows.add(List.of(InlineKeyboardButton.callback(
+                        MessageConstants.BTN_TEST_SIMULATE,
+                        TelegramCallbackConstants.PREFIX_TEST_SIMULATE + order.getOrderNo())));
+            }
             if (order.getPaymentMethod() == PaymentMethod.THIRD_PARTY
                     && order.getPaymentUrl() != null && !order.getPaymentUrl().isBlank()) {
                 rows.add(List.of(InlineKeyboardButton.link(MessageConstants.BTN_GO_ONLINE_PAY, order.getPaymentUrl())));

@@ -371,6 +371,12 @@ public final class MessageConstants {
     /** 按钮：提交付款凭证 */
     public static final String BTN_SUBMIT_PROOF = "📤 提交付款凭证";
 
+    /** 按钮：测试支付（挡板，仅测试模式可见） */
+    public static final String BTN_TEST_PAY = "🧪 测试支付";
+
+    /** 按钮：模拟支付到账（挡板，仅测试订单可见） */
+    public static final String BTN_TEST_SIMULATE = "🧪 模拟支付到账（测试）";
+
     /** 按钮：刷新状态 */
     public static final String BTN_REFRESH_STATUS = "🔄 刷新状态";
 
@@ -445,6 +451,27 @@ public final class MessageConstants {
 
     /** 纯图片凭证后缀 */
     public static final String PROOF_IMAGE_FILE_SUFFIX = "]";
+
+    /** 测试支付渠道选择页标题 */
+    public static final String TG_TEST_CHANNEL_TITLE = "🧪 测试支付（挡板模拟）\n\n本次下单不会产生真实资金流动，订单将标记为测试订单，可随后模拟到账验证全流程。请选择要模拟的支付渠道：";
+
+    /** 测试支付场景选择页标题模板（%s 依次为订单号、渠道名、金额） */
+    public static final String TG_TEST_SCENARIO_TITLE_FMT = "🧪 模拟支付到账（挡板）\n\n订单号：<code>%s</code>\n模拟渠道：%s\n应付金额：%s\n\n请选择模拟场景：";
+
+    /** 测试订单标识行（订单详情页） */
+    public static final String TG_TEST_ORDER_NOTE = "🧪 测试订单（挡板支付，不产生真实资金）";
+
+    /** 测试支付渠道名：USDT 模拟到账 */
+    public static final String TG_TEST_CHANNEL_USDT = "🧪 USDT 模拟到账";
+
+    /** 测试支付渠道名：第三方网关模拟通知 */
+    public static final String TG_TEST_CHANNEL_GATEWAY = "🧪 第三方网关模拟通知";
+
+    /** 测试支付渠道名：人工审核模拟通过 */
+    public static final String TG_TEST_CHANNEL_MANUAL = "🧪 人工审核模拟通过";
+
+    /** 挡板模拟结果 Toast 前缀 */
+    public static final String TG_TOAST_STUB_RESULT_PREFIX = "🧪 模拟结果：";
 
     /** USDT 地址未配置占位提示 */
     public static final String TG_USDT_ADDRESS_UNSET = "管理员未配置地址，请联系客服";

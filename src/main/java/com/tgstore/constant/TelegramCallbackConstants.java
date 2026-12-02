@@ -134,4 +134,16 @@ public final class TelegramCallbackConstants {
 
     /** 取消订单前缀（cancel:{orderNo}） */
     public static final String PREFIX_CANCEL = "cancel:";
+
+    /** 测试支付入口前缀（testpay:prod:{productId}:{qty} 或 testpay:top:{amount}，仅测试模式可见） */
+    public static final String PREFIX_TEST_PAY = "testpay:";
+
+    /** 测试支付渠道选择前缀（testchannel:{channel}:{flow}，channel 为 USDT/GATEWAY/MANUAL） */
+    public static final String PREFIX_TEST_CHANNEL = "testchannel:";
+
+    /** 模拟场景选择前缀（testsim:{orderNo}） */
+    public static final String PREFIX_TEST_SIMULATE = "testsim:";
+
+    /** 执行模拟前缀（testrun:{channel}:{scenario}:{orderNo}） */
+    public static final String PREFIX_TEST_RUN = "testrun:";
 }
