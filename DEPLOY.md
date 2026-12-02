@@ -40,7 +40,9 @@ flowchart LR
 | **容器名称** | `telegram-store-bot` | 配置 `restart: unless-stopped` 与容器内建 `HEALTHCHECK` |
 | **端口映射** | `0.0.0.0:${HOST_PORT:-18081} -> 8080/tcp` | 安装时可自定义端口，端口号持久化在 `/home/docker/telegram-store-bot_port.conf` 与 `.env` |
 | **应用工作目录** | `/home/docker/telegramStoreBot` | 存放项目编排文件、`docker-compose.yml`、`.env`、`data/` |
-| **环境变量文件** | `/home/docker/telegramStoreBot/.env`（权限 `600`） | 控制镜像源、端口、时区、初始账号与 JVM 内存上限（默认 `-Xms64m -Xmx256m`） |
+| **环境变量文件** | `/home/docker/telegramStoreBot/.env`（权限 `600`） | 控制镜像源、端口、时区、初始账号与 JVM 内存上限（默认 `-Xms64m -Xmx256m`）；另可设置 `SECRET_ENCRYPTION_KEY`（见下）与 `SEED_DEMO_CATALOGUE`（见下） |
+| **密钥加密** | `SECRET_ENCRYPTION_KEY`（`.env` 中设置） | 数据库密钥类配置的加密密钥，生成方式：`openssl rand -base64 32`。**首次启动前设置**，切勿提交到代码仓库；丢失后已加密的配置将无法解密，须与数据库备份一并妥善保管。 |
+| **演示目录种子** | `SEED_DEMO_CATALOGUE=false`（默认关闭） | 设为 `true` 时，启动时若商品目录为空则写入一份 Jk Digital 风格的演示目录（17 个演示商品，USD 演示价，卡密均为 `TEST-STUB-` 测试数据）。仅用于演示/测试环境，生产环境保持关闭；关闭开关不会删除已播种的数据，需在后台手动删除。 |
 | **SQLite 数据库** | `/home/docker/telegramStoreBot/data/sqlite/store.db` | 自动生成 `store.db-wal` 与 `store.db-shm` |
 | **运行日志目录** | `/home/docker/telegramStoreBot/data/logs/` | 包含 `app.log`（全量滚动日志）与 `error.log`（错误日志） |
 | **管理后台入口** | `http://<服务器IP>:<HOST_PORT>/admin` | 未登录时自动跳转 `/login`，生产环境建议经 HTTPS 域名反代访问 |
@@ -288,6 +290,9 @@ server {
 ## 六、日常运维、版本升级、回滚与数据备份
 
 ### 1. 日常发版与一键平滑升级
+
+> [!CAUTION]
+> **每次升级前务必先备份数据库（见第 4 小节）。密钥类配置的加密迁移是单向的：新版本写入的加密配置旧版本代码无法读取**——升级后若回滚到旧版本镜像，Bot Token、支付密钥等配置将失效，需重新在后台填写。备份文件与 `SECRET_ENCRYPTION_KEY` 须一并妥善保管（密钥丢失则备份中的加密配置也无法恢复）。
 
 当业务代码修改并推送到 `main` 分支后：
 

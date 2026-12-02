@@ -186,8 +186,8 @@ public final class SettingKeyConstants {
     /** 默认商城名称 */
     public static final String DEFAULT_STORE_NAME = "Telegram 数字商城";
 
-    /** 默认基础计价货币 */
-    public static final String DEFAULT_CURRENCY = "CNY";
+    /** 默认基础计价货币（Jk Digital 为 USD；仅影响新安装，已有数据库的 store.currency 不变） */
+    public static final String DEFAULT_CURRENCY = "USD";
 
     /** 默认订单过期分钟数字符串 */
     public static final String DEFAULT_ORDER_EXPIRE_MINUTES_STR = "30";

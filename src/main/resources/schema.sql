@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS store_order (
     quantity         INTEGER NOT NULL DEFAULT 1,
     total_amount     NUMERIC NOT NULL,
     pay_amount       NUMERIC NOT NULL,
-    pay_currency     TEXT NOT NULL DEFAULT 'CNY',
+    pay_currency     TEXT NOT NULL DEFAULT 'USD',
     payment_method   TEXT NOT NULL,
     delivery_type    TEXT NOT NULL,
     status           TEXT NOT NULL,

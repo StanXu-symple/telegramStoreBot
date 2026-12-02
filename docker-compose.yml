@@ -23,6 +23,8 @@ services:
       # If lost, encrypted Bot Token / Webhook Secret / payment keys in the DB are unreadable
       # and must be re-entered in the admin UI; back up ./data before first upgrade.
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
+      # Demo catalogue seed: true seeds Jk-style demo products when the catalogue is empty; default false, keep off in production.
+      SEED_DEMO_CATALOGUE: ${SEED_DEMO_CATALOGUE:-false}
       JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0}
     volumes:
       # 映射出 data 数据卷，自动包含：

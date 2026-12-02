@@ -53,7 +53,7 @@ public class StoreOrder {
     private BigDecimal payAmount = BigDecimal.ZERO;
 
     @Column(name = "pay_currency", nullable = false)
-    private String payCurrency = "CNY";
+    private String payCurrency = "USD";
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", nullable = false)

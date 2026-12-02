@@ -3,6 +3,7 @@ package com.tgstore.controller;
 import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.MessageConstants;
 import com.tgstore.constant.PaymentConstants;
+import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.Product;
 import com.tgstore.model.entity.ProductDetail;
 import com.tgstore.model.entity.ResellerApiKey;
@@ -12,6 +13,7 @@ import com.tgstore.model.enums.PaymentMethod;
 import com.tgstore.service.OrderService;
 import com.tgstore.service.ProductService;
 import com.tgstore.service.ResellerApiService;
+import com.tgstore.service.SystemSettingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,13 +69,16 @@ public class ResellerApiController {
     private final ResellerApiService resellerApiService;
     private final ProductService productService;
     private final OrderService orderService;
+    private final SystemSettingService settingService;
 
     public ResellerApiController(ResellerApiService resellerApiService,
                                  ProductService productService,
-                                 OrderService orderService) {
+                                 OrderService orderService,
+                                 SystemSettingService settingService) {
         this.resellerApiService = resellerApiService;
         this.productService = productService;
         this.orderService = orderService;
+        this.settingService = settingService;
     }
 
     /**
@@ -120,7 +125,8 @@ public class ResellerApiController {
             item.put(FIELD_PRODUCT_ID, product.getId());
             item.put(FIELD_NAME, product.getName());
             item.put(FIELD_PRICE, product.getPrice().toPlainString());
-            item.put(FIELD_CURRENCY, "CNY");
+            item.put(FIELD_CURRENCY, settingService.get(
+                    SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY));
             item.put(FIELD_STOCK, productService.getAvailableStock(product));
             item.put(FIELD_DELIVERY_TYPE, product.getDeliveryType().name());
             item.put(FIELD_FORM, detail != null && detail.getForm() != null ? detail.getForm().name() : null);

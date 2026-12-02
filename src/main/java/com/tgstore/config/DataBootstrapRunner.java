@@ -20,13 +20,16 @@ public class DataBootstrapRunner implements ApplicationRunner {
     private final SystemSettingService settingService;
     private final AdminAccountService adminAccountService;
     private final JdbcTemplate jdbcTemplate;
+    private final DemoCatalogueSeeder demoCatalogueSeeder;
 
     public DataBootstrapRunner(SystemSettingService settingService,
                                AdminAccountService adminAccountService,
-                               JdbcTemplate jdbcTemplate) {
+                               JdbcTemplate jdbcTemplate,
+                               DemoCatalogueSeeder demoCatalogueSeeder) {
         this.settingService = settingService;
         this.adminAccountService = adminAccountService;
         this.jdbcTemplate = jdbcTemplate;
+        this.demoCatalogueSeeder = demoCatalogueSeeder;
     }
 
     @Override
@@ -35,6 +38,8 @@ public class DataBootstrapRunner implements ApplicationRunner {
         migrateResellerApiKeyExpiryColumn();
         settingService.initializeDefaults();
         adminAccountService.ensureDefaultAdminExists();
+        // 演示目录默认关闭（SEED_DEMO_CATALOGUE=true 才播种），生产启动不受影响
+        demoCatalogueSeeder.seedIfEnabled();
         log.info("Telegram Store Bot bootstrap completed.");
     }
 

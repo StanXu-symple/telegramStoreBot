@@ -82,6 +82,19 @@ docker compose up -d --build
 mvn spring-boot:run
 ```
 
+## 环境变量
+
+| 变量 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `SECRET_ENCRYPTION_KEY` | （无） | 数据库密钥类配置的加密密钥。生成方式：`openssl rand -base64 32`。写入 `.env`（权限 `600`），切勿提交到代码仓库；丢失后已加密的配置将无法解密，须与数据库备份一并妥善保管。 |
+| `SEED_DEMO_CATALOGUE` | `false` | 设为 `true` 时，启动时若商品目录为空则写入一份 Jk Digital 风格的演示目录（17 个演示商品，USD 演示价，卡密均为 `TEST-STUB-` 测试数据）。默认关闭，生产环境不播种；关闭开关不会删除已播种的数据，需在后台手动删除。 |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | （无，必须设置） | 初始管理员账号密码（仅首次建库时生效；密码不少于 12 位且不得为公开默认口令；未设置时应用拒绝启动。首次登录后强制改密。） |
+
+> [!CAUTION]
+> **升级前务必先备份数据库。** 密钥类配置的加密迁移是单向的：新版本写入的加密配置旧版本代码无法读取，回滚旧版本后相关配置将失效。备份方法见 [DEPLOY.md](DEPLOY.md)（第六节第 4 小节，停机整包备份或 `sqlite3 .backup` 热备份；WAL 模式下切勿只复制 `store.db` 单文件）。
+
+**默认计价货币为 USD**（与 Jk Digital 一致）。该默认值仅影响新安装：首次启动时写入 `store.currency=USD`；已有数据库沿用原有设置，可在管理后台 **Bot 与支付配置** 中修改，不会因升级而被改写。
+
 ## Webhook 接入步骤
 
 1. 为服务配置公网 HTTPS 反向代理（如 Nginx / Caddy），将 `https://your-domain.com` 转发到容器 `8080` 端口。
