@@ -659,6 +659,9 @@ public final class MessageConstants {
 
     // ==================== 管理端 Flash 提示文案（新增） ====================
 
+    /** 一键导入测试数据结果提示模板（新建数，跳过数） */
+    public static final String FLASH_DEMO_IMPORT_FMT = "测试数据导入完成：新建 %d 个商品，跳过 %d 个（已存在）";
+
     /** 会员与邀请配置保存成功 */
     public static final String FLASH_MEMBERSHIP_SETTINGS_SAVED = "会员等级与邀请返利配置已保存";
 

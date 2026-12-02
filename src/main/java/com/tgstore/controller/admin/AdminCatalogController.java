@@ -1,5 +1,6 @@
 package com.tgstore.controller.admin;
 
+import com.tgstore.config.DemoCatalogueSeeder;
 import com.tgstore.constant.AdminViewConstants;
 import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.MessageConstants;
@@ -30,9 +31,11 @@ import java.util.Map;
 public class AdminCatalogController {
 
     private final ProductService productService;
+    private final DemoCatalogueSeeder demoCatalogueSeeder;
 
-    public AdminCatalogController(ProductService productService) {
+    public AdminCatalogController(ProductService productService, DemoCatalogueSeeder demoCatalogueSeeder) {
         this.productService = productService;
+        this.demoCatalogueSeeder = demoCatalogueSeeder;
     }
 
     /**
@@ -143,6 +146,22 @@ public class AdminCatalogController {
         try {
             productService.toggleProductEnabled(id);
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PRODUCT_TOGGLED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_PRODUCTS;
+    }
+
+    /**
+     * 一键导入测试数据（Jk 对等演示目录）：按商品名幂等播种，已存在商品跳过，
+     * 只补缺失的商品与公告；卡密全部为 TEST-STUB 测试数据。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_PRODUCTS_IMPORT_DEMO_SUB)
+    public String importDemoCatalogue(RedirectAttributes redirectAttributes) {
+        try {
+            DemoCatalogueSeeder.SeedResult result = demoCatalogueSeeder.seedDetailed();
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    String.format(MessageConstants.FLASH_DEMO_IMPORT_FMT, result.created(), result.skipped()));
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
         }

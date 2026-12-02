@@ -89,6 +89,9 @@ public final class ApiPathConstants {
     /** 卡密删除子路径 */
     public static final String ADMIN_CARD_DELETE_SUB = "/cards/{cardId}/delete";
 
+    /** 一键导入测试数据子路径 */
+    public static final String ADMIN_PRODUCTS_IMPORT_DEMO_SUB = "/products/import-demo";
+
     /** 订单管理完整路径 */
     public static final String ADMIN_ORDERS = "/admin/orders";
 

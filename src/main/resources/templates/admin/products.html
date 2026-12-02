@@ -13,6 +13,10 @@
         <header class="topbar">
             <h1>商品与库存管理</h1>
             <a th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">管理分类</a>
+            <form th:action="@{/admin/products/import-demo}" method="post" class="inline-form"
+                  onsubmit="return confirm('导入 Jk 对等测试目录（57 个演示商品，卡密均为 TEST-STUB 测试数据）？已存在的商品会被跳过，不会重复创建。');">
+                <button type="submit" class="btn btn-sm">一键导入测试数据</button>
+            </form>
         </header>
         <main class="content">
             <div th:replace="~{fragments/layout :: alerts}"></div>
