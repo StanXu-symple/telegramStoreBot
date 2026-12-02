@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS product (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     category_id   INTEGER NOT NULL,
     name          TEXT NOT NULL,
+    -- 商品图标（Emoji 字符，为空时默认展示 📦；历史库由 SqliteSchemaMigrator 启动前置补列）
+    icon          TEXT,
     description   TEXT,
     price         NUMERIC NOT NULL,
     delivery_type TEXT NOT NULL DEFAULT 'AUTO_CARD',

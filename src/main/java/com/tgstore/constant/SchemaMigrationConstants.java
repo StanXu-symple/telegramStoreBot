@@ -59,4 +59,14 @@ public final class SchemaMigrationConstants {
     /** 为 store_order.test_order 幂等创建过滤索引的 DDL */
     public static final String SQL_CREATE_IDX_STORE_ORDER_TEST_ORDER =
             "CREATE INDEX IF NOT EXISTS idx_store_order_test_order ON store_order (test_order)";
+
+    /** 商品表名 */
+    public static final String TABLE_PRODUCT = "product";
+
+    /** 商品图标列名 */
+    public static final String COL_ICON = "icon";
+
+    /** 为历史 product 表补加 icon 列的 DDL */
+    public static final String SQL_ALTER_PRODUCT_ICON =
+            "ALTER TABLE product ADD COLUMN icon TEXT";
 }

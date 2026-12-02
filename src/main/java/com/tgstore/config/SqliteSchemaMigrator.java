@@ -61,6 +61,7 @@ public class SqliteSchemaMigrator implements BeanPostProcessor {
             migrateAdminUserPasswordChangeColumn(connection);
             migrateResellerApiKeyExpiryColumn(connection);
             migrateStoreOrderTestOrderColumn(connection);
+            migrateProductIconColumn(connection);
         } catch (SQLException e) {
             throw new IllegalStateException("SQLite 启动期前置增量表结构迁移失败", e);
         }
@@ -129,6 +130,25 @@ public class SqliteSchemaMigrator implements BeanPostProcessor {
             log.info("已为历史数据库补加 {}.{} 列及过滤索引",
                     SchemaMigrationConstants.TABLE_STORE_ORDER,
                     SchemaMigrationConstants.COL_TEST_ORDER);
+        }
+    }
+
+    /**
+     * 幂等迁移：为历史 {@code product} 表补加 {@code icon} 列，用于存储多元化商品 Emoji 图标。
+     *
+     * @param connection SQLite JDBC 连接
+     * @throws SQLException 执行 DDL 失败时抛出
+     */
+    private void migrateProductIconColumn(Connection connection) throws SQLException {
+        Set<String> columns = loadExistingColumns(connection, SchemaMigrationConstants.TABLE_PRODUCT);
+        if (columns.isEmpty() || columns.contains(SchemaMigrationConstants.COL_ICON)) {
+            return;
+        }
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute(SchemaMigrationConstants.SQL_ALTER_PRODUCT_ICON);
+            log.info("已为历史数据库补加 {}.{} 列",
+                    SchemaMigrationConstants.TABLE_PRODUCT,
+                    SchemaMigrationConstants.COL_ICON);
         }
     }
 

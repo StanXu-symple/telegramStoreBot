@@ -1,5 +1,6 @@
 package com.tgstore.service;
 
+import com.tgstore.constant.AdminViewConstants;
 import com.tgstore.constant.MessageConstants;
 import com.tgstore.constant.OrderConstants;
 import com.tgstore.constant.SettingKeyConstants;
@@ -249,14 +250,14 @@ public class ProductService {
     }
 
     /**
-     * 新增或更新商品信息。
+     * 新增或更新商品信息（兼容未传图标的调用：新建默认空图标，编辑保留原图标）。
      *
      * @param id           商品 ID（为空表示新增）
      * @param categoryId   所属分类 ID
      * @param name         商品名称
      * @param description  商品描述
      * @param price        商品单价
-     * @param deliveryType 发货方式（自动卡密 / 人工发货）
+     * @param deliveryType 发货方式（自动卡密 / 人工发货 / 供应商代发）
      * @param manualStock  人工发货库存
      * @param minQuantity  单次最小购买量
      * @param maxQuantity  单次最大购买量
@@ -276,6 +277,41 @@ public class ProductService {
                                Integer maxQuantity,
                                Integer sortOrder,
                                boolean enabled) {
+        String preservedIcon = id != null ? getProduct(id).getIcon() : null;
+        return saveProduct(id, categoryId, name, preservedIcon, description, price, deliveryType,
+                manualStock, minQuantity, maxQuantity, sortOrder, enabled);
+    }
+
+    /**
+     * 新增或更新商品信息（支持指定多元化商品图标）。
+     *
+     * @param id           商品 ID（为空表示新增）
+     * @param categoryId   所属分类 ID
+     * @param name         商品名称
+     * @param icon         商品图标（可选 Emoji，空白表示使用默认图标 📦）
+     * @param description  商品描述
+     * @param price        商品单价
+     * @param deliveryType 发货方式（自动卡密 / 人工发货 / 供应商代发）
+     * @param manualStock  人工发货库存
+     * @param minQuantity  单次最小购买量
+     * @param maxQuantity  单次最大购买量
+     * @param sortOrder    排序权重
+     * @param enabled      是否上架
+     * @return 保存后的商品实体
+     */
+    @Transactional
+    public Product saveProduct(Long id,
+                               Long categoryId,
+                               String name,
+                               String icon,
+                               String description,
+                               BigDecimal price,
+                               DeliveryType deliveryType,
+                               Integer manualStock,
+                               Integer minQuantity,
+                               Integer maxQuantity,
+                               Integer sortOrder,
+                               boolean enabled) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_NAME_REQUIRED);
         }
@@ -285,6 +321,7 @@ public class ProductService {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_PRICE_INVALID);
         }
+        String normalizedIcon = normalizeProductIcon(icon);
         // 供应商代发与人工发货共用人工库存计数；其余情况一律按卡密自动发货处理
         DeliveryType actualType = (deliveryType == DeliveryType.MANUAL || deliveryType == DeliveryType.SUPPLIER)
                 ? deliveryType : DeliveryType.AUTO_CARD;
@@ -299,6 +336,7 @@ public class ProductService {
         }
         product.setCategoryId(categoryId);
         product.setName(name.trim());
+        product.setIcon(normalizedIcon);
         product.setDescription(description == null ? SettingKeyConstants.EMPTY : description.trim());
         product.setPrice(price);
         product.setDeliveryType(actualType);
@@ -456,6 +494,20 @@ public class ProductService {
             throw new IllegalStateException(MessageConstants.ERR_CARD_CANNOT_DELETE);
         }
         cardKeyRepository.delete(card);
+    }
+
+    /**
+     * 规范化并校验商品图标输入：空白返回 null（前端与机器人端回退默认图标），超长则拒绝保存。
+     */
+    private String normalizeProductIcon(String icon) {
+        if (icon == null || icon.isBlank()) {
+            return null;
+        }
+        String trimmed = icon.trim();
+        if (trimmed.length() > AdminViewConstants.MAX_PRODUCT_ICON_LENGTH) {
+            throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_ICON_TOO_LONG);
+        }
+        return trimmed;
     }
 
     /**

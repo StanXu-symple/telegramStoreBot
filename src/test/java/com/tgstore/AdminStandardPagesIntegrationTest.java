@@ -10,6 +10,7 @@ import com.tgstore.model.entity.Product;
 import com.tgstore.model.enums.AnnouncementType;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.ProductForm;
+import com.tgstore.model.enums.ProductIconPreset;
 import com.tgstore.repository.AnnouncementRepository;
 import com.tgstore.repository.CategoryRepository;
 import com.tgstore.repository.ProductDetailRepository;
@@ -43,6 +44,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -254,5 +256,83 @@ class AdminStandardPagesIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-auto-open=\"true\"")))
                 .andExpect(content().string(containsString("编辑公告 #" + draft.getId())));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void productsPageSupportsDiverseIconPickerSaveAndValidation() throws Exception {
+        Category aiCat = productService.saveCategory(null, "AI 会员", "智能大模型工具", 1, true);
+
+        // 1. 保存带预设图标的新商品（🤖）
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
+                        .with(csrf())
+                        .param("categoryId", String.valueOf(aiCat.getId()))
+                        .param("name", "Claude Pro 独享")
+                        .param("icon", ProductIconPreset.ROBOT.getSymbol())
+                        .param("price", "21.99")
+                        .param("deliveryType", DeliveryType.AUTO_CARD.name())
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB));
+
+        Product saved = productRepository.findByName("Claude Pro 独享").orElseThrow();
+        assertThat(saved.getIcon()).isEqualTo("🤖");
+        assertThat(saved.getEffectiveIcon()).isEqualTo("🤖");
+
+        // 2. 页面渲染包含图标选择器、分组标签、表格图标徽章与编辑回填 data-icon
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"productIconPicker\"")))
+                .andExpect(content().string(containsString("AI与软件")))
+                .andExpect(content().string(containsString("影音阅读")))
+                .andExpect(content().string(containsString("游戏充值")))
+                .andExpect(content().string(containsString("账号与网络")))
+                .andExpect(content().string(containsString("data-icon=\"🤖\"")))
+                .andExpect(content().string(containsString("product-icon-badge")));
+
+        // 3. 编辑修改为自定义 Emoji（🍿）并验证持久化
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
+                        .with(csrf())
+                        .param("id", String.valueOf(saved.getId()))
+                        .param("categoryId", String.valueOf(aiCat.getId()))
+                        .param("name", "Claude Pro 独享")
+                        .param("icon", "🍿")
+                        .param("price", "21.99")
+                        .param("deliveryType", DeliveryType.AUTO_CARD.name())
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection());
+
+        Product edited = productService.getProduct(saved.getId());
+        assertThat(edited.getIcon()).isEqualTo("🍿");
+        assertThat(edited.getEffectiveIcon()).isEqualTo("🍿");
+
+        // 4. 清空图标则回退至默认图标 📦
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
+                        .with(csrf())
+                        .param("id", String.valueOf(saved.getId()))
+                        .param("categoryId", String.valueOf(aiCat.getId()))
+                        .param("name", "Claude Pro 独享")
+                        .param("icon", "   ")
+                        .param("price", "21.99")
+                        .param("deliveryType", DeliveryType.AUTO_CARD.name())
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection());
+
+        Product reset = productService.getProduct(saved.getId());
+        assertThat(reset.getIcon()).isNull();
+        assertThat(reset.getEffectiveIcon()).isEqualTo(ProductIconPreset.DEFAULT_ICON);
+
+        // 5. 超长文本误填入图标字段被安全拦截并返回错误提示
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
+                        .with(csrf())
+                        .param("id", String.valueOf(saved.getId()))
+                        .param("categoryId", String.valueOf(aiCat.getId()))
+                        .param("name", "Claude Pro 独享")
+                        .param("icon", "this-is-way-too-long-for-an-icon-string")
+                        .param("price", "21.99")
+                        .param("deliveryType", DeliveryType.AUTO_CARD.name())
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute(AdminViewConstants.ATTR_ERROR_MESSAGE, containsString("不能超过 16 个字符")));
     }
 }

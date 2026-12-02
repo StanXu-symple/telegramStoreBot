@@ -64,6 +64,46 @@
         return val === null ? '' : val;
     }
 
+    /** 默认商品图标兜底值 */
+    var DEFAULT_PRODUCT_ICON = '📦';
+
+    /**
+     * 同步商品图标选择器的预览框与预设高亮状态。
+     *
+     * @param {string} rawIcon 输入框当前图标文本
+     */
+    function syncProductIconPicker(rawIcon) {
+        var preview = document.getElementById('prodIconPreview');
+        var trimmed = rawIcon ? rawIcon.trim() : '';
+        var effective = trimmed || DEFAULT_PRODUCT_ICON;
+        if (preview) {
+            preview.textContent = effective;
+        }
+        var options = document.querySelectorAll('#productIconPicker .icon-option');
+        options.forEach(function (option) {
+            var symbol = readAttr(option, 'data-icon-value');
+            option.classList.toggle('is-selected', symbol === effective);
+        });
+    }
+
+    /**
+     * 按分组标签过滤商品图标预设网格。
+     *
+     * @param {string} groupName 目标分组名，ALL 表示显示全部
+     */
+    function filterProductIconGroup(groupName) {
+        var target = groupName || 'ALL';
+        var tabs = document.querySelectorAll('#productIconPicker [data-icon-group-tab]');
+        tabs.forEach(function (tab) {
+            tab.classList.toggle('is-active', readAttr(tab, 'data-icon-group-tab') === target);
+        });
+        var options = document.querySelectorAll('#productIconPicker .icon-option');
+        options.forEach(function (option) {
+            var group = readAttr(option, 'data-icon-group');
+            option.hidden = (target !== 'ALL' && group !== target);
+        });
+    }
+
     /**
      * 根据商品弹框中当前选择的发货方式，刷新人工库存字段提示文案。
      */
@@ -142,6 +182,8 @@
             document.getElementById('prodFieldId').value = id;
             document.getElementById('prodFieldCategoryId').value = readAttr(trigger, 'data-category-id');
             document.getElementById('prodFieldName').value = readAttr(trigger, 'data-name');
+            var editIcon = readAttr(trigger, 'data-icon');
+            document.getElementById('prodFieldIcon').value = editIcon;
             document.getElementById('prodFieldPrice').value = readAttr(trigger, 'data-price');
             document.getElementById('prodFieldDeliveryType').value = readAttr(trigger, 'data-delivery-type') || 'AUTO_CARD';
             document.getElementById('prodFieldForm').value = readAttr(trigger, 'data-product-form');
@@ -153,6 +195,8 @@
             document.getElementById('prodFieldMaxQuantity').value = readAttr(trigger, 'data-max-quantity') || '20';
             document.getElementById('prodFieldDescription').value = readAttr(trigger, 'data-description');
             document.getElementById('prodFieldEnabled').checked = readAttr(trigger, 'data-enabled') === 'true';
+            filterProductIconGroup('ALL');
+            syncProductIconPicker(editIcon);
         } else {
             titleEl.textContent = '新增商品';
             submitBtn.textContent = '保存商品';
@@ -161,6 +205,7 @@
             var selectedCat = readAttr(trigger, 'data-default-category-id');
             document.getElementById('prodFieldCategoryId').value = selectedCat || '';
             document.getElementById('prodFieldName').value = '';
+            document.getElementById('prodFieldIcon').value = '';
             document.getElementById('prodFieldPrice').value = '';
             document.getElementById('prodFieldDeliveryType').value = 'AUTO_CARD';
             document.getElementById('prodFieldForm').value = '';
@@ -172,6 +217,8 @@
             document.getElementById('prodFieldMaxQuantity').value = '20';
             document.getElementById('prodFieldDescription').value = '';
             document.getElementById('prodFieldEnabled').checked = true;
+            filterProductIconGroup('ALL');
+            syncProductIconPicker('');
         }
 
         syncProductDeliveryHint();
@@ -281,8 +328,49 @@
             if (confirmTrigger) {
                 event.preventDefault();
                 handleConfirmTrigger(confirmTrigger);
+                return;
+            }
+
+            // 商品图标选择器：点击分组标签
+            var iconGroupTab = event.target.closest('[data-icon-group-tab]');
+            if (iconGroupTab) {
+                event.preventDefault();
+                filterProductIconGroup(readAttr(iconGroupTab, 'data-icon-group-tab'));
+                return;
+            }
+
+            // 商品图标选择器：点击预设图标块
+            var iconOption = event.target.closest('[data-icon-value]');
+            if (iconOption) {
+                event.preventDefault();
+                var iconInput = document.getElementById('prodFieldIcon');
+                var chosen = readAttr(iconOption, 'data-icon-value');
+                if (iconInput) {
+                    iconInput.value = chosen;
+                }
+                syncProductIconPicker(chosen);
+                return;
+            }
+
+            // 商品图标选择器：恢复默认图标
+            if (event.target.closest('#prodIconResetBtn')) {
+                event.preventDefault();
+                var resetInput = document.getElementById('prodFieldIcon');
+                if (resetInput) {
+                    resetInput.value = '';
+                }
+                syncProductIconPicker('');
             }
         });
+
+        // 监听手动输入自定义 Emoji 图标，实时刷新预览与高亮
+        var prodIconInput = document.getElementById('prodFieldIcon');
+        if (prodIconInput) {
+            prodIconInput.addEventListener('input', function () {
+                syncProductIconPicker(prodIconInput.value);
+            });
+            syncProductIconPicker(prodIconInput.value);
+        }
 
         // ESC 键关闭当前最顶层的已打开弹框
         document.addEventListener('keydown', function (event) {

@@ -574,6 +574,154 @@ textarea:focus {
     line-height: 1.5;
 }
 
+/* ==================== 商品图标展示与弹框图标选择器 ==================== */
+
+.product-cell-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.product-icon-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #f3f6fc;
+    border: 1px solid #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.product-cell-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.icon-picker {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f9fafb;
+    padding: 12px;
+}
+
+.icon-picker-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.icon-preview-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.icon-picker-input-row input[type="text"] {
+    flex: 1;
+    height: 38px;
+}
+
+.icon-group-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.icon-group-tab {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: #4b5563;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.icon-group-tab:hover {
+    border-color: #93c5fd;
+    color: var(--primary);
+}
+
+.icon-group-tab.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.icon-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+    max-height: 176px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.icon-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 4px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
+}
+
+.icon-option:hover {
+    border-color: #93c5fd;
+    background: #eff6ff;
+    transform: translateY(-1px);
+}
+
+.icon-option.is-selected {
+    border-color: var(--primary);
+    background: #dbeafe;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+
+.icon-option[hidden] {
+    display: none !important;
+}
+
+.icon-option-symbol {
+    font-size: 19px;
+    line-height: 1.1;
+}
+
+.icon-option-label {
+    font-size: 11px;
+    color: #4b5563;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.icon-option.is-selected .icon-option-label {
+    color: #1e40af;
+    font-weight: 600;
+}
+
 .text-nowrap {
     white-space: nowrap;
 }

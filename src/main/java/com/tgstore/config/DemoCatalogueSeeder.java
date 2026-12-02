@@ -6,6 +6,7 @@ import com.tgstore.model.entity.Product;
 import com.tgstore.model.enums.AnnouncementType;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.ProductForm;
+import com.tgstore.model.enums.ProductIconPreset;
 import com.tgstore.repository.AnnouncementRepository;
 import com.tgstore.repository.ProductRepository;
 import com.tgstore.service.ProductService;
@@ -126,8 +127,9 @@ skipped++;
 continue;
 }
 Category category = findOrCreateCategory(spec.categoryName(), spec.categorySort());
+String suggestedIcon = ProductIconPreset.suggestIcon(spec.categoryName(), spec.name());
 Product product = productService.saveProduct(
-null, category.getId(), spec.name(), spec.description(),
+null, category.getId(), spec.name(), suggestedIcon, spec.description(),
 spec.price(), spec.deliveryType(), spec.stock(), 1, 10, spec.sortOrder(), true);
 productService.saveProductDetail(product.getId(), spec.form(), spec.warranty(), spec.duration());
 if (spec.deliveryType() == DeliveryType.AUTO_CARD) {

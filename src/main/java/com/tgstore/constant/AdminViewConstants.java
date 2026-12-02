@@ -229,4 +229,13 @@ public final class AdminViewConstants {
 
     /** 公告推送状态筛选值：未推送 */
     public static final String PUBLISH_STATUS_UNPUBLISHED = "UNPUBLISHED";
+
+    /** 商品可选预设图标列表属性键 */
+    public static final String ATTR_PRODUCT_ICON_PRESETS = "productIconPresets";
+
+    /** 商品图标分组名列表属性键 */
+    public static final String ATTR_PRODUCT_ICON_GROUPS = "productIconGroups";
+
+    /** 商品图标允许存储的最大字符长度（兼容复合 Emoji / ZWJ 序列并防止误粘贴长文本） */
+    public static final int MAX_PRODUCT_ICON_LENGTH = 16;
 }

@@ -701,7 +701,7 @@ public class TelegramBotUpdateService {
         } else {
             sb.append(MessageConstants.TG_FAVORITES_TITLE).append("\n\n点击商品查看详情：");
             for (Product p : products) {
-                rows.add(List.of(InlineKeyboardButton.callback("⭐ " + p.getName(),
+                rows.add(List.of(InlineKeyboardButton.callback(p.getEffectiveIcon() + " " + p.getName(),
                         TelegramCallbackConstants.PREFIX_FAVORITE_PRODUCT + p.getId())));
             }
         }
@@ -901,7 +901,7 @@ public class TelegramBotUpdateService {
             sb.append("请选择要购买的商品：");
             for (Product p : products) {
                 int stock = productService.getAvailableStock(p);
-                String label = p.getName() + " | " + p.getPrice().toPlainString() + " " + currency
+                String label = p.getEffectiveIcon() + " " + p.getName() + " | " + p.getPrice().toPlainString() + " " + currency
                         + " (库存:" + stock + ")";
                 rows.add(List.of(InlineKeyboardButton.callback(label, TelegramCallbackConstants.PREFIX_PRODUCT + p.getId())));
             }
@@ -920,7 +920,7 @@ public class TelegramBotUpdateService {
         ProductDetail detail = productService.getProductDetail(productId);
 
         StringBuilder sb = new StringBuilder();
-        sb.append("<b>📦 ").append(esc(product.getName())).append("</b>\n\n");
+        sb.append("<b>").append(esc(product.getEffectiveIcon())).append(" ").append(esc(product.getName())).append("</b>\n\n");
         if (product.getDescription() != null && !product.getDescription().isBlank()) {
             sb.append(esc(product.getDescription())).append("\n\n");
         }

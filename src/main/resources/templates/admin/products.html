@@ -106,15 +106,21 @@
                             <td class="text-mono" th:text="${p.id}"></td>
                             <td class="text-nowrap" th:text="${categoryNameMap[p.categoryId] != null ? categoryNameMap[p.categoryId] : '-'}"></td>
                             <td>
-                                <strong th:text="${p.name}"></strong>
-                                <div class="meta-tags"
-                                     th:if="${detail != null and (detail.form != null or !#strings.isEmpty(detail.duration) or !#strings.isEmpty(detail.warranty))}">
-                                    <span class="meta-tag" th:if="${detail.form != null}" th:text="${detail.form.label}"></span>
-                                    <span class="meta-tag" th:if="${!#strings.isEmpty(detail.duration)}" th:text="${'时长: ' + detail.duration}"></span>
-                                    <span class="meta-tag" th:if="${!#strings.isEmpty(detail.warranty)}" th:text="${'保修: ' + detail.warranty}"></span>
+                                <div class="product-cell-main">
+                                    <span class="product-icon-badge" th:text="${p.effectiveIcon}"
+                                          th:title="${'商品图标：' + p.effectiveIcon}">📦</span>
+                                    <div class="product-cell-info">
+                                        <strong th:text="${p.name}"></strong>
+                                        <div class="meta-tags"
+                                             th:if="${detail != null and (detail.form != null or !#strings.isEmpty(detail.duration) or !#strings.isEmpty(detail.warranty))}">
+                                            <span class="meta-tag" th:if="${detail.form != null}" th:text="${detail.form.label}"></span>
+                                            <span class="meta-tag" th:if="${!#strings.isEmpty(detail.duration)}" th:text="${'时长: ' + detail.duration}"></span>
+                                            <span class="meta-tag" th:if="${!#strings.isEmpty(detail.warranty)}" th:text="${'保修: ' + detail.warranty}"></span>
+                                        </div>
+                                        <div class="cell-desc" th:if="${!#strings.isEmpty(p.description)}"
+                                             th:title="${p.description}" th:text="${p.description}"></div>
+                                    </div>
                                 </div>
-                                <div class="cell-desc" th:if="${!#strings.isEmpty(p.description)}"
-                                     th:title="${p.description}" th:text="${p.description}"></div>
                             </td>
                             <td class="text-mono" th:text="${p.price + ' ' + storeCurrency}"></td>
                             <td class="text-nowrap">
@@ -142,6 +148,7 @@
                                         th:attr="data-id=${p.id},
                                                  data-category-id=${p.categoryId},
                                                  data-name=${p.name},
+                                                 data-icon=${p.icon != null ? p.icon : ''},
                                                  data-price=${p.price},
                                                  data-delivery-type=${p.deliveryType != null ? p.deliveryType.name() : 'AUTO_CARD'},
                                                  data-product-form=${detail != null and detail.form != null ? detail.form.name() : ''},
@@ -193,6 +200,36 @@
                         <label for="prodFieldName">商品名称</label>
                         <input id="prodFieldName" type="text" name="name" th:value="${editing.name}" required
                                placeholder="例如：Netflix 1个月独享会员">
+                    </div>
+                    <div class="form-group full">
+                        <label for="prodFieldIcon">商品图标（用于后台列表及 Telegram 机器人商品按钮/详情展示）</label>
+                        <div class="icon-picker" id="productIconPicker">
+                            <div class="icon-picker-input-row">
+                                <span id="prodIconPreview" class="icon-preview-box"
+                                      th:text="${editing.effectiveIcon}">📦</span>
+                                <input id="prodFieldIcon" type="text" name="icon" maxlength="16"
+                                       th:value="${editing.icon}"
+                                       placeholder="点击下方预设图标选择，或输入任意自定义 Emoji（留空默认 📦）">
+                                <button id="prodIconResetBtn" type="button" class="btn btn-sm btn-secondary">默认 📦</button>
+                            </div>
+                            <div class="icon-group-tabs" role="tablist" aria-label="图标分组">
+                                <button type="button" class="icon-group-tab is-active" data-icon-group-tab="ALL">全部</button>
+                                <button type="button" class="icon-group-tab"
+                                        th:each="grp : ${productIconGroups}"
+                                        th:attr="data-icon-group-tab=${grp}"
+                                        th:text="${grp}"></button>
+                            </div>
+                            <div class="icon-preset-grid">
+                                <button type="button" class="icon-option"
+                                        th:each="preset : ${productIconPresets}"
+                                        th:attr="data-icon-value=${preset.symbol}, data-icon-group=${preset.group}"
+                                        th:title="${preset.label + '（' + preset.group + '）'}"
+                                        th:classappend="${editing.effectiveIcon == preset.symbol} ? ' is-selected'">
+                                    <span class="icon-option-symbol" th:text="${preset.symbol}">📦</span>
+                                    <span class="icon-option-label" th:text="${preset.label}">通用商品</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="prodFieldPrice" th:text="'单价 (' + ${storeCurrency} + ')'">单价</label>

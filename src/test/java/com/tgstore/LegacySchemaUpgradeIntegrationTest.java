@@ -2,8 +2,11 @@ package com.tgstore;
 
 import com.tgstore.constant.DataDirConstants;
 import com.tgstore.model.entity.AdminUser;
+import com.tgstore.model.entity.Product;
 import com.tgstore.model.entity.StoreOrder;
+import com.tgstore.model.enums.ProductIconPreset;
 import com.tgstore.repository.AdminUserRepository;
+import com.tgstore.repository.ProductRepository;
 import com.tgstore.repository.StoreOrderRepository;
 import com.tgstore.service.DashboardService;
 import com.tgstore.service.SecretCrypto;
@@ -136,6 +139,45 @@ class LegacySchemaUpgradeIntegrationTest {
                         last_used_at TEXT
                     )
                     """);
+            stmt.execute("""
+                    CREATE TABLE category (
+                        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name        TEXT NOT NULL,
+                        description TEXT,
+                        sort_order  INTEGER NOT NULL DEFAULT 0,
+                        enabled     INTEGER NOT NULL DEFAULT 1,
+                        created_at  TEXT NOT NULL,
+                        updated_at  TEXT NOT NULL
+                    )
+                    """);
+            stmt.execute("""
+                    INSERT INTO category (id, name, description, sort_order, enabled, created_at, updated_at)
+                    VALUES (1, '历史分类', '升级前既有分类', 0, 1, '2026-12-01T00:00:00', '2026-12-01T00:00:00')
+                    """);
+            // 升级前的 product 表不含 icon 列
+            stmt.execute("""
+                    CREATE TABLE product (
+                        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                        category_id   INTEGER NOT NULL,
+                        name          TEXT NOT NULL,
+                        description   TEXT,
+                        price         NUMERIC NOT NULL,
+                        delivery_type TEXT NOT NULL DEFAULT 'AUTO_CARD',
+                        manual_stock  INTEGER NOT NULL DEFAULT 0,
+                        min_quantity  INTEGER NOT NULL DEFAULT 1,
+                        max_quantity  INTEGER NOT NULL DEFAULT 20,
+                        sort_order    INTEGER NOT NULL DEFAULT 0,
+                        enabled       INTEGER NOT NULL DEFAULT 1,
+                        created_at    TEXT NOT NULL,
+                        updated_at    TEXT NOT NULL
+                    )
+                    """);
+            stmt.execute("""
+                    INSERT INTO product (category_id, name, description, price, delivery_type, manual_stock,
+                        min_quantity, max_quantity, sort_order, enabled, created_at, updated_at)
+                    VALUES (1, '历史既有商品', '升级前无图标字段', 9.90, 'AUTO_CARD', 0, 1, 10, 0, 1,
+                        '2026-12-01T00:00:00', '2026-12-01T00:00:00')
+                    """);
         }
 
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
@@ -152,6 +194,9 @@ class LegacySchemaUpgradeIntegrationTest {
 
     @Autowired
     private AdminUserRepository adminUserRepository;
+
+    @Autowired
+    private ProductRepository productRepository;
 
     @Autowired
     private DashboardService dashboardService;
@@ -183,5 +228,14 @@ class LegacySchemaUpgradeIntegrationTest {
                 "PRAGMA table_info(reseller_api_key)",
                 (rs, rowNum) -> rs.getString("name"));
         assertThat(keyColumns).contains("expires_at");
+
+        // 验证 product.icon 列已补齐且历史商品回退展示默认图标 📦
+        List<String> productColumns = jdbcTemplate.query(
+                "PRAGMA table_info(product)",
+                (rs, rowNum) -> rs.getString("name"));
+        assertThat(productColumns).contains("icon");
+        Product legacyProduct = productRepository.findByName("历史既有商品").orElseThrow();
+        assertThat(legacyProduct.getIcon()).isNull();
+        assertThat(legacyProduct.getEffectiveIcon()).isEqualTo(ProductIconPreset.DEFAULT_ICON);
     }
 }

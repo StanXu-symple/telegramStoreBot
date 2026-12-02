@@ -34,6 +34,9 @@ public final class MessageConstants {
     /** 商品价格无效异常 */
     public static final String ERR_PRODUCT_PRICE_INVALID = "商品价格必须大于 0";
 
+    /** 商品图标过长异常 */
+    public static final String ERR_PRODUCT_ICON_TOO_LONG = "商品图标长度不能超过 16 个字符，请选择或输入单个 Emoji 图标";
+
     /** 商品已下架异常 */
     public static final String ERR_PRODUCT_DISABLED = "该商品已下架";
 
