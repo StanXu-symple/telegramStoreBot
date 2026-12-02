@@ -3,6 +3,7 @@ package com.tgstore.controller.admin;
 import com.tgstore.constant.AdminViewConstants;
 import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.Announcement;
 import com.tgstore.model.enums.AnnouncementType;
 import com.tgstore.service.AnnouncementService;
@@ -15,6 +16,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+import java.util.Locale;
 
 /**
  * 管理端商城公告管理控制器。
@@ -34,25 +38,55 @@ public class AdminAnnouncementController {
     }
 
     /**
-     * 公告列表与新建表单。
+     * 展示公告查询筛选栏、公告列表表格与新建/编辑弹框数据。
+     *
+     * @param keyword       可选关键词（匹配公告标题或正文）
+     * @param type          可选公告类型筛选
+     * @param publishStatus 可选推送状态筛选（PUBLISHED / UNPUBLISHED）
+     * @param editId        可选待编辑公告 ID（兼容直链进入后自动弹出编辑弹框）
+     * @param model         视图模型
+     * @return 公告页模板名
      */
     @GetMapping
-    public String announcementsPage(Model model) {
-        model.addAttribute(AdminViewConstants.ATTR_ANNOUNCEMENTS, announcementService.listAllAnnouncements());
+    public String announcementsPage(@RequestParam(required = false) String keyword,
+                                    @RequestParam(required = false) AnnouncementType type,
+                                    @RequestParam(required = false) String publishStatus,
+                                    @RequestParam(required = false) Long editId,
+                                    Model model) {
+        List<Announcement> allAnnouncements = announcementService.listAllAnnouncements();
+        List<Announcement> filteredAnnouncements = announcementService.searchAnnouncements(keyword, type, publishStatus);
+        Announcement editing = editId != null ? announcementService.getById(editId) : null;
+
+        model.addAttribute(AdminViewConstants.ATTR_ANNOUNCEMENTS, filteredAnnouncements);
+        model.addAttribute(AdminViewConstants.ATTR_TOTAL_COUNT, allAnnouncements.size());
         model.addAttribute(AdminViewConstants.ATTR_ANNOUNCEMENT_TYPES, AnnouncementType.values());
+        model.addAttribute(AdminViewConstants.ATTR_KEYWORD, keyword == null ? SettingKeyConstants.EMPTY : keyword.trim());
+        model.addAttribute(AdminViewConstants.ATTR_SELECTED_TYPE, type);
+        model.addAttribute(AdminViewConstants.ATTR_SELECTED_PUBLISH_STATUS,
+                publishStatus == null ? SettingKeyConstants.EMPTY : publishStatus.trim().toUpperCase(Locale.ROOT));
+        model.addAttribute(AdminViewConstants.ATTR_EDITING, editing != null ? editing : new Announcement());
+        model.addAttribute(AdminViewConstants.ATTR_OPEN_EDIT_MODAL, editing != null);
         return AdminViewConstants.VIEW_ANNOUNCEMENTS;
     }
 
     /**
-     * 创建公告。
+     * 新建或编辑公告。
+     *
+     * @param id                 可选公告主键 ID（为空表示新建）
+     * @param type               公告类型
+     * @param title              公告标题
+     * @param content            公告正文
+     * @param redirectAttributes 重定向提示属性
+     * @return 重定向至公告列表页
      */
     @PostMapping(ApiPathConstants.ANNOUNCEMENT_SAVE_SUB)
-    public String saveAnnouncement(@RequestParam(defaultValue = "GENERAL") AnnouncementType type,
-                                   @RequestParam(defaultValue = "") String title,
-                                   @RequestParam(defaultValue = "") String content,
+    public String saveAnnouncement(@RequestParam(required = false) Long id,
+                                   @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ANNOUNCEMENT_TYPE) AnnouncementType type,
+                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String title,
+                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String content,
                                    RedirectAttributes redirectAttributes) {
         try {
-            announcementService.createAnnouncement(type, title, content);
+            announcementService.saveAnnouncement(id, type, title, content);
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
                     MessageConstants.FLASH_ANNOUNCEMENT_SAVED);
         } catch (Exception e) {

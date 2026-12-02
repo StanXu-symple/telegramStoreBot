@@ -1,0 +1,258 @@
+package com.tgstore;
+
+import com.tgstore.constant.AdminViewConstants;
+import com.tgstore.constant.ApiPathConstants;
+import com.tgstore.constant.DataDirConstants;
+import com.tgstore.constant.SecurityConstants;
+import com.tgstore.model.entity.Announcement;
+import com.tgstore.model.entity.Category;
+import com.tgstore.model.entity.Product;
+import com.tgstore.model.enums.AnnouncementType;
+import com.tgstore.model.enums.DeliveryType;
+import com.tgstore.model.enums.ProductForm;
+import com.tgstore.repository.AnnouncementRepository;
+import com.tgstore.repository.CategoryRepository;
+import com.tgstore.repository.ProductDetailRepository;
+import com.tgstore.repository.ProductRepository;
+import com.tgstore.service.AnnouncementService;
+import com.tgstore.service.ProductService;
+import com.tgstore.service.SecretCrypto;
+import com.tgstore.telegram.TelegramApiClient;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.Base64;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * 管理端标准列表页（查询条件 + 数据表格 + 弹框表单）集成测试。
+ * <p>覆盖 {@code /admin/categories}、{@code /admin/products}、{@code /admin/announcements}
+ * 三个页面的多条件筛选、空参数兼容、弹框结构与回填属性、直链 {@code editId} 自动弹框以及公告编辑保存。</p>
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class AdminStandardPagesIntegrationTest {
+
+    private static Path tempDataDir;
+
+    /** 仅供测试使用的随机加密密钥（每次运行重新生成，不提交真实密钥） */
+    private static final String TEST_SECRET_ENCRYPTION_KEY = Base64.getEncoder()
+            .encodeToString(new SecureRandom().generateSeed(32));
+
+    @DynamicPropertySource
+    static void registerProperties(DynamicPropertyRegistry registry) throws Exception {
+        tempDataDir = Files.createTempDirectory("tg-store-admin-pages-test-");
+        registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
+        registry.add("app.default-admin.username", () -> TestAdminCredentials.USERNAME);
+        registry.add("app.default-admin.password", () -> TestAdminCredentials.PASSWORD);
+        registry.add(SecretCrypto.ENV_SECRET_ENCRYPTION_KEY, () -> TEST_SECRET_ENCRYPTION_KEY);
+    }
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ProductService productService;
+
+    @Autowired
+    private AnnouncementService announcementService;
+
+    @Autowired
+    private ProductDetailRepository productDetailRepository;
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private AnnouncementRepository announcementRepository;
+
+    @MockBean
+    private TelegramApiClient telegramApiClient;
+
+    @BeforeEach
+    void cleanCatalogAndAnnouncements() {
+        productDetailRepository.deleteAll();
+        productRepository.deleteAll();
+        categoryRepository.deleteAll();
+        announcementRepository.deleteAll();
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void categoriesPageSupportsQueryFilterModalAndDirectEditLink() throws Exception {
+        Category enabledCat = productService.saveCategory(null, "AI 会员账号", "ChatGPT 与 Claude 独享", 1, true);
+        productService.saveCategory(null, "已归档礼品卡", "暂停展示的历史分类", 2, false);
+        productService.saveProduct(null, enabledCat.getId(), "ChatGPT Plus", "独享月卡",
+                new BigDecimal("19.90"), DeliveryType.AUTO_CARD, 0, 1, 5, 1, true);
+
+        // 1. 全量页：包含查询栏、表格、新增弹框与确认弹框、统计数及脚本引入
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"categoryModal\"")))
+                .andExpect(content().string(containsString("id=\"confirmModal\"")))
+                .andExpect(content().string(containsString("/js/admin-modal.js")))
+                .andExpect(content().string(containsString("AI 会员账号")))
+                .andExpect(content().string(containsString("已归档礼品卡")))
+                .andExpect(content().string(containsString("1 个商品")))
+                .andExpect(content().string(containsString("0 个商品")));
+
+        // 2. 空字符串参数提交（模拟下拉选“全部状态”提交查询）
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB)
+                        .param("keyword", "")
+                        .param("enabled", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("共 2 条")));
+
+        // 3. 关键词 + 状态联合筛选
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB)
+                        .param("keyword", "chatgpt")
+                        .param("enabled", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("AI 会员账号")))
+                .andExpect(content().string(not(containsString("已归档礼品卡"))))
+                .andExpect(content().string(containsString("筛选结果 1 / 2 条")));
+
+        // 4. 兼容 editId 直链自动打开编辑弹框
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB)
+                        .param("editId", String.valueOf(enabledCat.getId())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-auto-open=\"true\"")))
+                .andExpect(content().string(containsString("编辑分类 #" + enabledCat.getId())));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void productsPageSupportsMultiCriteriaFilterAndModalDetailAttributes() throws Exception {
+        Category streaming = productService.saveCategory(null, "流媒体会员", "影音订阅", 1, true);
+        Category tools = productService.saveCategory(null, "效率工具", "办公与开发", 2, true);
+
+        Product netflix = productService.saveProduct(null, streaming.getId(), "Netflix 4K 独享", "稳定不掉线",
+                new BigDecimal("12.50"), DeliveryType.AUTO_CARD, 0, 1, 10, 1, true);
+        productService.saveProductDetail(netflix.getId(), ProductForm.ACCOUNT, "full warranty", "1 个月");
+
+        Product cursor = productService.saveProduct(null, tools.getId(), "Cursor Pro 代充", "需人工开通",
+                new BigDecimal("22.00"), DeliveryType.MANUAL, 8, 1, 3, 2, false);
+        productService.saveProductDetail(cursor.getId(), ProductForm.SLOT, "28 天质保", "12 个月");
+
+        // 1. 全量页：表格中展示规格标签，编辑按钮携带完整回填属性
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"productModal\"")))
+                .andExpect(content().string(containsString("data-product-form=\"ACCOUNT\"")))
+                .andExpect(content().string(containsString("data-duration=\"1 个月\"")))
+                .andExpect(content().string(containsString("data-warranty=\"full warranty\"")))
+                .andExpect(content().string(containsString("Netflix 4K 独享")))
+                .andExpect(content().string(containsString("Cursor Pro 代充")));
+
+        // 2. 空查询参数提交兼容性
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB)
+                        .param("keyword", "")
+                        .param("categoryId", "")
+                        .param("deliveryType", "")
+                        .param("enabled", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("共 2 条")));
+
+        // 3. 多条件组合筛选（支持命中扩展保修字段 + 分类 + 发货方式 + 上架状态）
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB)
+                        .param("keyword", "28 天质保")
+                        .param("categoryId", String.valueOf(tools.getId()))
+                        .param("deliveryType", DeliveryType.MANUAL.name())
+                        .param("enabled", "false"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Cursor Pro 代充")))
+                .andExpect(content().string(not(containsString("Netflix 4K 独享"))))
+                .andExpect(content().string(containsString("筛选结果 1 / 2 条")));
+
+        // 4. 兼容 editId 直链自动弹出编辑弹框
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB)
+                        .param("editId", String.valueOf(netflix.getId())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-auto-open=\"true\"")))
+                .andExpect(content().string(containsString("编辑商品 #" + netflix.getId())));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void announcementsPageSupportsFilterAndModalCreateAndEdit() throws Exception {
+        Announcement published = announcementService.createAnnouncement(
+                AnnouncementType.RESTOCK, "GPT Plus 大量补货", "现货充足，下单自动发卡");
+        published.setPublishedAt(LocalDateTime.now().minusHours(1));
+        announcementRepository.save(published);
+
+        Announcement draft = announcementService.createAnnouncement(
+                AnnouncementType.FLASH_SALE, "周末闪购活动", "全场会员立减 20%");
+
+        // 1. 按类型与推送状态筛选（已推送）
+        mockMvc.perform(get(ApiPathConstants.ADMIN_ANNOUNCEMENTS)
+                        .param("keyword", "补货")
+                        .param("type", AnnouncementType.RESTOCK.name())
+                        .param("publishStatus", AdminViewConstants.PUBLISH_STATUS_PUBLISHED))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"announcementModal\"")))
+                .andExpect(content().string(containsString("GPT Plus 大量补货")))
+                .andExpect(content().string(not(containsString("周末闪购活动"))))
+                .andExpect(content().string(containsString("筛选结果 1 / 2 条")));
+
+        // 2. 按未推送状态筛选
+        mockMvc.perform(get(ApiPathConstants.ADMIN_ANNOUNCEMENTS)
+                        .param("publishStatus", AdminViewConstants.PUBLISH_STATUS_UNPUBLISHED))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("周末闪购活动")))
+                .andExpect(content().string(not(containsString("GPT Plus 大量补货"))));
+
+        // 3. 通过弹框表单 POST 编辑既有公告，校验内容更新且保留原推送时间
+        LocalDateTime originalPublishedAt = published.getPublishedAt();
+        mockMvc.perform(post(ApiPathConstants.ADMIN_ANNOUNCEMENTS + ApiPathConstants.ANNOUNCEMENT_SAVE_SUB)
+                        .with(csrf())
+                        .param("id", String.valueOf(published.getId()))
+                        .param("type", AnnouncementType.PRICE_DROP.name())
+                        .param("title", "GPT Plus 限时降价")
+                        .param("content", "单价已下调，老用户同享"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_ANNOUNCEMENTS));
+
+        Announcement updated = announcementService.getById(published.getId());
+        assertThat(updated).isNotNull();
+        assertThat(updated.getType()).isEqualTo(AnnouncementType.PRICE_DROP);
+        assertThat(updated.getTitle()).isEqualTo("GPT Plus 限时降价");
+        assertThat(updated.getContent()).isEqualTo("单价已下调，老用户同享");
+        assertThat(updated.getPublishedAt()).isEqualTo(originalPublishedAt);
+
+        // 4. 校验静态弹框脚本可访问且 editId 直链自动弹出
+        mockMvc.perform(get("/js/admin-modal.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("handleCategoryModalTrigger")));
+
+        mockMvc.perform(get(ApiPathConstants.ADMIN_ANNOUNCEMENTS)
+                        .param("editId", String.valueOf(draft.getId())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-auto-open=\"true\"")))
+                .andExpect(content().string(containsString("编辑公告 #" + draft.getId())));
+    }
+}

@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -52,6 +53,45 @@ public class ProductService {
      */
     public List<Category> listAllCategories() {
         return categoryRepository.findAllByOrderBySortOrderAscIdAsc();
+    }
+
+    /**
+     * 按关键词与启用状态组合筛选商品分类（管理后台列表页查询使用）。
+     *
+     * @param keyword 可选关键词（模糊匹配分类名称与描述，忽略大小写）
+     * @param enabled 可选启用状态筛选（为空表示不限）
+     * @return 符合条件的分类列表（保持原排序权重升序）
+     */
+    public List<Category> searchCategories(String keyword, Boolean enabled) {
+        String normalized = normalizeKeyword(keyword);
+        List<Category> result = new ArrayList<>();
+        for (Category category : listAllCategories()) {
+            if (enabled != null && Boolean.TRUE.equals(category.getEnabled()) != enabled) {
+                continue;
+            }
+            if (normalized != null
+                    && !containsIgnoreCase(category.getName(), normalized)
+                    && !containsIgnoreCase(category.getDescription(), normalized)) {
+                continue;
+            }
+            result.add(category);
+        }
+        return result;
+    }
+
+    /**
+     * 统计各分类当前关联的商品数量（单次查询聚合，避免分类列表 N+1 查询）。
+     *
+     * @return 分类 ID -> 关联商品数量映射
+     */
+    public Map<Long, Long> getCategoryProductCountMap() {
+        Map<Long, Long> countMap = new HashMap<>();
+        for (Product product : listAllProducts()) {
+            if (product.getCategoryId() != null) {
+                countMap.merge(product.getCategoryId(), 1L, Long::sum);
+            }
+        }
+        return countMap;
     }
 
     /**
@@ -122,6 +162,69 @@ public class ProductService {
      */
     public List<Product> listAllProducts() {
         return productRepository.findAllByOrderBySortOrderAscIdAsc();
+    }
+
+    /**
+     * 按关键词、分类、发货方式与上架状态组合筛选商品（管理后台列表页查询使用）。
+     *
+     * @param keyword      可选关键词（模糊匹配商品名称、描述及扩展规格中的形态/时长/保修）
+     * @param categoryId   可选分类 ID（为空表示全部分类）
+     * @param deliveryType 可选发货方式（为空表示全部方式）
+     * @param enabled      可选上架状态（为空表示全部状态）
+     * @return 符合条件的商品列表（保持原排序权重升序）
+     */
+    public List<Product> searchProducts(String keyword,
+                                        Long categoryId,
+                                        DeliveryType deliveryType,
+                                        Boolean enabled) {
+        List<Product> allProducts = listAllProducts();
+        String normalized = normalizeKeyword(keyword);
+        // 仅在输入关键词时批量预取扩展规格，支持按时长、保修或发货形态检索
+        Map<Long, ProductDetail> detailMap = normalized != null ? getProductDetailMap(allProducts) : Map.of();
+
+        List<Product> result = new ArrayList<>();
+        for (Product product : allProducts) {
+            if (categoryId != null && !categoryId.equals(product.getCategoryId())) {
+                continue;
+            }
+            if (deliveryType != null && deliveryType != product.getDeliveryType()) {
+                continue;
+            }
+            if (enabled != null && Boolean.TRUE.equals(product.getEnabled()) != enabled) {
+                continue;
+            }
+            if (normalized != null && !matchesProductKeyword(product, detailMap.get(product.getId()), normalized)) {
+                continue;
+            }
+            result.add(product);
+        }
+        return result;
+    }
+
+    /**
+     * 批量加载指定商品集合的扩展信息映射（单次查询，供后台表格展示与弹框回填使用）。
+     *
+     * @param products 商品列表
+     * @return 商品 ID -> 扩展信息映射
+     */
+    public Map<Long, ProductDetail> getProductDetailMap(List<Product> products) {
+        if (products == null || products.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = new ArrayList<>(products.size());
+        for (Product product : products) {
+            if (product.getId() != null) {
+                ids.add(product.getId());
+            }
+        }
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, ProductDetail> detailMap = new HashMap<>();
+        for (ProductDetail detail : productDetailRepository.findAllById(ids)) {
+            detailMap.put(detail.getProductId(), detail);
+        }
+        return detailMap;
     }
 
     /**
@@ -353,5 +456,38 @@ public class ProductService {
             throw new IllegalStateException(MessageConstants.ERR_CARD_CANNOT_DELETE);
         }
         cardKeyRepository.delete(card);
+    }
+
+    /**
+     * 规范化列表查询关键词：去除首尾空白并转为小写，空串返回 null。
+     */
+    private String normalizeKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
+        return keyword.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * 判断文本是否忽略大小写包含已规范化的关键词。
+     */
+    private boolean containsIgnoreCase(String text, String normalizedKeyword) {
+        return text != null && text.toLowerCase(Locale.ROOT).contains(normalizedKeyword);
+    }
+
+    /**
+     * 判断商品及其扩展规格是否命中搜索关键词。
+     */
+    private boolean matchesProductKeyword(Product product, ProductDetail detail, String normalizedKeyword) {
+        if (containsIgnoreCase(product.getName(), normalizedKeyword)
+                || containsIgnoreCase(product.getDescription(), normalizedKeyword)) {
+            return true;
+        }
+        if (detail == null) {
+            return false;
+        }
+        return containsIgnoreCase(detail.getDuration(), normalizedKeyword)
+                || containsIgnoreCase(detail.getWarranty(), normalizedKeyword)
+                || (detail.getForm() != null && containsIgnoreCase(detail.getForm().getLabel(), normalizedKeyword));
     }
 }

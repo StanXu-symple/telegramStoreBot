@@ -11,76 +11,166 @@
     <div th:replace="~{fragments/layout :: sidebar}"></div>
     <div class="main-area">
         <header class="topbar">
-            <h1>公告管理</h1>
-            <span class="muted">对应机器人「最新动态」：新品上架、补货、降价、闪购与通用公告，可一键广播推送至全部用户</span>
+            <div class="topbar-title-group">
+                <h1>公告管理</h1>
+                <span class="muted">对应机器人「最新动态」：新品上架、补货、降价、闪购与通用公告，可一键广播推送至全部用户</span>
+            </div>
         </header>
         <main class="content">
             <div th:replace="~{fragments/layout :: alerts}"></div>
 
-            <div class="card">
-                <div class="card-title">新建公告</div>
-                <form th:action="@{/admin/announcements/save}" method="post" class="form-grid">
-                    <div class="form-group">
-                        <label>公告类型</label>
-                        <select name="type">
-                            <option th:each="t : ${announcementTypes}" th:value="${t.name()}" th:text="${t.label}"></option>
+            <!-- 查询条件栏 -->
+            <div class="card filter-card">
+                <form th:action="@{/admin/announcements}" method="get" class="filter-bar">
+                    <div class="filter-item filter-keyword">
+                        <label for="filterAnnouncementKeyword">关键词</label>
+                        <input id="filterAnnouncementKeyword" type="text" name="keyword" th:value="${keyword}"
+                               placeholder="输入公告标题或正文关键词">
+                    </div>
+                    <div class="filter-item">
+                        <label for="filterAnnouncementType">公告类型</label>
+                        <select id="filterAnnouncementType" name="type">
+                            <option value="" th:selected="${selectedType == null}">全部类型</option>
+                            <option th:each="t : ${announcementTypes}" th:value="${t.name()}" th:text="${t.label}"
+                                    th:selected="${selectedType != null and selectedType == t}"></option>
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label>公告标题</label>
-                        <input type="text" name="title" required placeholder="例如：ChatGPT Plus 补货 / 闪购：Muse 1B tokens $0.20">
+                    <div class="filter-item">
+                        <label for="filterAnnouncementPublishStatus">推送状态</label>
+                        <select id="filterAnnouncementPublishStatus" name="publishStatus">
+                            <option value="" th:selected="${#strings.isEmpty(selectedPublishStatus)}">全部状态</option>
+                            <option value="PUBLISHED" th:selected="${selectedPublishStatus == 'PUBLISHED'}">已推送</option>
+                            <option value="UNPUBLISHED" th:selected="${selectedPublishStatus == 'UNPUBLISHED'}">未推送</option>
+                        </select>
                     </div>
-                    <div class="form-group full">
-                        <label>公告正文</label>
-                        <textarea name="content" required placeholder="公告内容，支持换行；广播时将原样推送给用户"></textarea>
-                    </div>
-                    <div class="form-group full">
-                        <button type="submit" class="btn">保存公告</button>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn">查询</button>
+                        <a th:href="@{/admin/announcements}" class="btn btn-secondary">重置</a>
                     </div>
                 </form>
             </div>
 
-            <div class="card">
-                <div class="card-title">公告列表</div>
-                <table>
-                    <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>类型</th>
-                        <th>标题</th>
-                        <th>内容</th>
-                        <th>创建时间</th>
-                        <th>最近推送</th>
-                        <th>操作</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:if="${#lists.isEmpty(announcements)}">
-                        <td colspan="7" class="muted">暂无公告</td>
-                    </tr>
-                    <tr th:each="a : ${announcements}">
-                        <td th:text="${a.id}"></td>
-                        <td><span class="badge badge-blue" th:text="${a.type.label}"></span></td>
-                        <td><strong th:text="${a.title}"></strong></td>
-                        <td th:text="${a.content}"></td>
-                        <td th:text="${#temporals.format(a.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
-                        <td th:text="${a.publishedAt != null ? #temporals.format(a.publishedAt, 'yyyy-MM-dd HH:mm') : '未推送'}"></td>
-                        <td class="actions-row">
-                            <form th:action="@{/admin/announcements/{id}/publish(id=${a.id})}" method="post" class="inline-form"
-                                  onsubmit="return confirm('确认向全部机器人用户广播推送该公告？');">
-                                <button type="submit" class="btn btn-sm btn-success">广播推送</button>
-                            </form>
-                            <form th:action="@{/admin/announcements/{id}/delete(id=${a.id})}" method="post" class="inline-form"
-                                  onsubmit="return confirm('确认删除该公告？');">
-                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
-                            </form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+            <!-- 公告数据表格 -->
+            <div class="card table-card">
+                <div class="table-toolbar">
+                    <div class="table-toolbar-left">
+                        <h2 class="table-title">公告列表</h2>
+                        <span class="count-badge"
+                              th:text="${#lists.size(announcements) == totalCount} ? ('共 ' + ${totalCount} + ' 条') : ('筛选结果 ' + ${#lists.size(announcements)} + ' / ' + ${totalCount} + ' 条')">共 0 条</span>
+                    </div>
+                    <div class="table-toolbar-right">
+                        <button type="button" class="btn" data-announcement-modal-trigger="true" data-mode="create">+ 新建公告</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>公告类型</th>
+                            <th>公告标题</th>
+                            <th>公告正文</th>
+                            <th>创建时间</th>
+                            <th>推送状态</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(announcements)}">
+                            <td colspan="7" class="empty-state"
+                                th:text="${totalCount == 0} ? '暂无公告，请点击右上角「+ 新建公告」创建' : '未找到符合查询条件的公告'">暂无公告</td>
+                        </tr>
+                        <tr th:each="a : ${announcements}">
+                            <td class="text-mono" th:text="${a.id}"></td>
+                            <td class="text-nowrap">
+                                <span class="badge"
+                                      th:classappend="${a.type.name() == 'NEW'} ? ' badge-green' : (${a.type.name() == 'RESTOCK'} ? ' badge-blue' : (${a.type.name() == 'PRICE_DROP'} ? ' badge-yellow' : (${a.type.name() == 'FLASH_SALE'} ? ' badge-red' : ' badge-gray')))"
+                                      th:text="${a.type.label}"></span>
+                            </td>
+                            <td><strong th:text="${a.title}"></strong></td>
+                            <td>
+                                <div class="cell-content-preview" th:title="${a.content}" th:text="${a.content}"></div>
+                            </td>
+                            <td class="text-mono" th:text="${#temporals.format(a.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                            <td class="text-nowrap">
+                                <th:block th:if="${a.publishedAt != null}">
+                                    <span class="badge badge-green">已推送</span>
+                                    <div class="muted text-mono"
+                                         th:text="${#temporals.format(a.publishedAt, 'yyyy-MM-dd HH:mm')}"></div>
+                                </th:block>
+                                <span th:if="${a.publishedAt == null}" class="badge badge-gray">未推送</span>
+                            </td>
+                            <td class="actions-row text-nowrap">
+                                <button type="button" class="btn btn-sm btn-secondary"
+                                        data-announcement-modal-trigger="true" data-mode="edit"
+                                        th:attr="data-id=${a.id},
+                                                 data-type=${a.type.name()},
+                                                 data-title=${a.title},
+                                                 data-content=${a.content}">编辑</button>
+                                <button type="button" class="btn btn-sm btn-success"
+                                        th:attr="data-confirm-action=@{/admin/announcements/{id}/publish(id=${a.id})},
+                                                 data-confirm-title='确认广播推送公告',
+                                                 data-confirm-message=${'确认向全部开启通知的机器人用户广播推送公告「' + a.title + '」？'},
+                                                 data-confirm-btn-text='立即广播',
+                                                 data-confirm-btn-class='btn-success'">广播推送</button>
+                                <button type="button" class="btn btn-sm btn-danger"
+                                        th:attr="data-confirm-action=@{/admin/announcements/{id}/delete(id=${a.id})},
+                                                 data-confirm-title='确认删除公告',
+                                                 data-confirm-message=${'确认删除公告「' + a.title + '」？删除后不可恢复。'},
+                                                 data-confirm-btn-text='确认删除',
+                                                 data-confirm-btn-class='btn-danger'">删除</button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </main>
     </div>
 </div>
+
+<!-- 新建 / 编辑公告弹框 -->
+<div id="announcementModal" class="modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="announcementModalTitle" aria-hidden="true"
+     th:attr="data-auto-open=${openEditModal}" hidden>
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="announcementModalTitle" class="modal-title"
+                th:text="${editing.id != null} ? '编辑公告 #' + ${editing.id} : '新建公告'">新建公告</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="关闭">&times;</button>
+        </div>
+        <form th:action="@{/admin/announcements/save}" method="post" class="modal-form">
+            <div class="modal-body">
+                <input id="annFieldId" type="hidden" name="id" th:value="${editing.id}">
+                <div class="form-group">
+                    <label for="annFieldType">公告类型</label>
+                    <select id="annFieldType" name="type">
+                        <option th:each="t : ${announcementTypes}" th:value="${t.name()}" th:text="${t.label}"
+                                th:selected="${editing.type != null and editing.type == t}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="annFieldTitle">公告标题</label>
+                    <input id="annFieldTitle" type="text" name="title" th:value="${editing.title}" required
+                           placeholder="例如：ChatGPT Plus 补货 / 闪购：Muse 1B tokens $0.20">
+                </div>
+                <div class="form-group">
+                    <label for="annFieldContent">公告正文</label>
+                    <textarea id="annFieldContent" name="content" rows="6" th:text="${editing.content}" required
+                              placeholder="公告内容，支持换行；广播时将原样推送给用户"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>取消</button>
+                <button id="announcementSubmitBtn" type="submit" class="btn"
+                        th:text="${editing.id != null} ? '保存修改' : '保存公告'">保存公告</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: confirmModal}"></div>
+<th:block th:replace="~{fragments/layout :: modalScripts}"></th:block>
 </body>
 </html>

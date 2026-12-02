@@ -748,4 +748,7 @@ public final class MessageConstants {
 
     /** 公告标题或内容为空 */
     public static final String ERR_ANNOUNCEMENT_REQUIRED = "公告标题与内容不能为空";
+
+    /** 公告不存在异常前缀 */
+    public static final String ERR_ANNOUNCEMENT_NOT_FOUND = "公告不存在: ";
 }

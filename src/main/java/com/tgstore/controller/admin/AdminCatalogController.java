@@ -4,8 +4,10 @@ import com.tgstore.config.DemoCatalogueSeeder;
 import com.tgstore.constant.AdminViewConstants;
 import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.Category;
 import com.tgstore.model.entity.Product;
+import com.tgstore.model.entity.ProductDetail;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.ProductForm;
 import com.tgstore.service.ProductService;
@@ -39,16 +41,29 @@ public class AdminCatalogController {
     }
 
     /**
-     * 展示分类列表及新增/编辑表单。
+     * 展示分类查询筛选栏、分类列表表格及新增/编辑弹框数据。
      *
-     * @param editId 可选待编辑分类 ID
-     * @param model  视图模型
+     * @param keyword 可选关键词（匹配名称或描述）
+     * @param enabled 可选启用状态筛选
+     * @param editId  可选待编辑分类 ID（兼容直链进入后自动弹出编辑弹框）
+     * @param model   视图模型
      * @return 分类页模板名
      */
     @GetMapping(ApiPathConstants.ADMIN_CATEGORIES_SUB)
-    public String categories(@RequestParam(required = false) Long editId, Model model) {
-        model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, productService.listAllCategories());
+    public String categories(@RequestParam(required = false) String keyword,
+                             @RequestParam(required = false) Boolean enabled,
+                             @RequestParam(required = false) Long editId,
+                             Model model) {
+        List<Category> allCategories = productService.listAllCategories();
+        List<Category> filteredCategories = productService.searchCategories(keyword, enabled);
+
+        model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, filteredCategories);
+        model.addAttribute(AdminViewConstants.ATTR_TOTAL_COUNT, allCategories.size());
+        model.addAttribute(AdminViewConstants.ATTR_CATEGORY_PRODUCT_COUNT_MAP, productService.getCategoryProductCountMap());
+        model.addAttribute(AdminViewConstants.ATTR_KEYWORD, keyword == null ? SettingKeyConstants.EMPTY : keyword.trim());
+        model.addAttribute(AdminViewConstants.ATTR_SELECTED_ENABLED, enabled);
         model.addAttribute(AdminViewConstants.ATTR_EDITING, editId != null ? productService.getCategory(editId) : new Category());
+        model.addAttribute(AdminViewConstants.ATTR_OPEN_EDIT_MODAL, editId != null);
         return AdminViewConstants.VIEW_CATEGORIES;
     }
 
@@ -86,12 +101,27 @@ public class AdminCatalogController {
     }
 
     /**
-     * 展示商品列表、实时库存与商品编辑表单。
+     * 展示商品查询筛选栏、商品表格、实时库存与新增/编辑弹框数据。
+     *
+     * @param keyword      可选关键词（匹配商品名称、说明或扩展规格）
+     * @param categoryId   可选所属分类 ID
+     * @param deliveryType 可选发货方式
+     * @param enabled      可选上架状态
+     * @param editId       可选待编辑商品 ID（兼容直链进入后自动弹出编辑弹框）
+     * @param model        视图模型
+     * @return 商品页模板名
      */
     @GetMapping(ApiPathConstants.ADMIN_PRODUCTS_SUB)
-    public String products(@RequestParam(required = false) Long editId, Model model) {
+    public String products(@RequestParam(required = false) String keyword,
+                           @RequestParam(required = false) Long categoryId,
+                           @RequestParam(required = false) DeliveryType deliveryType,
+                           @RequestParam(required = false) Boolean enabled,
+                           @RequestParam(required = false) Long editId,
+                           Model model) {
         List<Category> categories = productService.listAllCategories();
-        List<Product> products = productService.listAllProducts();
+        List<Product> allProducts = productService.listAllProducts();
+        List<Product> filteredProducts = productService.searchProducts(keyword, categoryId, deliveryType, enabled);
+        Map<Long, ProductDetail> productDetailMap = productService.getProductDetailMap(filteredProducts);
         Map<Long, String> categoryNameMap = new HashMap<>();
         for (Category c : categories) {
             categoryNameMap.put(c.getId(), c.getName());
@@ -99,11 +129,20 @@ public class AdminCatalogController {
 
         model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, categories);
         model.addAttribute(AdminViewConstants.ATTR_CATEGORY_NAME_MAP, categoryNameMap);
-        model.addAttribute(AdminViewConstants.ATTR_PRODUCTS, products);
-        model.addAttribute(AdminViewConstants.ATTR_STOCK_MAP, productService.getAvailableStockMap(products));
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCTS, filteredProducts);
+        model.addAttribute(AdminViewConstants.ATTR_TOTAL_COUNT, allProducts.size());
+        model.addAttribute(AdminViewConstants.ATTR_STOCK_MAP, productService.getAvailableStockMap(filteredProducts));
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCT_DETAIL_MAP, productDetailMap);
+        model.addAttribute(AdminViewConstants.ATTR_DELIVERY_TYPES,
+                List.of(DeliveryType.AUTO_CARD, DeliveryType.MANUAL, DeliveryType.SUPPLIER));
+        model.addAttribute(AdminViewConstants.ATTR_KEYWORD, keyword == null ? SettingKeyConstants.EMPTY : keyword.trim());
+        model.addAttribute(AdminViewConstants.ATTR_SELECTED_CATEGORY_ID, categoryId);
+        model.addAttribute(AdminViewConstants.ATTR_SELECTED_DELIVERY_TYPE, deliveryType);
+        model.addAttribute(AdminViewConstants.ATTR_SELECTED_ENABLED, enabled);
         model.addAttribute(AdminViewConstants.ATTR_EDITING, editId != null ? productService.getProduct(editId) : new Product());
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_DETAIL,
                 editId != null ? productService.getProductDetail(editId) : null);
+        model.addAttribute(AdminViewConstants.ATTR_OPEN_EDIT_MODAL, editId != null);
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_FORMS, ProductForm.values());
         return AdminViewConstants.VIEW_PRODUCTS;
     }

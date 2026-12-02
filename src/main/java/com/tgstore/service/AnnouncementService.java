@@ -1,5 +1,6 @@
 package com.tgstore.service;
 
+import com.tgstore.constant.AdminViewConstants;
 import com.tgstore.constant.MessageConstants;
 import com.tgstore.model.entity.Announcement;
 import com.tgstore.model.enums.AnnouncementType;
@@ -9,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 商城公告服务。
@@ -58,6 +61,31 @@ public class AnnouncementService {
     }
 
     /**
+     * 新增或编辑公告（id 为空时创建新公告，非空时更新既有公告的类型、标题与正文）。
+     *
+     * @param id      可选公告主键 ID
+     * @param type    公告类型
+     * @param title   公告标题
+     * @param content 公告正文
+     * @return 保存后的公告
+     */
+    @Transactional
+    public Announcement saveAnnouncement(Long id, AnnouncementType type, String title, String content) {
+        if (id == null) {
+            return createAnnouncement(type, title, content);
+        }
+        if (title == null || title.isBlank() || content == null || content.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_ANNOUNCEMENT_REQUIRED);
+        }
+        Announcement announcement = announcementRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_ANNOUNCEMENT_NOT_FOUND + id));
+        announcement.setType(type == null ? AnnouncementType.GENERAL : type);
+        announcement.setTitle(title.trim());
+        announcement.setContent(content.trim());
+        return announcementRepository.save(announcement);
+    }
+
+    /**
      * 按主键查询公告。
      *
      * @param id 公告主键 ID
@@ -83,6 +111,48 @@ public class AnnouncementService {
      */
     public List<Announcement> listAllAnnouncements() {
         return announcementRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    /**
+     * 按关键词、公告类型与推送状态组合筛选公告（管理后台列表页查询使用）。
+     *
+     * @param keyword       可选关键词（模糊匹配公告标题与正文，忽略大小写）
+     * @param type          可选公告类型（为空表示全部类型）
+     * @param publishStatus 可选推送状态（{@link AdminViewConstants#PUBLISH_STATUS_PUBLISHED} /
+     *                      {@link AdminViewConstants#PUBLISH_STATUS_UNPUBLISHED}，为空表示全部状态）
+     * @return 符合条件的公告列表（按创建时间倒序）
+     */
+    public List<Announcement> searchAnnouncements(String keyword, AnnouncementType type, String publishStatus) {
+        String normalizedKeyword = (keyword == null || keyword.isBlank())
+                ? null : keyword.trim().toLowerCase(Locale.ROOT);
+        String normalizedStatus = (publishStatus == null || publishStatus.isBlank())
+                ? null : publishStatus.trim();
+
+        List<Announcement> result = new ArrayList<>();
+        for (Announcement announcement : listAllAnnouncements()) {
+            if (type != null && type != announcement.getType()) {
+                continue;
+            }
+            if (AdminViewConstants.PUBLISH_STATUS_PUBLISHED.equalsIgnoreCase(normalizedStatus)
+                    && announcement.getPublishedAt() == null) {
+                continue;
+            }
+            if (AdminViewConstants.PUBLISH_STATUS_UNPUBLISHED.equalsIgnoreCase(normalizedStatus)
+                    && announcement.getPublishedAt() != null) {
+                continue;
+            }
+            if (normalizedKeyword != null) {
+                boolean titleHit = announcement.getTitle() != null
+                        && announcement.getTitle().toLowerCase(Locale.ROOT).contains(normalizedKeyword);
+                boolean contentHit = announcement.getContent() != null
+                        && announcement.getContent().toLowerCase(Locale.ROOT).contains(normalizedKeyword);
+                if (!titleHit && !contentHit) {
+                    continue;
+                }
+            }
+            result.add(announcement);
+        }
+        return result;
     }
 
     /**

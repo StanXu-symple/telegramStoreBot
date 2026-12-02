@@ -11,74 +11,103 @@
     <div th:replace="~{fragments/layout :: sidebar}"></div>
     <div class="main-area">
         <header class="topbar">
-            <h1>商品分类管理</h1>
-            <a th:href="@{/admin/products}" class="btn btn-sm">前往商品管理</a>
+            <div class="topbar-title-group">
+                <h1>商品分类管理</h1>
+                <span class="muted">维护机器人端展示的商品分类、排序权重与启用状态</span>
+            </div>
+            <div class="topbar-actions">
+                <a th:href="@{/admin/products}" class="btn btn-sm btn-secondary">前往商品管理</a>
+            </div>
         </header>
         <main class="content">
             <div th:replace="~{fragments/layout :: alerts}"></div>
 
-            <div class="grid-2">
-                <div class="card">
-                    <div class="card-title">
-                        <span th:text="${editing.id != null} ? '编辑分类 #' + ${editing.id} : '新增分类'">新增分类</span>
-                        <a th:if="${editing.id != null}" th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">取消编辑</a>
+            <!-- 查询条件栏 -->
+            <div class="card filter-card">
+                <form th:action="@{/admin/categories}" method="get" class="filter-bar">
+                    <div class="filter-item filter-keyword">
+                        <label for="filterCategoryKeyword">关键词</label>
+                        <input id="filterCategoryKeyword" type="text" name="keyword" th:value="${keyword}"
+                               placeholder="输入分类名称或描述关键词">
                     </div>
-                    <form th:action="@{/admin/categories/save}" method="post">
-                        <input type="hidden" name="id" th:value="${editing.id}">
-                        <div class="form-group">
-                            <label>分类名称</label>
-                            <input type="text" name="name" th:value="${editing.name}" required placeholder="例如：会员账号 / 礼品卡">
-                        </div>
-                        <div class="form-group">
-                            <label>分类描述</label>
-                            <textarea name="description" th:text="${editing.description}" placeholder="在机器人商品列表顶部展示"></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label>排序权重（越小越靠前）</label>
-                            <input type="number" name="sortOrder" th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
-                        </div>
-                        <div class="form-group checkbox-row">
-                            <input id="catEnabled" type="checkbox" name="enabled" value="true"
-                                   th:checked="${editing.id == null or editing.enabled}">
-                            <label for="catEnabled">启用展示</label>
-                        </div>
-                        <button type="submit" class="btn">保存分类</button>
-                    </form>
+                    <div class="filter-item">
+                        <label for="filterCategoryEnabled">展示状态</label>
+                        <select id="filterCategoryEnabled" name="enabled">
+                            <option value="" th:selected="${selectedEnabled == null}">全部状态</option>
+                            <option value="true" th:selected="${selectedEnabled != null and selectedEnabled}">启用</option>
+                            <option value="false" th:selected="${selectedEnabled != null and !selectedEnabled}">隐藏</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn">查询</button>
+                        <a th:href="@{/admin/categories}" class="btn btn-secondary">重置</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 分类数据表格 -->
+            <div class="card table-card">
+                <div class="table-toolbar">
+                    <div class="table-toolbar-left">
+                        <h2 class="table-title">分类列表</h2>
+                        <span class="count-badge"
+                              th:text="${#lists.size(categories) == totalCount} ? ('共 ' + ${totalCount} + ' 条') : ('筛选结果 ' + ${#lists.size(categories)} + ' / ' + ${totalCount} + ' 条')">共 0 条</span>
+                    </div>
+                    <div class="table-toolbar-right">
+                        <button type="button" class="btn" data-category-modal-trigger="true" data-mode="create">+ 新增分类</button>
+                    </div>
                 </div>
 
-                <div class="card">
-                    <div class="card-title">分类列表</div>
+                <div class="table-responsive">
                     <table>
                         <thead>
                         <tr>
                             <th>ID</th>
-                            <th>名称</th>
-                            <th>排序</th>
+                            <th>分类名称</th>
+                            <th>分类描述</th>
+                            <th>关联商品</th>
+                            <th>排序权重</th>
                             <th>状态</th>
                             <th>操作</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr th:if="${#lists.isEmpty(categories)}">
-                            <td colspan="5" class="muted">暂无分类，请先在左侧新增</td>
+                            <td colspan="7" class="empty-state"
+                                th:text="${totalCount == 0} ? '暂无分类，请点击右上角「+ 新增分类」创建' : '未找到符合查询条件的分类'">暂无分类</td>
                         </tr>
-                        <tr th:each="c : ${categories}">
-                            <td th:text="${c.id}"></td>
+                        <tr th:each="c : ${categories}"
+                            th:with="productCount=${categoryProductCountMap[c.id] != null ? categoryProductCountMap[c.id] : 0}">
+                            <td class="text-mono" th:text="${c.id}"></td>
+                            <td class="text-nowrap"><strong th:text="${c.name}"></strong></td>
                             <td>
-                                <strong th:text="${c.name}"></strong>
-                                <div class="muted" th:text="${c.description}"></div>
+                                <div class="cell-desc" th:title="${c.description}"
+                                     th:text="${#strings.isEmpty(c.description) ? '-' : c.description}"></div>
                             </td>
-                            <td th:text="${c.sortOrder}"></td>
-                            <td>
+                            <td class="text-nowrap">
+                                <a th:href="@{/admin/products(categoryId=${c.id})}" class="badge"
+                                   th:classappend="${productCount > 0} ? ' badge-blue' : ' badge-gray'"
+                                   th:text="${productCount + ' 个商品'}">0 个商品</a>
+                            </td>
+                            <td class="text-mono" th:text="${c.sortOrder}"></td>
+                            <td class="text-nowrap">
                                 <span class="badge" th:classappend="${c.enabled} ? ' badge-green' : ' badge-gray'"
                                       th:text="${c.enabled} ? '启用' : '隐藏'"></span>
                             </td>
-                            <td class="actions-row">
-                                <a th:href="@{/admin/categories(editId=${c.id})}" class="btn btn-sm btn-secondary">编辑</a>
-                                <form th:action="@{/admin/categories/{id}/delete(id=${c.id})}" method="post" class="inline-form"
-                                      onsubmit="return confirm('确认删除该分类？');">
-                                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
-                                </form>
+                            <td class="actions-row text-nowrap">
+                                <button type="button" class="btn btn-sm btn-secondary"
+                                        data-category-modal-trigger="true" data-mode="edit"
+                                        th:attr="data-id=${c.id},
+                                                 data-name=${c.name},
+                                                 data-description=${c.description != null ? c.description : ''},
+                                                 data-sort-order=${c.sortOrder != null ? c.sortOrder : 0},
+                                                 data-enabled=${c.enabled}">编辑</button>
+                                <button type="button" class="btn btn-sm btn-danger"
+                                        th:attr="data-confirm-action=@{/admin/categories/{id}/delete(id=${c.id})},
+                                                 data-confirm-title='确认删除分类',
+                                                 data-confirm-message=${'确认删除分类「' + c.name + '」？若该分类下仍有商品，系统将拒绝删除。'},
+                                                 data-confirm-btn-text='确认删除',
+                                                 data-confirm-btn-class='btn-danger'">删除</button>
                             </td>
                         </tr>
                         </tbody>
@@ -88,5 +117,51 @@
         </main>
     </div>
 </div>
+
+<!-- 新增 / 编辑分类弹框 -->
+<div id="categoryModal" class="modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="categoryModalTitle" aria-hidden="true"
+     th:attr="data-auto-open=${openEditModal}" hidden>
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="categoryModalTitle" class="modal-title"
+                th:text="${editing.id != null} ? '编辑分类 #' + ${editing.id} : '新增分类'">新增分类</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="关闭">&times;</button>
+        </div>
+        <form th:action="@{/admin/categories/save}" method="post" class="modal-form">
+            <div class="modal-body">
+                <input id="catFieldId" type="hidden" name="id" th:value="${editing.id}">
+                <div class="form-group">
+                    <label for="catFieldName">分类名称</label>
+                    <input id="catFieldName" type="text" name="name" th:value="${editing.name}" required
+                           placeholder="例如：会员账号 / 礼品卡">
+                </div>
+                <div class="form-group">
+                    <label for="catFieldDescription">分类描述</label>
+                    <textarea id="catFieldDescription" name="description" th:text="${editing.description}"
+                              placeholder="在机器人商品列表顶部展示"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="catFieldSortOrder">排序权重（越小越靠前）</label>
+                    <input id="catFieldSortOrder" type="number" name="sortOrder"
+                           th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
+                </div>
+                <div class="form-group checkbox-row">
+                    <input id="catFieldEnabled" type="checkbox" name="enabled" value="true"
+                           th:checked="${editing.id == null or editing.enabled}">
+                    <label for="catFieldEnabled">启用展示</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>取消</button>
+                <button id="categorySubmitBtn" type="submit" class="btn"
+                        th:text="${editing.id != null} ? '保存修改' : '保存分类'">保存分类</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: confirmModal}"></div>
+<th:block th:replace="~{fragments/layout :: modalScripts}"></th:block>
 </body>
 </html>

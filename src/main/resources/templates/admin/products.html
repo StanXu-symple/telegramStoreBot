@@ -11,148 +11,266 @@
     <div th:replace="~{fragments/layout :: sidebar}"></div>
     <div class="main-area">
         <header class="topbar">
-            <h1>商品与库存管理</h1>
-            <a th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">管理分类</a>
-            <form th:action="@{/admin/products/import-demo}" method="post" class="inline-form"
-                  onsubmit="return confirm('导入 Jk 对等测试目录（57 个演示商品，卡密均为 TEST-STUB 测试数据）？已存在的商品会被跳过，不会重复创建。');">
-                <button type="submit" class="btn btn-sm">一键导入测试数据</button>
-            </form>
+            <div class="topbar-title-group">
+                <h1>商品与库存管理</h1>
+                <span class="muted">维护在售商品规格、价格、发货方式与实时库存，点击按钮通过弹框维护</span>
+            </div>
+            <div class="topbar-actions">
+                <a th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">管理分类</a>
+            </div>
         </header>
         <main class="content">
             <div th:replace="~{fragments/layout :: alerts}"></div>
 
-            <div class="card">
-                <div class="card-title">
-                    <span th:text="${editing.id != null} ? '编辑商品 #' + ${editing.id} : '新增商品'">新增商品</span>
-                    <a th:if="${editing.id != null}" th:href="@{/admin/products}" class="btn btn-sm btn-secondary">取消编辑</a>
+            <!-- 查询条件栏 -->
+            <div class="card filter-card">
+                <form th:action="@{/admin/products}" method="get" class="filter-bar">
+                    <div class="filter-item filter-keyword">
+                        <label for="filterProductKeyword">关键词</label>
+                        <input id="filterProductKeyword" type="text" name="keyword" th:value="${keyword}"
+                               placeholder="输入商品名称、说明、时长或保修">
+                    </div>
+                    <div class="filter-item">
+                        <label for="filterProductCategory">所属分类</label>
+                        <select id="filterProductCategory" name="categoryId">
+                            <option value="" th:selected="${selectedCategoryId == null}">全部分类</option>
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                                    th:selected="${selectedCategoryId != null and selectedCategoryId == c.id}"></option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label for="filterProductDelivery">发货方式</label>
+                        <select id="filterProductDelivery" name="deliveryType">
+                            <option value="" th:selected="${selectedDeliveryType == null}">全部方式</option>
+                            <option th:each="dt : ${deliveryTypes}" th:value="${dt.name()}" th:text="${dt.label}"
+                                    th:selected="${selectedDeliveryType != null and selectedDeliveryType == dt}"></option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label for="filterProductEnabled">上架状态</label>
+                        <select id="filterProductEnabled" name="enabled">
+                            <option value="" th:selected="${selectedEnabled == null}">全部状态</option>
+                            <option value="true" th:selected="${selectedEnabled != null and selectedEnabled}">在售</option>
+                            <option value="false" th:selected="${selectedEnabled != null and !selectedEnabled}">下架</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn">查询</button>
+                        <a th:href="@{/admin/products}" class="btn btn-secondary">重置</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 商品数据表格 -->
+            <div class="card table-card">
+                <div class="table-toolbar">
+                    <div class="table-toolbar-left">
+                        <h2 class="table-title">商品列表</h2>
+                        <span class="count-badge"
+                              th:text="${#lists.size(products) == totalCount} ? ('共 ' + ${totalCount} + ' 条') : ('筛选结果 ' + ${#lists.size(products)} + ' / ' + ${totalCount} + ' 条')">共 0 条</span>
+                    </div>
+                    <div class="table-toolbar-right">
+                        <button type="button" class="btn btn-secondary"
+                                th:attr="data-confirm-action=@{/admin/products/import-demo},
+                                         data-confirm-title='导入测试目录数据',
+                                         data-confirm-message='确认导入 Jk 对等测试目录（57 个演示商品，卡密均为 TEST-STUB 测试数据）？已存在的商品会被自动跳过，不会重复创建。',
+                                         data-confirm-btn-text='确认导入',
+                                         data-confirm-btn-class='btn-primary'">一键导入测试数据</button>
+                        <button type="button" class="btn" data-product-modal-trigger="true" data-mode="create"
+                                th:attr="data-default-category-id=${selectedCategoryId != null ? selectedCategoryId : ''}">+ 新增商品</button>
+                    </div>
                 </div>
-                <form th:action="@{/admin/products/save}" method="post" class="form-grid">
-                    <input type="hidden" name="id" th:value="${editing.id}">
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>所属分类</th>
+                            <th>商品名称 / 规格</th>
+                            <th>单价</th>
+                            <th>发货方式</th>
+                            <th>可用库存</th>
+                            <th>限购 / 排序</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(products)}">
+                            <td colspan="9" class="empty-state"
+                                th:text="${totalCount == 0} ? '暂无商品，请点击右上角「+ 新增商品」创建' : '未找到符合查询条件的商品'">暂无商品</td>
+                        </tr>
+                        <tr th:each="p : ${products}"
+                            th:with="detail=${productDetailMap[p.id]}, stock=${stockMap[p.id] != null ? stockMap[p.id] : 0}">
+                            <td class="text-mono" th:text="${p.id}"></td>
+                            <td class="text-nowrap" th:text="${categoryNameMap[p.categoryId] != null ? categoryNameMap[p.categoryId] : '-'}"></td>
+                            <td>
+                                <strong th:text="${p.name}"></strong>
+                                <div class="meta-tags"
+                                     th:if="${detail != null and (detail.form != null or !#strings.isEmpty(detail.duration) or !#strings.isEmpty(detail.warranty))}">
+                                    <span class="meta-tag" th:if="${detail.form != null}" th:text="${detail.form.label}"></span>
+                                    <span class="meta-tag" th:if="${!#strings.isEmpty(detail.duration)}" th:text="${'时长: ' + detail.duration}"></span>
+                                    <span class="meta-tag" th:if="${!#strings.isEmpty(detail.warranty)}" th:text="${'保修: ' + detail.warranty}"></span>
+                                </div>
+                                <div class="cell-desc" th:if="${!#strings.isEmpty(p.description)}"
+                                     th:title="${p.description}" th:text="${p.description}"></div>
+                            </td>
+                            <td class="text-mono" th:text="${p.price + ' ' + storeCurrency}"></td>
+                            <td class="text-nowrap">
+                                <span class="badge"
+                                      th:classappend="${p.deliveryType.name() == 'AUTO_CARD'} ? ' badge-blue' : (${p.deliveryType.name() == 'SUPPLIER'} ? ' badge-purple' : ' badge-yellow')"
+                                      th:text="${p.deliveryType.label}"></span>
+                            </td>
+                            <td class="text-mono">
+                                <span th:class="${stock == 0} ? 'stock-zero' : (${stock <= 5} ? 'stock-low' : 'stock-ok')"
+                                      th:text="${stock}">0</span>
+                            </td>
+                            <td class="text-mono">
+                                <div th:text="${p.minQuantity + ' ~ ' + p.maxQuantity + ' 件'}"></div>
+                                <div class="muted" th:text="${'权重 ' + p.sortOrder}"></div>
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="badge" th:classappend="${p.enabled} ? ' badge-green' : ' badge-gray'"
+                                      th:text="${p.enabled} ? '在售' : '下架'"></span>
+                            </td>
+                            <td class="actions-row text-nowrap">
+                                <a th:if="${p.deliveryType.name() == 'AUTO_CARD'}"
+                                   th:href="@{/admin/products/{id}/cards(id=${p.id})}" class="btn btn-sm">卡密池</a>
+                                <button type="button" class="btn btn-sm btn-secondary"
+                                        data-product-modal-trigger="true" data-mode="edit"
+                                        th:attr="data-id=${p.id},
+                                                 data-category-id=${p.categoryId},
+                                                 data-name=${p.name},
+                                                 data-price=${p.price},
+                                                 data-delivery-type=${p.deliveryType != null ? p.deliveryType.name() : 'AUTO_CARD'},
+                                                 data-product-form=${detail != null and detail.form != null ? detail.form.name() : ''},
+                                                 data-duration=${detail != null and detail.duration != null ? detail.duration : ''},
+                                                 data-warranty=${detail != null and detail.warranty != null ? detail.warranty : ''},
+                                                 data-manual-stock=${p.manualStock != null ? p.manualStock : 0},
+                                                 data-sort-order=${p.sortOrder != null ? p.sortOrder : 0},
+                                                 data-min-quantity=${p.minQuantity != null ? p.minQuantity : 1},
+                                                 data-max-quantity=${p.maxQuantity != null ? p.maxQuantity : 20},
+                                                 data-description=${p.description != null ? p.description : ''},
+                                                 data-enabled=${p.enabled}">编辑</button>
+                                <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post" class="inline-form">
+                                    <button type="submit" class="btn btn-sm btn-warning"
+                                            th:text="${p.enabled} ? '下架' : '上架'"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 新增 / 编辑商品弹框 -->
+<div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="productModalTitle" aria-hidden="true"
+     th:attr="data-auto-open=${openEditModal}" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h3 id="productModalTitle" class="modal-title"
+                th:text="${editing.id != null} ? '编辑商品 #' + ${editing.id} : '新增商品'">新增商品</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="关闭">&times;</button>
+        </div>
+        <form th:action="@{/admin/products/save}" method="post" class="modal-form">
+            <div class="modal-body">
+                <input id="prodFieldId" type="hidden" name="id" th:value="${editing.id}">
+                <div class="form-grid">
                     <div class="form-group">
-                        <label>所属分类</label>
-                        <select name="categoryId" required>
+                        <label for="prodFieldCategoryId">所属分类</label>
+                        <select id="prodFieldCategoryId" name="categoryId" required>
                             <option value="">-- 请选择分类 --</option>
                             <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
                                     th:selected="${editing.categoryId == c.id}"></option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>商品名称</label>
-                        <input type="text" name="name" th:value="${editing.name}" required placeholder="例如：Netflix 1个月独享会员">
+                        <label for="prodFieldName">商品名称</label>
+                        <input id="prodFieldName" type="text" name="name" th:value="${editing.name}" required
+                               placeholder="例如：Netflix 1个月独享会员">
                     </div>
                     <div class="form-group">
-                        <label th:text="'单价 (' + ${storeCurrency} + ')'">单价</label>
-                        <input type="number" step="0.01" min="0.01" name="price" th:value="${editing.price}" required>
+                        <label for="prodFieldPrice" th:text="'单价 (' + ${storeCurrency} + ')'">单价</label>
+                        <input id="prodFieldPrice" type="number" step="0.01" min="0.01" name="price"
+                               th:value="${editing.price}" required placeholder="0.01">
                     </div>
                     <div class="form-group">
-                        <label>发货方式</label>
-                        <select name="deliveryType">
-                            <option value="AUTO_CARD" th:selected="${editing.deliveryType == null or editing.deliveryType.name() == 'AUTO_CARD'}">卡密自动发货（从卡密池取货）</option>
-                            <option value="MANUAL" th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'MANUAL'}">人工发货（后台手动填写内容）</option>
-                            <option value="SUPPLIER" th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'SUPPLIER'}">供应商代发（供应商完成订单，发货通知写明供应商代发）</option>
+                        <label for="prodFieldDeliveryType">发货方式</label>
+                        <select id="prodFieldDeliveryType" name="deliveryType">
+                            <option value="AUTO_CARD"
+                                    th:selected="${editing.deliveryType == null or editing.deliveryType.name() == 'AUTO_CARD'}">卡密自动发货（从卡密池取货）</option>
+                            <option value="MANUAL"
+                                    th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'MANUAL'}">人工发货（后台手动填写内容）</option>
+                            <option value="SUPPLIER"
+                                    th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'SUPPLIER'}">供应商代发（供应商完成订单，发货通知写明供应商代发）</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>发货形态（账号 / CDK / Slot / 链接 / Key / 卡密）</label>
-                        <select name="productForm">
+                        <label for="prodFieldForm">发货形态（账号 / CDK / Slot / 链接 / Key / 卡密）</label>
+                        <select id="prodFieldForm" name="productForm">
                             <option value="">-- 未设置 --</option>
                             <option th:each="f : ${productForms}" th:value="${f.name()}" th:text="${f.label}"
                                     th:selected="${productDetail != null and productDetail.form != null and productDetail.form.name() == f.name()}"></option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>时长说明（例如：1 个月 / 12 个月 / 2 年）</label>
-                        <input type="text" name="duration" th:value="${productDetail != null ? productDetail.duration : ''}" placeholder="例如：1 个月">
+                        <label for="prodFieldDuration">时长说明（例如：1 个月 / 12 个月 / 2 年）</label>
+                        <input id="prodFieldDuration" type="text" name="duration"
+                               th:value="${productDetail != null ? productDetail.duration : ''}" placeholder="例如：1 个月">
                     </div>
                     <div class="form-group">
-                        <label>保修说明（例如：full warranty / 1-Day / 28 天）</label>
-                        <input type="text" name="warranty" th:value="${productDetail != null ? productDetail.warranty : ''}" placeholder="例如：full warranty">
+                        <label for="prodFieldWarranty">保修说明（例如：full warranty / 1-Day / 28 天）</label>
+                        <input id="prodFieldWarranty" type="text" name="warranty"
+                               th:value="${productDetail != null ? productDetail.warranty : ''}" placeholder="例如：full warranty">
                     </div>
                     <div class="form-group">
-                        <label>人工发货库存（仅人工发货商品生效）</label>
-                        <input type="number" min="0" name="manualStock" th:value="${editing.manualStock != null ? editing.manualStock : 0}">
+                        <label for="prodFieldManualStock">人工发货库存</label>
+                        <input id="prodFieldManualStock" type="number" min="0" name="manualStock"
+                               th:value="${editing.manualStock != null ? editing.manualStock : 0}">
+                        <div id="prodManualStockHint" class="form-hint">自动发货商品库存由「卡密池」实时统计，此处填 0 即可</div>
                     </div>
                     <div class="form-group">
-                        <label>排序权重</label>
-                        <input type="number" name="sortOrder" th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
+                        <label for="prodFieldSortOrder">排序权重（越小越靠前）</label>
+                        <input id="prodFieldSortOrder" type="number" name="sortOrder"
+                               th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
                     </div>
                     <div class="form-group">
-                        <label>最小购买数量</label>
-                        <input type="number" min="1" name="minQuantity" th:value="${editing.minQuantity != null ? editing.minQuantity : 1}">
+                        <label for="prodFieldMinQuantity">最小购买数量</label>
+                        <input id="prodFieldMinQuantity" type="number" min="1" name="minQuantity"
+                               th:value="${editing.minQuantity != null ? editing.minQuantity : 1}">
                     </div>
                     <div class="form-group">
-                        <label>最大购买数量</label>
-                        <input type="number" min="1" name="maxQuantity" th:value="${editing.maxQuantity != null ? editing.maxQuantity : 20}">
+                        <label for="prodFieldMaxQuantity">最大购买数量</label>
+                        <input id="prodFieldMaxQuantity" type="number" min="1" name="maxQuantity"
+                               th:value="${editing.maxQuantity != null ? editing.maxQuantity : 20}">
                     </div>
                     <div class="form-group full">
-                        <label>商品详情说明</label>
-                        <textarea name="description" th:text="${editing.description}" placeholder="商品介绍、使用说明、售后说明等"></textarea>
+                        <label for="prodFieldDescription">商品详情说明</label>
+                        <textarea id="prodFieldDescription" name="description" th:text="${editing.description}"
+                                  placeholder="商品介绍、使用说明、售后说明等"></textarea>
                     </div>
                     <div class="form-group full checkbox-row">
-                        <input id="prodEnabled" type="checkbox" name="enabled" value="true"
+                        <input id="prodFieldEnabled" type="checkbox" name="enabled" value="true"
                                th:checked="${editing.id == null or editing.enabled}">
-                        <label for="prodEnabled">上架销售</label>
+                        <label for="prodFieldEnabled">上架销售</label>
                     </div>
-                    <div class="form-group full">
-                        <button type="submit" class="btn">保存商品</button>
-                    </div>
-                </form>
+                </div>
             </div>
-
-            <div class="card">
-                <div class="card-title">商品列表</div>
-                <table>
-                    <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>分类</th>
-                        <th>商品名称</th>
-                        <th>单价</th>
-                        <th>发货方式</th>
-                        <th>可用库存</th>
-                        <th>状态</th>
-                        <th>操作</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:if="${#lists.isEmpty(products)}">
-                        <td colspan="8" class="muted">暂无商品</td>
-                    </tr>
-                    <tr th:each="p : ${products}">
-                        <td th:text="${p.id}"></td>
-                        <td th:text="${categoryNameMap[p.categoryId]}"></td>
-                        <td>
-                            <strong th:text="${p.name}"></strong>
-                            <div class="muted" th:text="${p.description}"></div>
-                        </td>
-                        <td th:text="${p.price + ' ' + storeCurrency}"></td>
-                        <td>
-                            <span class="badge"
-                                  th:classappend="${p.deliveryType.name() == 'AUTO_CARD'} ? ' badge-blue' : ' badge-yellow'"
-                                  th:text="${p.deliveryType.label}"></span>
-                        </td>
-                        <td>
-                            <strong th:text="${stockMap[p.id]}">0</strong>
-                        </td>
-                        <td>
-                            <span class="badge" th:classappend="${p.enabled} ? ' badge-green' : ' badge-gray'"
-                                  th:text="${p.enabled} ? '在售' : '下架'"></span>
-                        </td>
-                        <td class="actions-row">
-                            <a th:if="${p.deliveryType.name() == 'AUTO_CARD'}"
-                               th:href="@{/admin/products/{id}/cards(id=${p.id})}" class="btn btn-sm">卡密池</a>
-                            <a th:href="@{/admin/products(editId=${p.id})}" class="btn btn-sm btn-secondary">编辑</a>
-                            <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post" class="inline-form">
-                                <button type="submit" class="btn btn-sm btn-warning"
-                                        th:text="${p.enabled} ? '下架' : '上架'"></button>
-                            </form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>取消</button>
+                <button id="productSubmitBtn" type="submit" class="btn"
+                        th:text="${editing.id != null} ? '保存修改' : '保存商品'">保存商品</button>
             </div>
-        </main>
+        </form>
     </div>
 </div>
+
+<div th:replace="~{fragments/layout :: confirmModal}"></div>
+<th:block th:replace="~{fragments/layout :: modalScripts}"></th:block>
 </body>
 </html>

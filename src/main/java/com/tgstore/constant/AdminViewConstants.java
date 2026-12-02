@@ -185,4 +185,48 @@ public final class AdminViewConstants {
 
     /** 表单最大限购默认值 20 */
     public static final String DEFAULT_MAX_QTY = "20";
+
+    /** 新建公告默认类型参数值 */
+    public static final String DEFAULT_ANNOUNCEMENT_TYPE = "GENERAL";
+
+    // ==================== 列表查询条件与弹框回显属性键 ====================
+
+    /** 通用关键词查询条件属性键 */
+    public static final String ATTR_KEYWORD = "keyword";
+
+    /** 启用/上架布尔状态查询条件属性键 */
+    public static final String ATTR_SELECTED_ENABLED = "selectedEnabled";
+
+    /** 所属分类 ID 查询条件属性键 */
+    public static final String ATTR_SELECTED_CATEGORY_ID = "selectedCategoryId";
+
+    /** 商品发货方式查询条件属性键 */
+    public static final String ATTR_SELECTED_DELIVERY_TYPE = "selectedDeliveryType";
+
+    /** 商品可选发货方式列表属性键（排除余额充值专用枚举） */
+    public static final String ATTR_DELIVERY_TYPES = "deliveryTypes";
+
+    /** 公告类型查询条件属性键 */
+    public static final String ATTR_SELECTED_TYPE = "selectedType";
+
+    /** 公告推送状态查询条件属性键 */
+    public static final String ATTR_SELECTED_PUBLISH_STATUS = "selectedPublishStatus";
+
+    /** 未筛选前的全量记录总数属性键 */
+    public static final String ATTR_TOTAL_COUNT = "totalCount";
+
+    /** 分类 ID 到关联商品数量映射属性键 */
+    public static final String ATTR_CATEGORY_PRODUCT_COUNT_MAP = "categoryProductCountMap";
+
+    /** 商品 ID 到扩展信息对象映射属性键 */
+    public static final String ATTR_PRODUCT_DETAIL_MAP = "productDetailMap";
+
+    /** 是否通过直链 editId 参数自动弹出编辑弹框标记属性键 */
+    public static final String ATTR_OPEN_EDIT_MODAL = "openEditModal";
+
+    /** 公告推送状态筛选值：已推送 */
+    public static final String PUBLISH_STATUS_PUBLISHED = "PUBLISHED";
+
+    /** 公告推送状态筛选值：未推送 */
+    public static final String PUBLISH_STATUS_UNPUBLISHED = "UNPUBLISHED";
 }
