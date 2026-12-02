@@ -411,10 +411,10 @@ public class SystemSettingService {
         for (Map.Entry<String, String> entry : values.entrySet()) {
             String key = entry.getKey();
             String val = entry.getValue() == null ? SettingKeyConstants.EMPTY : entry.getValue().trim();
-            String storedVal = val;
-            if (isSecretKey(key) && !val.isEmpty() && !SecretCrypto.isEncrypted(val)) {
-                storedVal = secretCrypto.encrypt(val);
-            }
+            // Effectively final: computed in one expression so the orElseGet lambda below compiles.
+            String storedVal = isSecretKey(key) && !val.isEmpty() && !SecretCrypto.isEncrypted(val)
+                    ? secretCrypto.encrypt(val)
+                    : val;
             SystemSetting setting = settingRepository.findById(key)
                     .orElseGet(() -> new SystemSetting(key, storedVal, category, SettingKeyConstants.EMPTY, now));
             setting.setSettingValue(storedVal);
