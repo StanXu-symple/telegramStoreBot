@@ -100,21 +100,23 @@
                                 <span class="badge" th:classappend="${c.enabled} ? ' badge-green' : ' badge-gray'"
                                       th:text="${c.enabled} ? '启用' : '隐藏'"></span>
                             </td>
-                            <td class="actions-row text-nowrap">
-                                <button type="button" class="btn btn-sm btn-secondary"
-                                        data-category-modal-trigger="true" data-mode="edit"
-                                        th:attr="data-id=${c.id},
-                                                 data-name=${c.name},
-                                                 data-icon=${c.icon != null ? c.icon : ''},
-                                                 data-description=${c.description != null ? c.description : ''},
-                                                 data-sort-order=${c.sortOrder != null ? c.sortOrder : 0},
-                                                 data-enabled=${c.enabled}">编辑</button>
-                                <button type="button" class="btn btn-sm btn-danger"
-                                        th:attr="data-confirm-action=@{/admin/categories/{id}/delete(id=${c.id})},
-                                                 data-confirm-title='确认删除分类',
-                                                 data-confirm-message=${'确认删除分类「' + c.name + '」？若该分类下仍有商品，系统将拒绝删除。'},
-                                                 data-confirm-btn-text='确认删除',
-                                                 data-confirm-btn-class='btn-danger'">删除</button>
+                            <td class="col-actions">
+                                <div class="actions-row">
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-category-modal-trigger="true" data-mode="edit"
+                                            th:attr="data-id=${c.id},
+                                                     data-name=${c.name},
+                                                     data-icon=${c.icon != null ? c.icon : ''},
+                                                     data-description=${c.description != null ? c.description : ''},
+                                                     data-sort-order=${c.sortOrder != null ? c.sortOrder : 0},
+                                                     data-enabled=${c.enabled}">编辑</button>
+                                    <button type="button" class="btn btn-sm btn-danger"
+                                            th:attr="data-confirm-action=@{/admin/categories/{id}/delete(id=${c.id})},
+                                                     data-confirm-title='确认删除分类',
+                                                     data-confirm-message=${'确认删除分类「' + c.name + '」？若该分类下仍有商品，系统将拒绝删除。'},
+                                                     data-confirm-btn-text='确认删除',
+                                                     data-confirm-btn-class='btn-danger'">删除</button>
+                                </div>
                             </td>
                         </tr>
                         </tbody>

@@ -305,16 +305,21 @@ textarea {
 }
 
 .btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 8px 14px;
     border-radius: 7px;
     border: none;
     cursor: pointer;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 600;
+    line-height: 1.35;
     background: var(--primary);
     color: #ffffff;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .btn:hover {
@@ -357,7 +362,8 @@ textarea {
 }
 
 .inline-form {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     margin: 0;
 }
 
@@ -366,6 +372,17 @@ textarea {
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+}
+
+/* 表格操作列：保持 td 为标准 table-cell 以确保边框、行高与垂直居中与其他列完全对齐 */
+.col-actions {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.col-actions .actions-row {
+    flex-wrap: nowrap;
+    gap: 6px;
 }
 
 .tabs {

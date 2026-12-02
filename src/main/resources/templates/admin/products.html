@@ -141,30 +141,32 @@
                                 <span class="badge" th:classappend="${p.enabled} ? ' badge-green' : ' badge-gray'"
                                       th:text="${p.enabled} ? '在售' : '下架'"></span>
                             </td>
-                            <td class="actions-row text-nowrap">
-                                <a th:if="${p.deliveryType.name() == 'AUTO_CARD'}"
-                                   th:href="@{/admin/products/{id}/cards(id=${p.id})}" class="btn btn-sm">卡密池</a>
-                                <button type="button" class="btn btn-sm btn-secondary"
-                                        data-product-modal-trigger="true" data-mode="edit"
-                                        th:attr="data-id=${p.id},
-                                                 data-category-id=${p.categoryId},
-                                                 data-name=${p.name},
-                                                 data-icon=${p.icon != null ? p.icon : ''},
-                                                 data-price=${p.price},
-                                                 data-delivery-type=${p.deliveryType != null ? p.deliveryType.name() : 'AUTO_CARD'},
-                                                 data-product-form=${detail != null and detail.form != null ? detail.form.name() : ''},
-                                                 data-duration=${detail != null and detail.duration != null ? detail.duration : ''},
-                                                 data-warranty=${detail != null and detail.warranty != null ? detail.warranty : ''},
-                                                 data-manual-stock=${p.manualStock != null ? p.manualStock : 0},
-                                                 data-sort-order=${p.sortOrder != null ? p.sortOrder : 0},
-                                                 data-min-quantity=${p.minQuantity != null ? p.minQuantity : 1},
-                                                 data-max-quantity=${p.maxQuantity != null ? p.maxQuantity : 20},
-                                                 data-description=${p.description != null ? p.description : ''},
-                                                 data-enabled=${p.enabled}">编辑</button>
-                                <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post" class="inline-form">
-                                    <button type="submit" class="btn btn-sm btn-warning"
-                                            th:text="${p.enabled} ? '下架' : '上架'"></button>
-                                </form>
+                            <td class="col-actions">
+                                <div class="actions-row">
+                                    <a th:if="${p.deliveryType.name() == 'AUTO_CARD'}"
+                                       th:href="@{/admin/products/{id}/cards(id=${p.id})}" class="btn btn-sm">卡密池</a>
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-product-modal-trigger="true" data-mode="edit"
+                                            th:attr="data-id=${p.id},
+                                                     data-category-id=${p.categoryId},
+                                                     data-name=${p.name},
+                                                     data-icon=${p.icon != null ? p.icon : ''},
+                                                     data-price=${p.price},
+                                                     data-delivery-type=${p.deliveryType != null ? p.deliveryType.name() : 'AUTO_CARD'},
+                                                     data-product-form=${detail != null and detail.form != null ? detail.form.name() : ''},
+                                                     data-duration=${detail != null and detail.duration != null ? detail.duration : ''},
+                                                     data-warranty=${detail != null and detail.warranty != null ? detail.warranty : ''},
+                                                     data-manual-stock=${p.manualStock != null ? p.manualStock : 0},
+                                                     data-sort-order=${p.sortOrder != null ? p.sortOrder : 0},
+                                                     data-min-quantity=${p.minQuantity != null ? p.minQuantity : 1},
+                                                     data-max-quantity=${p.maxQuantity != null ? p.maxQuantity : 20},
+                                                     data-description=${p.description != null ? p.description : ''},
+                                                     data-enabled=${p.enabled}">编辑</button>
+                                    <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post" class="inline-form">
+                                        <button type="submit" class="btn btn-sm btn-warning"
+                                                th:text="${p.enabled} ? '下架' : '上架'"></button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                         </tbody>

@@ -101,25 +101,27 @@
                                 </th:block>
                                 <span th:if="${a.publishedAt == null}" class="badge badge-gray">未推送</span>
                             </td>
-                            <td class="actions-row text-nowrap">
-                                <button type="button" class="btn btn-sm btn-secondary"
-                                        data-announcement-modal-trigger="true" data-mode="edit"
-                                        th:attr="data-id=${a.id},
-                                                 data-type=${a.type.name()},
-                                                 data-title=${a.title},
-                                                 data-content=${a.content}">编辑</button>
-                                <button type="button" class="btn btn-sm btn-success"
-                                        th:attr="data-confirm-action=@{/admin/announcements/{id}/publish(id=${a.id})},
-                                                 data-confirm-title='确认广播推送公告',
-                                                 data-confirm-message=${'确认向全部开启通知的机器人用户广播推送公告「' + a.title + '」？'},
-                                                 data-confirm-btn-text='立即广播',
-                                                 data-confirm-btn-class='btn-success'">广播推送</button>
-                                <button type="button" class="btn btn-sm btn-danger"
-                                        th:attr="data-confirm-action=@{/admin/announcements/{id}/delete(id=${a.id})},
-                                                 data-confirm-title='确认删除公告',
-                                                 data-confirm-message=${'确认删除公告「' + a.title + '」？删除后不可恢复。'},
-                                                 data-confirm-btn-text='确认删除',
-                                                 data-confirm-btn-class='btn-danger'">删除</button>
+                            <td class="col-actions">
+                                <div class="actions-row">
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-announcement-modal-trigger="true" data-mode="edit"
+                                            th:attr="data-id=${a.id},
+                                                     data-type=${a.type.name()},
+                                                     data-title=${a.title},
+                                                     data-content=${a.content}">编辑</button>
+                                    <button type="button" class="btn btn-sm btn-success"
+                                            th:attr="data-confirm-action=@{/admin/announcements/{id}/publish(id=${a.id})},
+                                                     data-confirm-title='确认广播推送公告',
+                                                     data-confirm-message=${'确认向全部开启通知的机器人用户广播推送公告「' + a.title + '」？'},
+                                                     data-confirm-btn-text='立即广播',
+                                                     data-confirm-btn-class='btn-success'">广播推送</button>
+                                    <button type="button" class="btn btn-sm btn-danger"
+                                            th:attr="data-confirm-action=@{/admin/announcements/{id}/delete(id=${a.id})},
+                                                     data-confirm-title='确认删除公告',
+                                                     data-confirm-message=${'确认删除公告「' + a.title + '」？删除后不可恢复。'},
+                                                     data-confirm-btn-text='确认删除',
+                                                     data-confirm-btn-class='btn-danger'">删除</button>
+                                </div>
                             </td>
                         </tr>
                         </tbody>
