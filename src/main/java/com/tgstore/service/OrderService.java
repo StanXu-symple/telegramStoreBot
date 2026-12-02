@@ -3,6 +3,7 @@ package com.tgstore.service;
 import com.tgstore.constant.MessageConstants;
 import com.tgstore.constant.OrderConstants;
 import com.tgstore.constant.SettingKeyConstants;
+import com.tgstore.constant.TestStubConstants;
 import com.tgstore.model.entity.CardKey;
 import com.tgstore.model.entity.Product;
 import com.tgstore.model.entity.StoreOrder;
@@ -498,6 +499,27 @@ public class OrderService {
     }
 
     /**
+     * 将一笔待支付订单标记过期关闭，并释放预占库存。
+     * <p>供定时巡检与挡板支付「订单已过期」模拟场景共用：挡板场景先调本方法把订单
+     * 置为过期，再投递真实回调，验证过期订单无法被确认收款。</p>
+     *
+     * @param orderId 订单主键 ID
+     * @return 过期关闭后的订单
+     */
+    @Transactional
+    public StoreOrder expireOrder(Long orderId) {
+        StoreOrder order = getOrder(orderId);
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException(
+                    MessageConstants.ERR_ORDER_EXPIRE_STATUS_PREFIX + order.getStatus().getLabel());
+        }
+        releaseOrderStock(order);
+        order.setStatus(OrderStatus.EXPIRED);
+        order.setUpdatedAt(LocalDateTime.now());
+        return orderRepository.save(order);
+    }
+
+    /**
      * 定时巡检超时未支付订单，自动关闭并释放预占库存。
      */
     @Scheduled(fixedDelay = OrderConstants.EXPIRE_SCAN_FIXED_DELAY_MS)
@@ -507,10 +529,7 @@ public class OrderService {
                 OrderStatus.PENDING_PAYMENT, LocalDateTime.now());
         for (StoreOrder order : overdue) {
             try {
-                releaseOrderStock(order);
-                order.setStatus(OrderStatus.EXPIRED);
-                order.setUpdatedAt(LocalDateTime.now());
-                orderRepository.save(order);
+                expireOrder(order.getId());
 
                 TgUser user = tgUserService.getById(order.getTgUserId());
                 String msg = "<b>⏰ 订单已超时关闭</b>\n\n"
@@ -538,6 +557,24 @@ public class OrderService {
         String currency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
 
         if (order.getOrderType() == OrderType.RECHARGE) {
+            // 挡板测试订单：假钱不入账——跳过真实余额变更，仅标记完成并写明测试充值，
+            // 避免模拟到账污染用户真实余额
+            if (order.isTestOrder()) {
+                order.setStatus(OrderStatus.COMPLETED);
+                order.setDeliveredAt(now);
+                order.setDeliveryContent(MessageConstants.DELIVERY_TEST_RECHARGE_NOTE);
+                order.setUpdatedAt(now);
+                order = orderRepository.save(order);
+
+                if (sendNotification) {
+                    String msg = "<b>✅ 测试充值已完成（挡板模拟）</b>\n\n"
+                            + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                            + "充值金额：" + order.getTotalAmount().toPlainString() + " " + TelegramTextUtil.escapeHtml(currency) + "\n"
+                            + "未实际入账：本次为测试模式模拟到账，余额不变。";
+                    telegramNotifier.notifyUser(user.getTelegramId(), msg);
+                }
+                return order;
+            }
             TgUser updatedUser = tgUserService.changeBalance(
                     user.getId(),
                     order.getTotalAmount(),
@@ -563,6 +600,35 @@ public class OrderService {
         }
 
         if (order.getDeliveryType() == DeliveryType.AUTO_CARD) {
+            // 挡板测试订单：只发 TEST-STUB 卡密，不消耗真实卡密池——先释放下单时预占的
+            // 真实卡密回可用池，再按数量生成 TEST-STUB-… 桩卡密作为发货内容
+            if (order.isTestOrder()) {
+                releaseOrderStock(order);
+                StringBuilder stubKeys = new StringBuilder();
+                for (int i = 1; i <= order.getQuantity(); i++) {
+                    if (stubKeys.length() > 0) {
+                        stubKeys.append(OrderConstants.NEWLINE);
+                    }
+                    stubKeys.append(TestStubConstants.STUB_CARD_KEY_PREFIX)
+                            .append(order.getOrderNo()).append("-").append(i);
+                }
+                String stubOutput = stubKeys.toString();
+                order.setDeliveryContent(stubOutput);
+                order.setStatus(OrderStatus.COMPLETED);
+                order.setDeliveredAt(now);
+                order.setUpdatedAt(now);
+                order = orderRepository.save(order);
+
+                if (sendNotification) {
+                    String msg = "<b>✅ 测试支付成功，自动发货完成（挡板模拟）</b>\n\n"
+                            + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
+                            + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n\n"
+                            + "<b>您的测试卡密：</b>\n<pre>" + TelegramTextUtil.escapeHtml(stubOutput) + "</pre>\n"
+                            + "本次为测试模式模拟到账，未产生真实资金，未消耗真实卡密。";
+                    telegramNotifier.notifyUser(user.getTelegramId(), msg);
+                }
+                return order;
+            }
             List<CardKey> reservedCards = cardKeyRepository.findByOrderId(order.getId());
             if (reservedCards.size() < order.getQuantity()) {
                 int needed = order.getQuantity() - reservedCards.size();

@@ -103,6 +103,9 @@ public final class MessageConstants {
     /** 当前状态无法取消订单 */
     public static final String ERR_ORDER_CANCEL_STATUS_PREFIX = "当前状态无法取消订单：";
 
+    /** 仅待支付订单可执行过期关闭前缀 */
+    public static final String ERR_ORDER_EXPIRE_STATUS_PREFIX = "仅待支付订单可执行过期关闭，当前状态：";
+
     /** 充值订单不支持直接退款至余额 */
     public static final String ERR_RECHARGE_REFUND_UNSUPPORTED = "充值订单不支持直接退回余额";
 
@@ -154,6 +157,27 @@ public final class MessageConstants {
     /** MD5 算法不可用异常 */
     public static final String ERR_MD5_UNAVAILABLE = "MD5 算法不可用";
 
+    /** 挡板支付：测试模式未开启 */
+    public static final String ERR_TEST_MODE_DISABLED = "测试模式未开启，挡板支付不可用";
+
+    /** 挡板支付：仅测试订单可用 */
+    public static final String ERR_NOT_TEST_ORDER = "仅测试订单可使用挡板支付模拟";
+
+    /** 挡板支付：订单当前状态不可模拟到账前缀 */
+    public static final String ERR_STUB_ORDER_NOT_PENDING_PREFIX = "仅待支付订单可模拟到账，当前状态：";
+
+    /** 挡板支付：渠道不支持该模拟场景 */
+    public static final String ERR_STUB_SCENARIO_UNSUPPORTED = "该支付渠道不支持此模拟场景";
+
+    /** 挡板支付：重复 TxHash 场景暂无可用 TxHash */
+    public static final String ERR_STUB_NO_USED_TX_HASH = "暂无已被使用的 TxHash，请先完成一笔模拟支付再试重复场景";
+
+    /** 挡板支付：网关签名密钥未配置 */
+    public static final String ERR_STUB_GATEWAY_SECRET_UNSET = "第三方网关签名密钥未配置，无法模拟网关通知";
+
+    /** 挡板支付：未知模拟场景前缀 */
+    public static final String ERR_STUB_SCENARIO_UNKNOWN_PREFIX = "未知的模拟场景：";
+
     /** 数据目录初始化失败异常前缀 */
     public static final String ERR_DATA_DIR_INIT_FAILED = "初始化数据目录失败: ";
 
@@ -194,6 +218,15 @@ public final class MessageConstants {
 
     /** 第三方支付网关到账备注 */
     public static final String REMARK_GATEWAY_AUTO_NOTIFY = "第三方支付网关异步通知到账";
+
+    /** 挡板模拟：人工转账凭证内容（测试桩数据，无真实资金） */
+    public static final String REMARK_TEST_MANUAL_PROOF = "TEST-STUB 人工转账凭证（挡板模拟）";
+
+    /** 挡板模拟：人工审核通过备注 */
+    public static final String REMARK_TEST_MANUAL_APPROVED = "挡板模拟：人工审核通过（测试）";
+
+    /** 挡板模拟：测试充值发货文案（明确未实际入账，避免假钱混入真实余额） */
+    public static final String DELIVERY_TEST_RECHARGE_NOTE = "🧪 测试充值（挡板模拟）：未实际入账，仅用于验证流程";
 
     /** 充值到账发货文案前缀 */
     public static final String DELIVERY_RECHARGE_PREFIX = "充值到账 ";
