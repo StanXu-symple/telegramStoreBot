@@ -201,7 +201,17 @@ public class TelegramApiClient implements TelegramNotifier {
     }
 
     private TelegramApiResponse postMethod(String method, Map<String, Object> payload) {
-        String token = settingService.getSecret(SettingKeyConstants.BOT_TOKEN);
+        final String token;
+        try {
+            token = settingService.getSecret(SettingKeyConstants.BOT_TOKEN);
+        } catch (IllegalStateException e) {
+            // 密钥解密失败（密钥已更换或数据损坏）：不抛异常、不静默丢弃，
+            // 记一条不含密钥值的错误日志并返回明确的失败响应，调用方按失败处理。
+            log.error("调用 Telegram API '{}' 失败：{} 解密失败（可能密钥已更换或数据损坏），请在后台重新填写该密钥",
+                    method, SettingKeyConstants.BOT_TOKEN);
+            return new TelegramApiResponse(false, MessageConstants.ERR_TELEGRAM_REQUEST_FAILED,
+                    TelegramApiConstants.HTTP_INTERNAL_ERROR, null);
+        }
         if (token.isBlank()) {
             log.debug("跳过 Telegram API 调用 '{}'：Bot Token 尚未配置", method);
             return new TelegramApiResponse(false, MessageConstants.ERR_BOT_TOKEN_NOT_CONFIGURED,

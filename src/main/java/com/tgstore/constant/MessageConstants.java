@@ -287,6 +287,10 @@ public final class MessageConstants {
     /** 管理员密码更新成功 */
     public static final String FLASH_PASSWORD_UPDATED = "管理员密码已更新";
 
+    /** 强制改密拦截器拦截管理操作时的提示：改密前不执行任何管理操作，且本次操作未生效 */
+    public static final String FLASH_PASSWORD_CHANGE_REQUIRED =
+            "请先修改管理员密码，之后才能使用管理功能：本次操作未执行";
+
     // ==================== Telegram 按钮与交互文案 ====================
 
     /** 主菜单按钮：浏览商品 */

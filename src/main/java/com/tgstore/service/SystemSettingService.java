@@ -199,6 +199,20 @@ public class SystemSettingService {
         }
         migratePlaintextSecrets();
         reloadCache();
+        // 启动自检（只记配置键名，绝不记密钥值）：Bot 未配齐时 Telegram 侧静默失败，
+        // 必须在日志里可见，否则排障时只能看到“机器人不回复”。
+        // 解密失败不阻断启动（Webhook 入口会以 503 明确拒绝并记错），只记一条错误日志。
+        try {
+            if (getSecret(SettingKeyConstants.BOT_TOKEN).isBlank()) {
+                log.warn("启动自检：{} 未配置，Telegram Bot 无法对外发送消息", SettingKeyConstants.BOT_TOKEN);
+            }
+        } catch (IllegalStateException e) {
+            log.error("启动自检：{} 解密失败（可能密钥已更换或数据损坏），请在后台重新填写该密钥",
+                    SettingKeyConstants.BOT_TOKEN);
+        }
+        if (getRaw(SettingKeyConstants.BOT_WEBHOOK_URL).isBlank()) {
+            log.warn("启动自检：{} 未配置，Telegram 推送无处可达", SettingKeyConstants.BOT_WEBHOOK_URL);
+        }
     }
 
     /**
