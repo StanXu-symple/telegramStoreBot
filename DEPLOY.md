@@ -371,3 +371,8 @@ ssh <your-server> "tail -n 100 /home/docker/telegramStoreBot/data/logs/error.log
    - 检查域名 HTTPS 证书链是否为完整 `fullchain.pem`，且反向代理未丢弃 `X-Telegram-Bot-Api-Secret-Token` 请求头。
 5. **日志出现 `SQLITE_BUSY` 锁超时**
    - 检查是否误启动了第二个容器同时挂载了 `/home/docker/telegramStoreBot/data`，确保宿主机上仅有一个 `telegram-store-bot` 实例访问该 SQLite 文件。
+6. **网关回调 `GET /api/payments/gateway/notify` 返回 302 跳转到登录页（而非 405）**
+   - 应用本身对该接口只接受 POST，未登录的 GET 应返回 405（`Allow: POST`）。若实测是 302 到 `/login`，说明请求根本没到达应用的 Dispatcher（反向代理配置或部署的镜像不是当前版本），请先核对运行中的镜像版本与 `TGSTORE_HOST_DATA_DIR` 指向的数据目录是否唯一、是否为升级前的目录。
+7. **机器人突然零回复，但健康检查 UP、Telegram 侧 Webhook 仍激活**
+   - 先看 `${TGSTORE_HOST_DATA_DIR}/logs/app.log`：出现 `Webhook Secret 解密失败` 表示 `SECRET_ENCRYPTION_KEY` 与加密入库时不一致（不要只重生成密钥——重生成解决不了已加密数据的读取，应先确认 `.env` 里的密钥是否在升级时被改过）；出现 `拒绝非法 Telegram Webhook 请求` 表示 Telegram 仍在用旧密钥投递，需在后台重新同步注册 Webhook；出现 `启动自检：bot.token 未配置` 表示数据库里的 Bot Token 为空（数据卷被重置或换了目录），需在后台重新填写 Bot Token 与 Webhook 地址再同步。
+   - 若后台设置页的 Webhook 地址为空：掩码显示不会清空非密钥字段，空值即数据库里确实为空，先确认数据目录是否为升级前的目录、再补填，不要只反复点同步。
