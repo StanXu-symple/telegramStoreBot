@@ -12,7 +12,13 @@ public final class SecurityConstants {
     public static final String ROLE_ADMIN = "ADMIN";
 
     /** 管理员密码最小长度约束 */
-    public static final int MIN_PASSWORD_LENGTH = 6;
+    public static final int MIN_PASSWORD_LENGTH = 12;
+
+    /** 登录失败锁定阈值：同一 IP + 用户名连续失败达到该次数后锁定 */
+    public static final int MAX_LOGIN_FAILED_ATTEMPTS = 5;
+
+    /** 登录失败锁定持续时间（分钟） */
+    public static final long LOGIN_LOCK_MINUTES = 15;
 
     /** 登录页面路径 */
     public static final String LOGIN_PATH = "/login";

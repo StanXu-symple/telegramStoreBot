@@ -296,14 +296,17 @@
 
             <div class="card">
                 <div class="card-title">4. 修改管理员密码</div>
+                <div th:if="${mustChangePassword}" class="alert alert-danger">
+                    首次登录必须先修改管理员密码：当前账号仍在使用首次启动时创建的初始密码，请立即更换为不少于 12 位的强密码。改密成功前无法访问其他管理页面。
+                </div>
                 <form th:action="@{/admin/settings/password}" method="post" class="form-grid">
                     <div class="form-group">
                         <label>当前密码</label>
                         <input type="password" name="oldPassword" required>
                     </div>
                     <div class="form-group">
-                        <label>新密码（至少 6 位）</label>
-                        <input type="password" name="newPassword" minlength="6" required>
+                        <label>新密码（至少 12 位）</label>
+                        <input type="password" name="newPassword" minlength="12" required>
                     </div>
                     <div class="form-group full">
                         <button type="submit" class="btn btn-warning">更新密码</button>

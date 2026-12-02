@@ -41,11 +41,14 @@ public class AdminSettingsController {
     }
 
     /**
-     * 展示全部系统配置表单页面。
+     * 展示全部系统配置表单页面。若当前管理员首次登录尚未改密，页面会显示常驻警告横幅。
      */
     @GetMapping
-    public String settingsPage(Model model) {
+    public String settingsPage(Authentication authentication, Model model) {
         model.addAttribute(AdminViewConstants.ATTR_SETTINGS, settingService.getAllAsMap());
+        boolean mustChangePassword = authentication != null
+                && adminAccountService.isPasswordChangeRequired(authentication.getName());
+        model.addAttribute(AdminViewConstants.ATTR_MUST_CHANGE_PASSWORD, mustChangePassword);
         return AdminViewConstants.VIEW_SETTINGS;
     }
 

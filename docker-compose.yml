@@ -9,15 +9,19 @@ services:
       # 宿主机映射端口可通过 HOST_PORT 环境变量覆盖（默认 8080）
       - "${HOST_PORT:-8080}:8080"
     environment:
-      # 时区、持久化数据卷路径、容器端口、初始管理员凭据与 JVM 参数
+      # 时区、持久化数据卷路径、容器端口与 JVM 参数
       TZ: ${TZ:-Asia/Shanghai}
       APP_DATA_DIR: /app/data
       SERVER_PORT: 8080
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me_123}
-      # 密钥加密主密钥：32 字节 Base64，仅通过环境变量传入（生成命令：openssl rand -base64 32）。
-      # 未配置时应用拒绝启动；该值绝不写入仓库、.env 提交记录或日志。丢失后库中已加密的
-      # Bot Token / Webhook Secret / 支付密钥将无法读取，只能在后台重新填写；首次升级前请先备份 ./data。
+      # Initial admin credentials (required, used once on first DB creation; an existing DB ignores them,
+      # change the password in the admin UI instead). Put them in .env (mode 600); never commit a real password.
+      # Compose errors out instead of starting if unset - never falls back to any default password.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME must be set in .env (initial admin username)}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env (initial admin password)}
+      # Secret-encryption master key: 32-byte Base64, env var only (generate: openssl rand -base64 32).
+      # App refuses to start without it; never commit it, put it in a committed .env, or log it.
+      # If lost, encrypted Bot Token / Webhook Secret / payment keys in the DB are unreadable
+      # and must be re-entered in the admin UI; back up ./data before first upgrade.
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
       JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0}
     volumes:

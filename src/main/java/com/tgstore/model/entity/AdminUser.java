@@ -29,6 +29,15 @@ public class AdminUser {
     @Column(name = "enabled", nullable = false)
     private Boolean enabled = true;
 
+    /**
+     * 首次登录是否必须修改密码。自动创建的管理员账号（首次建库时由环境变量生成）
+     * 默认为 true，登录后被拦截器强制跳转到密码修改页，改密成功后置为 false。
+     * 升级前已存在的管理员行由启动迁移统一置为 true（见 DataBootstrapRunner），
+     * 因为旧版本唯一的建号途径就是公开默认口令自动创建。
+     */
+    @Column(name = "must_change_password", nullable = false)
+    private Boolean mustChangePassword = false;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -73,6 +82,14 @@ public class AdminUser {
 
     public void setEnabled(Boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public Boolean getMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(Boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -50,6 +50,9 @@ class TelegramWebhookAndAdminTest {
         tempDataDir = Files.createTempDirectory("tg-store-web-test-");
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
         registry.add(SecretCrypto.ENV_SECRET_ENCRYPTION_KEY, () -> TEST_SECRET_ENCRYPTION_KEY);
+        // Startup validation requires the initial admin password to be >= 12 chars and not a default (audit C2); test uses a randomly generated strong password
+        registry.add("app.default-admin.username", () -> TestAdminCredentials.USERNAME);
+        registry.add("app.default-admin.password", () -> TestAdminCredentials.PASSWORD);
     }
 
     @Autowired

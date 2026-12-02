@@ -110,13 +110,25 @@ public final class MessageConstants {
     public static final String ERR_ORDER_REFUND_STATUS_INVALID = "仅已支付或已完成商品订单支持退款";
 
     /** 管理员密码过短 */
-    public static final String ERR_ADMIN_PASSWORD_TOO_SHORT = "新密码长度不能少于 6 位";
+    public static final String ERR_ADMIN_PASSWORD_TOO_SHORT = "新密码长度不能少于 12 位";
 
-    /** 管理员账号不存在 */
+    /** 管理员账号不存在（登录失败时不透露尝试的用户名，见 SecurityConfig） */
     public static final String ERR_ADMIN_NOT_FOUND = "管理员账号不存在";
 
     /** 管理员原密码错误 */
     public static final String ERR_ADMIN_OLD_PASSWORD_WRONG = "当前密码不正确";
+
+    /** 初始管理员用户名未设置 */
+    public static final String ERR_ADMIN_INITIAL_USERNAME_REQUIRED = "管理员初始用户名未设置，请通过 ADMIN_USERNAME 环境变量设置";
+
+    /** 初始管理员密码未设置 */
+    public static final String ERR_ADMIN_INITIAL_PASSWORD_REQUIRED = "管理员初始密码未设置，请通过 ADMIN_PASSWORD 环境变量设置不少于 12 位的强密码";
+
+    /** 初始管理员密码为公开默认口令 */
+    public static final String ERR_ADMIN_INITIAL_PASSWORD_DEFAULT = "管理员初始密码为公开默认口令，请通过 ADMIN_PASSWORD 环境变量设置新的强密码";
+
+    /** 初始管理员密码过短 */
+    public static final String ERR_ADMIN_INITIAL_PASSWORD_TOO_SHORT = "管理员初始密码长度不能少于 12 位，请通过 ADMIN_PASSWORD 环境变量设置更强的密码";
 
     /** Bot Token 未配置提示 */
     public static final String ERR_BOT_TOKEN_NOT_CONFIGURED = "Bot Token 尚未配置";

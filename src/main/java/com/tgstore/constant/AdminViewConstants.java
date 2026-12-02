@@ -123,6 +123,9 @@ public final class AdminViewConstants {
     /** 系统配置键值映射 */
     public static final String ATTR_SETTINGS = "settings";
 
+    /** 当前登录管理员是否必须先修改密码 */
+    public static final String ATTR_MUST_CHANGE_PASSWORD = "mustChangePassword";
+
     /** 工单列表 */
     public static final String ATTR_TICKETS = "tickets";
 

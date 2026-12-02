@@ -69,10 +69,12 @@ docker compose up -d --build
 
 启动后访问管理后台：`http://localhost:8080/admin`
 
-默认管理员账号密码由环境变量控制（见 `docker-compose.yml`）：
-- `ADMIN_USERNAME`（默认 `admin`）
-- `ADMIN_PASSWORD`（默认 `admin123`，`docker-compose.yml` 中示例为 `change_me_123`，请务必修改）
+初始管理员账号密码**必须**通过环境变量设置，没有任何默认值（见 `docker-compose.yml`）：
+- `ADMIN_USERNAME`（必填，仅首次建库时使用）
+- `ADMIN_PASSWORD`（必填，不少于 12 位且不得为公开默认口令，仅首次建库时使用；未设置时应用拒绝启动）
 - `SECRET_ENCRYPTION_KEY`（必填，32 字节 Base64，生成命令 `openssl rand -base64 32`；用于加密库中的 Bot Token、Webhook Secret 与支付密钥，未配置时应用拒绝启动；丢失后已加密密钥无法读取，首次升级前请先备份 `data/`）
+
+首次登录后系统会强制要求修改管理员密码，改密前无法访问其他管理页面。
 
 ### 方式三：本地 Maven 运行
 

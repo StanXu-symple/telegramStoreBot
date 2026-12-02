@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS admin_user (
     password_hash TEXT NOT NULL,
     display_name  TEXT NOT NULL,
     enabled       INTEGER NOT NULL DEFAULT 1,
+    must_change_password INTEGER NOT NULL DEFAULT 0,
     created_at    TEXT NOT NULL,
     updated_at    TEXT NOT NULL
 );

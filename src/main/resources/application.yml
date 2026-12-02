@@ -1,12 +1,24 @@
 server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: native
+  servlet:
+    session:
+      # 会话 30 分钟无操作后失效；Cookie 仅通过 HTTPS 传输、JS 不可读、跨站只在顶级导航时发送。
+      # 本地纯 HTTP 开发时可将 SESSION_COOKIE_SECURE 设为 false，否则浏览器不会回传 Cookie 而无法登录。
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
 
 app:
   data-dir: ${APP_DATA_DIR:./data}
   default-admin:
-    username: ${ADMIN_USERNAME:admin}
-    password: ${ADMIN_PASSWORD:admin123}
+    # 初始管理员凭据仅在数据库首次建库（admin_user 表为空）时使用，此处不再提供任何默认值。
+    # 未设置、为空或等于公开默认口令时，应用启动即失败（见 AdminAccountService）；
+    # 已有数据库会忽略这两个变量，改密请走管理后台「修改管理员密码」。
+    username: ${ADMIN_USERNAME:}
+    password: ${ADMIN_PASSWORD:}
   telegram:
     api-base-url: ${TELEGRAM_API_BASE_URL:https://api.telegram.org}
 

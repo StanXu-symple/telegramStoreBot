@@ -29,6 +29,8 @@ flowchart LR
 
 > [!IMPORTANT]
 > **初始管理员密码仅在数据库首次建库（`admin_user` 表为空）时读取一次并写入 SQLite**。请首次登录管理后台后立即在后台修改密码；后续仅修改 `.env` 中的 `ADMIN_PASSWORD` 不会覆盖数据库中已存在的密码。
+> **首次登录强制改密**：首次建库创建的管理员账号在第一次登录时必须先修改密码（不少于 12 位），改密前无法访问其他管理页面。
+> **升级注意**：本次升级后，旧版本建库的管理员账号也会在下次登录时被强制要求改密（旧版本唯一的建号途径就是公开默认口令，须视为已泄露）。升级前请先备份 `store.db`；若忘记当前密码，可按本文档「七、常见故障排查」第 3 条重置。
 
 | 配置项 | 推荐值 / 路径 | 说明 |
 | :--- | :--- | :--- |
@@ -43,8 +45,8 @@ flowchart LR
 | **运行日志目录** | `/home/docker/telegramStoreBot/data/logs/` | 包含 `app.log`（全量滚动日志）与 `error.log`（错误日志） |
 | **管理后台入口** | `http://<服务器IP>:<HOST_PORT>/admin` | 未登录时自动跳转 `/login`，生产环境建议经 HTTPS 域名反代访问 |
 | **健康检查接口** | `http://127.0.0.1:<HOST_PORT>/actuator/health` | 正常返回 `{"status":"UP"}` |
-| **初始管理员账号** | `admin`（由 `ADMIN_USERNAME` 指定） | 首次启动自动创建 |
-| **初始管理员密码** | `<安装时输入或自动生成的 16 位随机密码>` | 严禁将真实密码提交至代码仓库；首次登录后请立即在后台修改 |
+| **初始管理员账号** | 由 `ADMIN_USERNAME` 指定（必填，无默认值） | 首次启动自动创建，首次登录强制改密 |
+| **初始管理员密码** | `<安装时输入或自动生成的 16 位随机密码>` | 不少于 12 位；严禁将真实密码提交至代码仓库；首次登录后请立即在后台修改 |
 
 ---
 
@@ -101,7 +103,7 @@ bash ~/kejilion.sh telegramStoreBot
 1. 选择当前网络环境（大陆服务器选 `1. CN`，海外服务器直接回车 `default`）。
 2. 在应用管理菜单输入 `1`（**安装**）。
 3. 输入对外服务端口（直接回车默认使用 `18081`，若被占用脚本会自动提示更换）。
-4. 输入初始管理员账号（回车默认 `admin`）与初始管理员密码（至少 6 位，直接回车将自动生成 16 位高强度随机密码并写入 `/home/docker/telegramStoreBot/.env`）。
+4. 输入初始管理员账号（回车默认 `admin`）与初始管理员密码（至少 12 位，直接回车将自动生成 16 位高强度随机密码并写入 `/home/docker/telegramStoreBot/.env`）。
 5. 等待镜像拉取与容器启动完成，终端将输出管理后台地址与初始登录信息。
 
 #### 3. 非交互式自动化部署（适用于 SSH 远程一键下发 / CI 脚本）
@@ -124,7 +126,7 @@ KJ_APP_NONINTERACTIVE=1 KJ_APP_ACTION=uninstall bash ~/kejilion.sh telegramStore
 | 环境变量名 | 默认值 | 用途说明 |
 | :--- | :--- | :--- |
 | `KJ_TGSTORE_ADMIN_USERNAME` | `admin` | 指定首次建库时的初始管理员用户名 |
-| `KJ_TGSTORE_ADMIN_PASSWORD` | 自动生成 16 位随机串 | 指定首次建库时的初始管理员密码（不少于 6 位，不含单引号） |
+| `KJ_TGSTORE_ADMIN_PASSWORD` | 自动生成 16 位随机串 | 指定首次建库时的初始管理员密码（不少于 12 位，不含单引号） |
 | `KJ_TGSTORE_IMAGE_REF` | 按环境自动选择 GHCR 源 | 显式覆盖容器镜像地址或固定历史 `sha-<Hash>` 标签 |
 | `KJ_TGSTORE_JAVA_OPTS` | `-Xms64m -Xmx256m` | 自定义容器内 JVM 启动参数 |
 | `KJ_TGSTORE_BUILD_FROM_SOURCE` | `0` | 设为 `1` 时跳过镜像拉取，直接在宿主机基于 `Dockerfile` 编译构建 |
@@ -185,9 +187,15 @@ services:
       TZ: ${TZ:-Asia/Shanghai}
       APP_DATA_DIR: /app/data
       SERVER_PORT: 8080
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      # 密钥加密主密钥：仅通过环境变量传入，绝不写入仓库；未配置时应用拒绝启动。
+      # Initial admin credentials (required, used once on first DB creation; an existing DB ignores them,
+      # change the password in the admin UI instead). Put them in .env (mode 600); never commit a real password.
+      # Compose errors out instead of starting if unset - never falls back to any default password.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME must be set in .env (initial admin username)}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env (initial admin password)}
+      # Secret-encryption master key: 32-byte Base64, env var only (generate: openssl rand -base64 32).
+      # App refuses to start without it; never commit it, put it in a committed .env, or log it.
+      # If lost, encrypted Bot Token / Webhook Secret / payment keys in the DB are unreadable
+      # and must be re-entered in the admin UI; back up ./data before first upgrade.
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
       JAVA_OPTS: ${JAVA_OPTS:--Xms64m -Xmx256m}
     volumes:
@@ -343,7 +351,7 @@ ssh <your-server> "tail -n 100 /home/docker/telegramStoreBot/data/logs/error.log
 2. **中国大陆服务器拉取镜像缓慢或失败**
    - 在 `CN` 模式下，`telegramStoreBot.conf` 默认使用 `ghcr.nju.edu.cn` 镜像源加速拉取，并在失败时自动回退至 `ghcr.io`。若两处均受限，可在有高速网络的机器上 `docker pull` + `docker save` 导入目标机，或通过 `KJ_TGSTORE_IMAGE_REF` 指定私有镜像仓库。
 3. **修改了 `.env` 中的 `ADMIN_PASSWORD` 重启后新密码仍不生效**
-   - `AdminAccountService` 仅在 `admin_user` 表记录数为 `0` 时使用环境变量初始化默认管理员。若忘记密码且需强制重置，可停止容器后删除 `admin_user` 表对应记录（重启后将按 `.env` 自动重建默认管理员）。
+   - `AdminAccountService` 仅在 `admin_user` 表记录数为 `0` 时使用环境变量初始化默认管理员。若忘记密码且需强制重置，可停止容器后删除 `admin_user` 表对应记录（重启后将按 `.env` 自动重建默认管理员）。重建的账号首次登录会被强制要求改密，新密码不少于 12 位。
 4. **Telegram 发送 `/start` 无任何响应**
    - 在后台「Bot 与支付配置」查看 Webhook 状态（`getWebhookInfo`）是否有 `last_error_message`；
    - 若服务器部署在中国大陆，确认后台已开启并正确配置可访问 `api.telegram.org` 的 HTTP 代理，且 Telegram 官方服务器能够从公网正常访问你的 HTTPS 域名（大陆境内服务器需注意域名备案及跨境网络连通性）；
