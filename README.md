@@ -39,7 +39,7 @@
 
 ## 数据卷目录结构
 
-Docker 启动后将容器内 `/app/data` 映射到宿主机 `./data`：
+Docker 启动后将容器内 `/app/data` 映射到宿主机 `${TGSTORE_HOST_DATA_DIR:-./data}`（通过 `kejilion.sh` 首次安装时可交互指定任意宿主机目录，如 `/root/telegramStoreBot`）：
 
 ```text
 data/

@@ -13,7 +13,7 @@ flowchart LR
     KJ["kejilion.sh telegramStoreBot"] --> Catalog["拉取 StanXu-symple/apps 配置"]
     Catalog --> Server["生产服务器自动编排运行"]
     GHCR --> Server
-    Server --> Volume["宿主机持久化卷 /home/docker/telegramStoreBot/data"]
+    Server --> Volume["自定义宿主机数据卷 TGSTORE_HOST_DATA_DIR -> /app/data"]
     Nginx["HTTPS 443 反向代理"] --> Server
     TG["Telegram 官方服务器 Webhook"] --> Nginx
 ```
@@ -21,7 +21,7 @@ flowchart LR
 ### 核心约定
 - **运行环境**：容器内置 `eclipse-temurin:17-jre`，无需在宿主机安装 JDK 或 Maven。
 - **单实例有状态架构**：使用嵌入式 **SQLite（WAL 模式）**，连接池固定为单连接（`maximum-pool-size: 1`），**严禁**将同一个 `store.db` 同时挂载给多个容器副本并发读写。
-- **统一数据归档**：遵循 `kejilion.sh` 规范，所有编排文件、环境变量、SQLite 数据库与滚动日志统一归档在 `/home/docker/telegramStoreBot` 目录下，便于整机备份与迁移。
+- **灵活数据卷挂载与免提示升级**：首次通过 `kejilion.sh` 安装时支持交互式手动选择宿主机数据卷挂载目录（支持 `~/` 展开，默认 `/home/docker/telegramStoreBot/data`，亦可指定如 `/root/telegramStoreBot` 等独立目录）；所选路径持久化在 `/home/docker/telegramStoreBot/.env` 的 `TGSTORE_HOST_DATA_DIR` 中，后续更新时自动复用无需重复填写。
 
 ---
 
@@ -39,12 +39,13 @@ flowchart LR
 | **容器镜像（CN 加速）** | `ghcr.nju.edu.cn/stanxu-symple/telegramstorebot:latest` | `CN` 环境自动启用南大 GHCR 镜像源，失败时自动回退 `ghcr.io` |
 | **容器名称** | `telegram-store-bot` | 配置 `restart: unless-stopped` 与容器内建 `HEALTHCHECK` |
 | **端口映射** | `0.0.0.0:${HOST_PORT:-18081} -> 8080/tcp` | 安装时可自定义端口，端口号持久化在 `/home/docker/telegram-store-bot_port.conf` 与 `.env` |
-| **应用工作目录** | `/home/docker/telegramStoreBot` | 存放项目编排文件、`docker-compose.yml`、`.env`、`data/` |
-| **环境变量文件** | `/home/docker/telegramStoreBot/.env`（权限 `600`） | 控制镜像源、端口、时区、初始账号与 JVM 内存上限（默认 `-Xms64m -Xmx256m`）；另可设置 `SECRET_ENCRYPTION_KEY`（见下）与 `SEED_DEMO_CATALOGUE`（见下） |
-| **密钥加密** | `SECRET_ENCRYPTION_KEY`（`.env` 中设置） | 数据库密钥类配置的加密密钥，生成方式：`openssl rand -base64 32`。**首次启动前设置**，切勿提交到代码仓库；丢失后已加密的配置将无法解密，须与数据库备份一并妥善保管。 |
+| **应用工作目录** | `/home/docker/telegramStoreBot` | 存放项目编排文件、`docker-compose.yml` 与 `.env` |
+| **宿主机数据卷目录** | `${TGSTORE_HOST_DATA_DIR}`（默认 `/home/docker/telegramStoreBot/data`） | 首次安装时可自由指定任意宿主机子目录（如 `/root/telegramStoreBot`）挂载至容器 `/app/data` |
+| **环境变量文件** | `/home/docker/telegramStoreBot/.env`（权限 `600`） | 持久化镜像源、端口、`TGSTORE_HOST_DATA_DIR`、初始账号密码、`SECRET_ENCRYPTION_KEY` 与 JVM 参数 |
+| **密钥加密** | `SECRET_ENCRYPTION_KEY`（`.env` 中设置） | 数据库密钥类配置的加密密钥（32 字节 Base64，`kejilion.sh` 首次安装时自动生成并持久化）。切勿提交到代码仓库；丢失后已加密的配置将无法解密，须与数据库备份一并妥善保管。 |
 | **演示目录种子** | `SEED_DEMO_CATALOGUE=false`（默认关闭） | 设为 `true` 时，启动时若商品目录为空则写入一份 Jk Digital 风格的演示目录（17 个演示商品，USD 演示价，卡密均为 `TEST-STUB-` 测试数据）。仅用于演示/测试环境，生产环境保持关闭；关闭开关不会删除已播种的数据，需在后台手动删除。 |
-| **SQLite 数据库** | `/home/docker/telegramStoreBot/data/sqlite/store.db` | 自动生成 `store.db-wal` 与 `store.db-shm` |
-| **运行日志目录** | `/home/docker/telegramStoreBot/data/logs/` | 包含 `app.log`（全量滚动日志）与 `error.log`（错误日志） |
+| **SQLite 数据库** | `${TGSTORE_HOST_DATA_DIR}/sqlite/store.db` | 自动生成 `store.db-wal` 与 `store.db-shm` |
+| **运行日志目录** | `${TGSTORE_HOST_DATA_DIR}/logs/` | 包含 `app.log`（全量滚动日志）与 `error.log`（错误日志） |
 | **管理后台入口** | `http://<服务器IP>:<HOST_PORT>/admin` | 未登录时自动跳转 `/login`，生产环境建议经 HTTPS 域名反代访问 |
 | **健康检查接口** | `http://127.0.0.1:<HOST_PORT>/actuator/health` | 正常返回 `{"status":"UP"}` |
 | **初始管理员账号** | 由 `ADMIN_USERNAME` 指定（必填，无默认值） | 首次启动自动创建，首次登录强制改密 |
@@ -105,21 +106,26 @@ bash ~/kejilion.sh telegramStoreBot
 1. 选择当前网络环境（大陆服务器选 `1. CN`，海外服务器直接回车 `default`）。
 2. 在应用管理菜单输入 `1`（**安装**）。
 3. 输入对外服务端口（直接回车默认使用 `18081`，若被占用脚本会自动提示更换）。
-4. 输入初始管理员账号（回车默认 `admin`）与初始管理员密码（至少 12 位，直接回车将自动生成 16 位高强度随机密码并写入 `/home/docker/telegramStoreBot/.env`）。
-5. 等待镜像拉取与容器启动完成，终端将输出管理后台地址与初始登录信息。
+4. **选择宿主机数据卷挂载目录**：直接回车使用默认路径 `/home/docker/telegramStoreBot/data`，或手动输入任意宿主机独立子目录（支持 `~/` 展开，例如 `/root/telegramStoreBot`）。后续执行 `2. 更新` 时将自动从 `.env` 复用该目录，无需再次填写。
+5. 输入初始管理员账号（回车默认 `admin`）与初始管理员密码（至少 12 位，直接回车将自动生成 24 位高强度随机密码并连同 32 字节 Base64 `SECRET_ENCRYPTION_KEY` 写入 `/home/docker/telegramStoreBot/.env`）。
+6. 等待镜像拉取与容器启动完成，终端将输出管理后台地址与初始登录信息。
 
 #### 3. 非交互式自动化部署（适用于 SSH 远程一键下发 / CI 脚本）
 
 无需进入交互式菜单，可通过环境变量直接完成安装、更新或卸载：
 
 ```bash
-# 非交互式一键安装（未指定密码时自动生成 16 位随机高强度密码并保存在 /home/docker/telegramStoreBot/.env）
+# 非交互式一键安装（默认挂载 /home/docker/telegramStoreBot/data，自动生成随机管理员密码与 SECRET_ENCRYPTION_KEY）
 KJ_APP_NONINTERACTIVE=1 KJ_APP_ACTION=install KJ_APP_PORT=18081 bash ~/kejilion.sh telegramStoreBot
 
-# 非交互式一键平滑升级（自动保留原有端口、管理员密码与数据卷）
+# 非交互式安装并指定自定义宿主机数据卷目录（如 /root/telegramStoreBot）
+KJ_APP_NONINTERACTIVE=1 KJ_APP_ACTION=install KJ_APP_PORT=18081 \
+  KJ_TGSTORE_HOST_DATA_DIR=/root/telegramStoreBot bash ~/kejilion.sh telegramStoreBot
+
+# 非交互式一键平滑升级（自动保留已绑定的数据卷目录、端口、管理员密码与 SECRET_ENCRYPTION_KEY）
 KJ_APP_NONINTERACTIVE=1 KJ_APP_ACTION=update bash ~/kejilion.sh telegramStoreBot
 
-# 非交互式完整卸载（停止删除容器、镜像并清理 /home/docker/telegramStoreBot）
+# 非交互式完整卸载（若数据卷位于 /home/docker/telegramStoreBot 之外，将自动保留外部数据目录以防误删）
 KJ_APP_NONINTERACTIVE=1 KJ_APP_ACTION=uninstall bash ~/kejilion.sh telegramStoreBot
 ```
 
@@ -127,8 +133,10 @@ KJ_APP_NONINTERACTIVE=1 KJ_APP_ACTION=uninstall bash ~/kejilion.sh telegramStore
 
 | 环境变量名 | 默认值 | 用途说明 |
 | :--- | :--- | :--- |
+| `KJ_TGSTORE_HOST_DATA_DIR` | `/home/docker/telegramStoreBot/data`（更新时读取 `.env`） | 显式指定或迁移宿主机数据卷挂载目录（须为绝对路径或 `~/` 开头子目录） |
 | `KJ_TGSTORE_ADMIN_USERNAME` | `admin` | 指定首次建库时的初始管理员用户名 |
-| `KJ_TGSTORE_ADMIN_PASSWORD` | 自动生成 16 位随机串 | 指定首次建库时的初始管理员密码（不少于 12 位，不含单引号） |
+| `KJ_TGSTORE_ADMIN_PASSWORD` | 自动生成 24 位随机串 | 指定首次建库时的初始管理员密码（不少于 12 位，不含单引号与公开默认口令） |
+| `KJ_TGSTORE_SECRET_ENCRYPTION_KEY` | 自动生成 32 字节 Base64 | 显式指定配置加密主密钥（迁移恢复备份时可传入原密钥） |
 | `KJ_TGSTORE_IMAGE_REF` | 按环境自动选择 GHCR 源 | 显式覆盖容器镜像地址或固定历史 `sha-<Hash>` 标签 |
 | `KJ_TGSTORE_JAVA_OPTS` | `-Xms64m -Xmx256m` | 自定义容器内 JVM 启动参数 |
 | `KJ_TGSTORE_BUILD_FROM_SOURCE` | `0` | 设为 `1` 时跳过镜像拉取，直接在宿主机基于 `Dockerfile` 编译构建 |
