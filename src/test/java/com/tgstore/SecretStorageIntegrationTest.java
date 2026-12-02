@@ -53,6 +53,8 @@ class SecretStorageIntegrationTest {
     static void registerProperties(DynamicPropertyRegistry registry) throws Exception {
         tempDataDir = Files.createTempDirectory("tg-store-secret-test-");
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
+        registry.add("app.default-admin.username", () -> TestAdminCredentials.USERNAME);
+        registry.add("app.default-admin.password", () -> TestAdminCredentials.PASSWORD);
         registry.add(SecretCrypto.ENV_SECRET_ENCRYPTION_KEY, () -> TEST_SECRET_ENCRYPTION_KEY);
     }
 

@@ -11,12 +11,12 @@ final class TestAdminCredentials {
 
     static final String USERNAME = "test-admin";
 
-    /** 随机生成的 24 位强密码（字母数字 + 符号），满足不少于 12 位的要求。 */
-    static final String PASSWORD = generateStrongPassword();
-
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String ALPHABET =
             "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%^&*";
+
+    /** 随机生成的 24 位强密码（字母数字 + 符号），满足不少于 12 位的要求。 */
+    static final String PASSWORD = generateStrongPassword();
 
     private TestAdminCredentials() {
     }

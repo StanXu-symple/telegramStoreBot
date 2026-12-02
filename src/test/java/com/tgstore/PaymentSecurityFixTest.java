@@ -3,6 +3,9 @@ package com.tgstore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.DataDirConstants;
+import com.tgstore.service.SecretCrypto;
+import java.security.SecureRandom;
+import java.util.Base64;
 import com.tgstore.constant.MessageConstants;
 import com.tgstore.constant.PaymentConstants;
 import com.tgstore.constant.SettingKeyConstants;
@@ -58,10 +61,17 @@ class PaymentSecurityFixTest {
 
     private static Path tempDataDir;
 
+    /** Test-only random encryption key (regenerated per run; never a real key). */
+    private static final String TEST_SECRET_ENCRYPTION_KEY = Base64.getEncoder()
+            .encodeToString(new SecureRandom().generateSeed(32));
+
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) throws Exception {
         tempDataDir = Files.createTempDirectory("tg-store-payfix-test-");
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
+        registry.add("app.default-admin.username", () -> TestAdminCredentials.USERNAME);
+        registry.add("app.default-admin.password", () -> TestAdminCredentials.PASSWORD);
+        registry.add(SecretCrypto.ENV_SECRET_ENCRYPTION_KEY, () -> TEST_SECRET_ENCRYPTION_KEY);
     }
 
     @Autowired
