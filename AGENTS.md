@@ -19,7 +19,7 @@
   - `com.tgstore.service`：核心业务逻辑（订单、商品卡密、用户余额、支付签名、系统配置、仪表盘、Web 商城编排）
   - `com.tgstore.telegram`：Telegram Bot API HTTP 客户端、Webhook 入口与菜单交互流转
 - **前端工程目录**：
-  - `frontend-shop/`：Web 前台商城独立 Vue 3 + Vite 单页应用（构建时打包为纯离线静态产物 `/app/web-shop`，禁止在运行时加载外网 CDN）。
+  - `frontend-shop/`：Web 前台商城独立 Vue 3 + Vite 单页应用（构建时打包为纯离线静态产物 `/app/web-shop`，禁止在运行时加载外网 CDN）。**凡涉及 `frontend-shop/` 的页面新增、组件开发或样式修改，编码前必须先完整阅读 `frontend-shop/DESIGN.md` 与 `frontend-shop/src/styles/gilt.css`，严格遵循流金（Gilt）设计规范**（仅后端或管理后台改动无需加载）。
 - **持久化数据卷约束**：
   - 统一通过 `app.data-dir`（环境变量 `APP_DATA_DIR`，容器内固定 `/app/data`）挂载。
   - `${APP_DATA_DIR}/sqlite/store.db`：SQLite 数据库文件（WAL 模式）。
@@ -37,7 +37,7 @@
 | **数据库** | **SQLite**（`org.xerial:sqlite-jdbc` + `hibernate-community-dialects`） | **严禁**擅自引入 MySQL / PostgreSQL / Redis 等外部有状态组件；Hikari 连接池保持单连接（`maximum-pool-size: 1`）并启用 `journal_mode=WAL` 与 `busy_timeout=5000`；表结构由 `src/main/resources/schema.sql` 显式维护，`spring.jpa.hibernate.ddl-auto` 固定为 `none`；`LocalDateTime` 统一经 `LocalDateTimeAttributeConverter` 以 ISO-8601 字符串存储 |
 | **Telegram 接入** | **Webhook 模式**（`POST /api/telegram/webhook`） | 必须校验请求头 `X-Telegram-Bot-Api-Secret-Token`（常量时间比较）；Bot Token、Webhook URL、代理设置必须支持在管理后台热更新，禁止写死在代码或要求重启生效 |
 | **管理端前端** | **Thymeleaf + 原生静态 CSS**（`static/css/admin.css`） | **禁止**引入外网 CDN（Bootstrap/Tailwind/Google Fonts 等），确保离线/内网环境直接可用；所有管理端 POST 表单必须通过 `th:action` 自动携带 CSRF Token |
-| **Web 商城前端** | **Vue 3 + Vite + Vue Router**（`frontend-shop/`） | 构建期编译为纯静态文件由容器内 Nginx 商城独立端口直出，运行时**禁止**依赖任何外网字体/图标 CDN；所有写接口强制携带 `X-Requested-With: XMLHttpRequest` |
+| **Web 商城前端** | **Vue 3 + Vite + Vue Router**（`frontend-shop/`） | 构建期编译为纯静态文件由容器内 Nginx 商城独立端口直出，运行时**禁止**依赖任何外网字体/图标 CDN；所有写接口强制携带 `X-Requested-With: XMLHttpRequest`；**所有页面与样式变更必须严格遵循 `frontend-shop/DESIGN.md`（流金 Gilt 主题），禁止引入外部 UI/CSS 框架或硬编码破坏 `html.dark` 暗色模式的色值** |
 | **部署与 CI/CD** | **Docker 多阶段构建（Node + Maven + JRE/Nginx） + Docker Compose + GitHub Actions** | 容器镜像基于 `eclipse-temurin:17-jre` 并内嵌双端口 Nginx（端口 A 仅暴露 Vue 商城与 `/api/shop/**`，端口 B 暴露管理后台 `/admin` 与 Webhook/支付回调，内部反代 `127.0.0.1` Spring Boot）；必须声明 `VOLUME ["/app/data"]`；禁止把数据库或日志写到容器临时层 |
 | **安全与事务** | 金额统一使用 `BigDecimal`；状态变更与库存/余额操作使用 `@Transactional` | 禁止使用 `double`/`float` 计算金额；对外回调接口（`/api/telegram/webhook`、`/api/payments/**`）必须做签名或密钥验签，禁止裸奔放行；HTML 格式 Telegram 消息必须先做 HTML 转义 |
 
