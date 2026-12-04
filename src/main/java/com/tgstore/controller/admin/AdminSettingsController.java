@@ -89,6 +89,7 @@ public class AdminSettingsController {
      */
     @PostMapping(ApiPathConstants.SETTINGS_STORE_SUB)
     public String saveStoreSettings(@RequestParam(required = false) String storeName,
+                                    @RequestParam(required = false) String webStoreName,
                                     @RequestParam(required = false) String storeCurrency,
                                     @RequestParam(required = false) String orderExpireMinutes,
                                     @RequestParam(required = false) String categoryColumns,
@@ -99,6 +100,9 @@ public class AdminSettingsController {
                                     RedirectAttributes redirectAttributes) {
         Map<String, String> values = new LinkedHashMap<>();
         values.put(SettingKeyConstants.STORE_NAME, keepIfBlank(SettingKeyConstants.STORE_NAME, storeName));
+        if (webStoreName != null) {
+            values.put(SettingKeyConstants.WEB_STORE_NAME, keepIfBlank(SettingKeyConstants.WEB_STORE_NAME, webStoreName));
+        }
         values.put(SettingKeyConstants.STORE_CURRENCY, keepIfBlank(SettingKeyConstants.STORE_CURRENCY, storeCurrency));
         values.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES,
                 keepIfBlank(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES, orderExpireMinutes));

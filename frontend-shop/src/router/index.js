@@ -12,7 +12,7 @@ import { shopState } from '../stores/shopState'
 
 // Web 前台商城路由表（HTML5 History 模式，由容器内商城端口 Nginx try_files 兜底）
 const routes = [
-  { path: '/', name: 'home', component: HomeView, meta: { title: '严选数字会员商城' } },
+  { path: '/', name: 'home', component: HomeView, meta: { title: '' } },
   { path: '/products', name: 'products', component: ProductsView, meta: { title: '商品中心' } },
   { path: '/products/:id', name: 'productDetail', component: ProductDetailView, meta: { title: '商品详情' } },
   { path: '/cart', name: 'cart', component: CartView, meta: { title: '购物车' } },

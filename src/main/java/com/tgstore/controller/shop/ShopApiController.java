@@ -89,7 +89,7 @@ public class ShopApiController {
      */
     @GetMapping(ApiPathConstants.SHOP_BOOTSTRAP_SUB)
     public BootstrapDto bootstrap(HttpServletRequest request) {
-        String storeName = settingService.get(SettingKeyConstants.STORE_NAME, SettingKeyConstants.DEFAULT_STORE_NAME);
+        String storeName = settingService.get(SettingKeyConstants.WEB_STORE_NAME, SettingKeyConstants.DEFAULT_WEB_STORE_NAME);
         String storeCurrency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
         String currencySymbol = webStoreService.resolveCurrencySymbol(storeCurrency);
         String botLink = resolveBotLink();

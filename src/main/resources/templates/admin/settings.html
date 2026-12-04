@@ -78,9 +78,14 @@
                         <div class="form-grid"
                              th:with="curCategoryCols=${!#strings.isEmpty(settings['bot.category_columns']) ? settings['bot.category_columns'] : '2'}">
                             <div class="form-group">
-                                <label for="settingStoreName">商城名称</label>
+                                <label for="settingStoreName">机器人与后台商城名称</label>
                                 <input id="settingStoreName" type="text" name="storeName"
                                        th:value="${settings['store.name']}" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="settingWebStoreName">Web 前台商城名称（Vue 商城展示）</label>
+                                <input id="settingWebStoreName" type="text" name="webStoreName"
+                                       th:value="${!#strings.isEmpty(settings['store.web_name']) ? settings['store.web_name'] : 'StanStore'}" required>
                             </div>
                             <div class="form-group">
                                 <label for="settingStoreCurrency">基础计价货币（如 USD / CNY）</label>

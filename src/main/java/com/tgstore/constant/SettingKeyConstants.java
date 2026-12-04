@@ -30,8 +30,11 @@ public final class SettingKeyConstants {
 
     // ==================== 商城基础配置键 ====================
 
-    /** 商城名称 */
+    /** 商城名称（机器人与管理后台） */
     public static final String STORE_NAME = "store.name";
+
+    /** Web 前台商城独立品牌名称 */
+    public static final String WEB_STORE_NAME = "store.web_name";
 
     /** 基础计价货币（如 CNY / USD） */
     public static final String STORE_CURRENCY = "store.currency";
@@ -194,6 +197,12 @@ public final class SettingKeyConstants {
 
     /** 默认商城名称 */
     public static final String DEFAULT_STORE_NAME = "Telegram 数字商城";
+
+    /** 默认 Web 前台商城品牌名称 */
+    public static final String DEFAULT_WEB_STORE_NAME = "StanStore";
+
+    /** Web 前台商城名称配置项说明 */
+    public static final String DESC_WEB_STORE_NAME = "Web 前台商城名称";
 
     /** 默认基础计价货币（Jk Digital 为 USD；仅影响新安装，已有数据库的 store.currency 不变） */
     public static final String DEFAULT_CURRENCY = "USD";

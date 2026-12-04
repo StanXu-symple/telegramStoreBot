@@ -90,6 +90,8 @@ public class SystemSettingService {
         Map<String, SettingDefault> defaults = new LinkedHashMap<>();
         defaults.put(SettingKeyConstants.STORE_NAME,
                 new SettingDefault(SettingKeyConstants.DEFAULT_STORE_NAME, SettingKeyConstants.CATEGORY_STORE, "商城名称"));
+        defaults.put(SettingKeyConstants.WEB_STORE_NAME,
+                new SettingDefault(SettingKeyConstants.DEFAULT_WEB_STORE_NAME, SettingKeyConstants.CATEGORY_STORE, SettingKeyConstants.DESC_WEB_STORE_NAME));
         defaults.put(SettingKeyConstants.STORE_CURRENCY,
                 new SettingDefault(SettingKeyConstants.DEFAULT_CURRENCY, SettingKeyConstants.CATEGORY_STORE, "基础计价货币（如 CNY / USD）"));
         defaults.put(SettingKeyConstants.STORE_ORDER_EXPIRE_MINUTES,

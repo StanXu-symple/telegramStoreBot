@@ -6,7 +6,7 @@ const THEME_KEY = 'tg_shop_theme'
 // 全局响应式商城状态（品牌信息、货币符号、购物车角标、深浅主题与全局轻提示）
 export const shopState = reactive({
   loaded: false,
-  storeName: '数字会员商城',
+  storeName: 'StanStore',
   storeCurrency: 'USD',
   currencySymbol: '$',
   botLink: '',
@@ -80,7 +80,7 @@ export async function copyToClipboard(text, successHint = '已复制到剪贴板
 export async function loadBootstrap() {
   try {
     const data = await shopApi.bootstrap()
-    shopState.storeName = data.storeName || '数字会员商城'
+    shopState.storeName = data.storeName || 'StanStore'
     shopState.storeCurrency = data.storeCurrency || 'USD'
     shopState.currencySymbol = data.currencySymbol || '$'
     shopState.botLink = data.botLink || ''

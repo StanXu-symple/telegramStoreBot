@@ -117,6 +117,7 @@ class WebStoreFlowIntegrationTest {
         // 2. 商城公开 API 均可免登录访问，而内部根路径 / 与 /admin 均强制要求管理员鉴权跳转登录页
         mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_BOOTSTRAP_SUB))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.storeName").value(SettingKeyConstants.DEFAULT_WEB_STORE_NAME))
                 .andExpect(jsonPath("$.cartCount").value(0))
                 .andExpect(jsonPath("$.pinnedNotice.title").value("购物提示：新品已上架"));
 

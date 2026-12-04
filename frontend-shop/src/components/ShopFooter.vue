@@ -81,6 +81,6 @@ import { shopState } from '../stores/shopState'
 const route = useRoute()
 const brandInitial = computed(() => {
   const n = (shopState.storeName || '').trim()
-  return n ? n.slice(0, 1).toUpperCase() : 'M'
+  return n ? n.slice(0, 1).toUpperCase() : 'S'
 })
 </script>
