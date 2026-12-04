@@ -31,6 +31,9 @@ public final class SettingKeyConstants {
     /** Web 商城邮件发信（SMTP）配置分类 */
     public static final String CATEGORY_SMTP = "SMTP";
 
+    /** Web 商城人机验证防刷配置分类 */
+    public static final String CATEGORY_CAPTCHA = "CAPTCHA";
+
     // ==================== 商城基础配置键 ====================
 
     /** 商城名称（机器人与管理后台） */
@@ -263,6 +266,50 @@ public final class SettingKeyConstants {
 
     /** JavaMail 属性：写入超时毫秒 */
     public static final String MAIL_PROP_WRITE_TIMEOUT = "mail.smtp.writetimeout";
+
+    // ==================== Web 商城双模人机验证配置键 ====================
+
+    /** 人机验证模式配置键（POW = 内置自托管工作量证明兜底；TURNSTILE = Cloudflare Turnstile 云端无感验证） */
+    public static final String CAPTCHA_MODE = "captcha.mode";
+
+    /** Cloudflare Turnstile 前端站点公钥（Site Key） */
+    public static final String CAPTCHA_TURNSTILE_SITE_KEY = "captcha.turnstile.site_key";
+
+    /** Cloudflare Turnstile 后端验签私钥（Secret Key，AES-256-GCM 加密存储） */
+    public static final String CAPTCHA_TURNSTILE_SECRET_KEY = "captcha.turnstile.secret_key";
+
+    /** 内置自托管 PoW 挑战签名密钥（自动随机生成并加密存储） */
+    public static final String CAPTCHA_HMAC_SECRET = "captcha.hmac_secret";
+
+    /** 内置 PoW 挑战签发到提交的最小物理耗时（毫秒，拦截瞬时自动化脚本） */
+    public static final String CAPTCHA_MIN_ELAPSED_MS = "captcha.min_elapsed_ms";
+
+    /** 人机验证模式值：内置自托管流金 PoW 工作量证明 */
+    public static final String CAPTCHA_MODE_POW = "POW";
+
+    /** 人机验证模式值：Cloudflare Turnstile 云端无感验证 */
+    public static final String CAPTCHA_MODE_TURNSTILE = "TURNSTILE";
+
+    /** 人机验证模式值：显式关闭（仅限受控内部压测，生产默认 POW） */
+    public static final String CAPTCHA_MODE_OFF = "OFF";
+
+    /** 默认最小交互耗时字符串（毫秒） */
+    public static final String DEFAULT_CAPTCHA_MIN_ELAPSED_MS_STR = "250";
+
+    /** 人机验证模式配置说明 */
+    public static final String DESC_CAPTCHA_MODE = "Web 商城人机验证模式（POW / TURNSTILE）";
+
+    /** Turnstile 公钥配置说明 */
+    public static final String DESC_CAPTCHA_TURNSTILE_SITE_KEY = "Cloudflare Turnstile Site Key";
+
+    /** Turnstile 私钥配置说明 */
+    public static final String DESC_CAPTCHA_TURNSTILE_SECRET_KEY = "Cloudflare Turnstile Secret Key";
+
+    /** PoW 挑战 HMAC 密钥配置说明 */
+    public static final String DESC_CAPTCHA_HMAC_SECRET = "内置自托管 PoW 挑战签名密钥";
+
+    /** 最小物理耗时配置说明 */
+    public static final String DESC_CAPTCHA_MIN_ELAPSED_MS = "人机验证最小物理交互耗时（毫秒）";
 
     // ==================== 默认配置值 ====================
 

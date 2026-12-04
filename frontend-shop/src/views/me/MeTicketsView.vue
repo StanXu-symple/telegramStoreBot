@@ -38,6 +38,7 @@
             placeholder="请附上相关订单号与具体现象，方便客服第一时间为您核查处理"
           ></textarea>
         </div>
+        <HumanVerifyBox ref="captchaRef" v-model="captchaPayload" />
         <button type="submit" class="gt-btn-gold gt-sheen" :disabled="creating">
           {{ creating ? '正在提交...' : '📨 提交工单' }}
         </button>
@@ -123,6 +124,7 @@
 import { ref, onMounted } from 'vue'
 import { shopApi } from '../../api/shop'
 import { showToast } from '../../stores/shopState'
+import HumanVerifyBox from '../../components/HumanVerifyBox.vue'
 
 const tickets = ref([])
 const activeDetail = ref(null)
@@ -131,6 +133,8 @@ const content = ref('')
 const replyText = ref('')
 const creating = ref(false)
 const errorMsg = ref('')
+const captchaRef = ref(null)
+const captchaPayload = ref({ captchaToken: '', honeypot: '' })
 
 async function loadTickets() {
   errorMsg.value = ''
@@ -155,14 +159,22 @@ async function handleCreate() {
   creating.value = true
   errorMsg.value = ''
   try {
-    const created = await shopApi.createTicket({ subject: subject.value, content: content.value })
+    const humanCheck = captchaRef.value ? await captchaRef.value.ensurePayload() : captchaPayload.value
+    const created = await shopApi.createTicket({
+      subject: subject.value,
+      content: content.value,
+      captchaToken: humanCheck.captchaToken,
+      honeypot: humanCheck.honeypot
+    })
     subject.value = ''
     content.value = ''
     showToast('工单已提交，客服将尽快回复')
+    captchaRef.value?.reset()
     await loadTickets()
     await openTicket(created.bareTicketNo)
   } catch (e) {
     errorMsg.value = e.message || '提交工单失败'
+    captchaRef.value?.reset()
   } finally {
     creating.value = false
   }

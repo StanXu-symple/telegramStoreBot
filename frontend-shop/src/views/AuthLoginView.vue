@@ -58,13 +58,15 @@
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; font-size: 13px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px;">
             <label style="display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); cursor: pointer;">
               <input v-model="rememberMe" type="checkbox" style="accent-color: var(--gold);" />
               <span>记住邮箱</span>
             </label>
             <RouterLink to="/auth/forgot" style="color: var(--gold-strong); font-weight: 600;">忘记密码？</RouterLink>
           </div>
+
+          <HumanVerifyBox ref="captchaRef" v-model="captchaPayload" />
 
           <button
             type="submit"
@@ -91,6 +93,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { shopApi } from '../api/shop'
 import { shopState, showToast } from '../stores/shopState'
+import HumanVerifyBox from '../components/HumanVerifyBox.vue'
 
 const SAVED_EMAIL_KEY = 'tg_shop_saved_email'
 
@@ -103,6 +106,8 @@ const showPwd = ref(false)
 const rememberMe = ref(true)
 const errorMsg = ref('')
 const submitting = ref(false)
+const captchaRef = ref(null)
+const captchaPayload = ref({ captchaToken: '', honeypot: '' })
 
 const registerLink = computed(() => {
   const redirect = route.query.redirect
@@ -130,7 +135,13 @@ async function handleLogin() {
   submitting.value = true
   errorMsg.value = ''
   try {
-    const res = await shopApi.login({ email: email.value, password: password.value })
+    const humanCheck = captchaRef.value ? await captchaRef.value.ensurePayload() : captchaPayload.value
+    const res = await shopApi.login({
+      email: email.value,
+      password: password.value,
+      captchaToken: humanCheck.captchaToken,
+      honeypot: humanCheck.honeypot
+    })
     shopState.currentUser = res.user || null
     shopState.cartCount = res.cartCount || 0
     try {
@@ -144,6 +155,7 @@ async function handleLogin() {
     router.replace(resolveRedirectTarget())
   } catch (e) {
     errorMsg.value = e.message || '登录失败'
+    captchaRef.value?.reset()
   } finally {
     submitting.value = false
   }

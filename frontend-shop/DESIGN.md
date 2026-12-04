@@ -17,7 +17,7 @@
 ## 2. 强制红线（严禁事项）
 
 1. **禁止引入第三方 UI/CSS/图标框架与外网 CDN**：
-   - 严禁安装或引入 Tailwind CSS、Element Plus、Naive UI、Ant Design Vue、Bootstrap、Lucide/FontAwesome 包或任何 Google Fonts 外链；保持 `package.json` 极简（仅 Vue 3 + Vue Router），确保容器内纯离线运行。
+   - 严禁安装或引入 Tailwind CSS、Element Plus、Naive UI、Ant Design Vue、Bootstrap、Lucide/FontAwesome 包或任何 Google Fonts 外链；保持 `package.json` 极简（仅 Vue 3 + Vue Router），确保容器内纯离线运行（唯一例外：管理员在后台显式切换至 Cloudflare Turnstile 人机验证模式时，按需动态加载官方 `challenges.cloudflare.com` 脚本；默认自托管 PoW 模式保持 100% 离线）。
 2. **禁止风格漂移与后台串味**：
    - 严禁使用通用 SaaS 蓝紫配色（如 `#2563eb`、`#6366f1`、紫蓝渐变等），严禁照搬管理后台 `admin.css` 的视觉样式，严禁在前台任何位置暴露 `/admin` 路径或后台入口。
 3. **禁止破坏暗色模式的硬编码色值**：

@@ -51,6 +51,8 @@
             />
           </div>
 
+          <HumanVerifyBox ref="captchaRef" v-model="captchaPayload" />
+
           <button
             type="submit"
             class="gt-btn-gold gt-sheen"
@@ -99,6 +101,7 @@ import { ref, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { shopApi } from '../api/shop'
 import { shopState, showToast } from '../stores/shopState'
+import HumanVerifyBox from '../components/HumanVerifyBox.vue'
 
 const router = useRouter()
 
@@ -109,6 +112,8 @@ const errorMsg = ref('')
 const sendingCode = ref(false)
 const submitting = ref(false)
 const cooldown = ref(0)
+const captchaRef = ref(null)
+const captchaPayload = ref({ captchaToken: '', honeypot: '' })
 
 let cooldownTimer = null
 
@@ -136,11 +141,14 @@ async function handleSendCode() {
   sendingCode.value = true
   errorMsg.value = ''
   try {
-    const res = await shopApi.sendEmailCode(email.value, 'RESET_PASSWORD')
+    const humanCheck = captchaRef.value ? await captchaRef.value.ensurePayload() : captchaPayload.value
+    const res = await shopApi.sendEmailCode(email.value, 'RESET_PASSWORD', humanCheck)
     showToast(res.message || '验证码已发送')
     startCooldown()
+    captchaRef.value?.reset()
   } catch (e) {
     errorMsg.value = e.message || '发送验证码失败'
+    captchaRef.value?.reset()
   } finally {
     sendingCode.value = false
   }
@@ -151,15 +159,19 @@ async function handleReset() {
   submitting.value = true
   errorMsg.value = ''
   try {
+    const humanCheck = captchaRef.value ? await captchaRef.value.ensurePayload() : captchaPayload.value
     const res = await shopApi.forgotPassword({
       email: email.value,
       emailCode: emailCode.value,
-      newPassword: newPassword.value
+      newPassword: newPassword.value,
+      captchaToken: humanCheck.captchaToken,
+      honeypot: humanCheck.honeypot
     })
     showToast(res.message || '密码已重置，请登录')
     router.push('/auth/login')
   } catch (e) {
     errorMsg.value = e.message || '重置密码失败'
+    captchaRef.value?.reset()
   } finally {
     submitting.value = false
   }

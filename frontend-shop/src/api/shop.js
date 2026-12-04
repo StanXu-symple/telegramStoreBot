@@ -49,8 +49,9 @@ async function request(path, options = {}) {
 }
 
 export const shopApi = {
-  // 公开预览接口
+  // 公开预览与人机验证挑战接口
   bootstrap: () => request('/bootstrap'),
+  captchaChallenge: () => request('/captcha/challenge'),
   home: (categoryId) => request(categoryId ? `/home?categoryId=${encodeURIComponent(categoryId)}` : '/home'),
   products: ({ categoryId, keyword, delivery } = {}) => {
     const qs = new URLSearchParams()
@@ -63,8 +64,17 @@ export const shopApi = {
   productDetail: (id) => request(`/products/${encodeURIComponent(id)}`),
   announcements: (type) => request(type ? `/announcements?type=${encodeURIComponent(type)}` : '/announcements'),
 
-  // 会员认证接口
-  sendEmailCode: (email, purpose) => request('/auth/send-code', { method: 'POST', body: { email, purpose } }),
+  // 会员认证接口（均携带双模人机验证令牌与反 AI 蜜罐字段）
+  sendEmailCode: (email, purpose, humanCheck = {}) =>
+    request('/auth/send-code', {
+      method: 'POST',
+      body: {
+        email,
+        purpose,
+        captchaToken: humanCheck.captchaToken || '',
+        honeypot: humanCheck.honeypot || ''
+      }
+    }),
   register: (payload) => request('/auth/register', { method: 'POST', body: payload }),
   login: (payload) => request('/auth/login', { method: 'POST', body: payload }),
   logout: () => request('/auth/logout', { method: 'POST' }),
@@ -105,7 +115,15 @@ export const shopApi = {
   meAffiliate: () => request('/me/affiliate'),
   enableAffiliate: () => request('/me/affiliate/enable', { method: 'POST' }),
   meGiftCards: () => request('/me/gift-cards'),
-  redeemGiftCard: (cardCode) => request('/me/gift-cards/redeem', { method: 'POST', body: { cardCode } }),
+  redeemGiftCard: (cardCode, humanCheck = {}) =>
+    request('/me/gift-cards/redeem', {
+      method: 'POST',
+      body: {
+        cardCode,
+        captchaToken: humanCheck.captchaToken || '',
+        honeypot: humanCheck.honeypot || ''
+      }
+    }),
   meSecurity: () => request('/me/security'),
   changePassword: (payload) => request('/me/security/password', { method: 'POST', body: payload }),
   createTelegramBindCode: () => request('/me/security/telegram-bind', { method: 'POST' }),

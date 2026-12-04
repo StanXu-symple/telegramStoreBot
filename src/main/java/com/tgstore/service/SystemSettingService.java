@@ -40,7 +40,9 @@ public class SystemSettingService {
             SettingKeyConstants.BOT_WEBHOOK_SECRET,
             SettingKeyConstants.PAY_USDT_CALLBACK_SECRET,
             SettingKeyConstants.PAY_GATEWAY_SECRET_KEY,
-            SettingKeyConstants.SMTP_PASSWORD);
+            SettingKeyConstants.SMTP_PASSWORD,
+            SettingKeyConstants.CAPTCHA_TURNSTILE_SECRET_KEY,
+            SettingKeyConstants.CAPTCHA_HMAC_SECRET);
 
     /** 密钥掩码前缀（仅展示用，页面上只出现掩码，永不出现明文） */
     public static final String SECRET_MASK_PREFIX = "••••";
@@ -212,6 +214,18 @@ public class SystemSettingService {
                 new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_FROM));
         defaults.put(SettingKeyConstants.SMTP_SSL_ENABLED,
                 new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_SSL_ENABLED));
+
+        String randomCaptchaSecret = generateSecret();
+        defaults.put(SettingKeyConstants.CAPTCHA_MODE,
+                new SettingDefault(SettingKeyConstants.CAPTCHA_MODE_POW, SettingKeyConstants.CATEGORY_CAPTCHA, SettingKeyConstants.DESC_CAPTCHA_MODE));
+        defaults.put(SettingKeyConstants.CAPTCHA_TURNSTILE_SITE_KEY,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_CAPTCHA, SettingKeyConstants.DESC_CAPTCHA_TURNSTILE_SITE_KEY));
+        defaults.put(SettingKeyConstants.CAPTCHA_TURNSTILE_SECRET_KEY,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_CAPTCHA, SettingKeyConstants.DESC_CAPTCHA_TURNSTILE_SECRET_KEY));
+        defaults.put(SettingKeyConstants.CAPTCHA_HMAC_SECRET,
+                new SettingDefault(randomCaptchaSecret, SettingKeyConstants.CATEGORY_CAPTCHA, SettingKeyConstants.DESC_CAPTCHA_HMAC_SECRET));
+        defaults.put(SettingKeyConstants.CAPTCHA_MIN_ELAPSED_MS,
+                new SettingDefault(SettingKeyConstants.DEFAULT_CAPTCHA_MIN_ELAPSED_MS_STR, SettingKeyConstants.CATEGORY_CAPTCHA, SettingKeyConstants.DESC_CAPTCHA_MIN_ELAPSED_MS));
 
         LocalDateTime now = LocalDateTime.now();
         for (Map.Entry<String, SettingDefault> entry : defaults.entrySet()) {

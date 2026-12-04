@@ -274,6 +274,9 @@ public final class AdminViewConstants {
     /** 设置页主 Tab：邮件发信（SMTP） */
     public static final String SETTINGS_TAB_SMTP = "smtp";
 
+    /** 设置页主 Tab：人机验证防刷（Turnstile / PoW） */
+    public static final String SETTINGS_TAB_CAPTCHA = "captcha";
+
     /** SMTP 授权码掩码展示属性键 */
     public static final String ATTR_SMTP_PASSWORD_MASKED = "smtpPasswordMasked";
 

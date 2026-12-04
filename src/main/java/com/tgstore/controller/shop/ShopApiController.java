@@ -40,6 +40,7 @@ import com.tgstore.service.SystemSettingService;
 import com.tgstore.service.TgUserService;
 import com.tgstore.service.TicketService;
 import com.tgstore.service.WebAccountService;
+import com.tgstore.service.WebCaptchaService;
 import com.tgstore.service.WebMailService;
 import com.tgstore.service.WebStoreService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -88,6 +89,7 @@ public class ShopApiController {
     private final SystemSettingService settingService;
     private final WebStoreService webStoreService;
     private final WebAccountService webAccountService;
+    private final WebCaptchaService webCaptchaService;
     private final WebMailService webMailService;
     private final TgUserService tgUserService;
     private final MembershipService membershipService;
@@ -103,6 +105,7 @@ public class ShopApiController {
                              SystemSettingService settingService,
                              WebStoreService webStoreService,
                              WebAccountService webAccountService,
+                             WebCaptchaService webCaptchaService,
                              WebMailService webMailService,
                              TgUserService tgUserService,
                              MembershipService membershipService,
@@ -117,6 +120,7 @@ public class ShopApiController {
         this.settingService = settingService;
         this.webStoreService = webStoreService;
         this.webAccountService = webAccountService;
+        this.webCaptchaService = webCaptchaService;
         this.webMailService = webMailService;
         this.tgUserService = tgUserService;
         this.membershipService = membershipService;
@@ -150,6 +154,7 @@ public class ShopApiController {
         HttpSession session = request.getSession(false);
         Optional<WebAccount> currentAccount = resolveOptionalAccount(session);
         int cartCount = currentAccount.isPresent() ? calculateCartCount(session) : 0;
+        WebCaptchaService.CaptchaPublicConfig captchaConfig = webCaptchaService.getPublicConfig();
 
         return new BootstrapDto(
                 storeName,
@@ -163,9 +168,22 @@ public class ShopApiController {
                 pinnedNotice,
                 settingService.isTestModeEnabled(),
                 webMailService.isEmailVerificationEnabled(),
+                captchaConfig.mode(),
+                captchaConfig.turnstileSiteKey(),
                 ShopViewConstants.EMAIL_COMMON_SUFFIXES,
                 currentAccount.map(this::toMemberSummaryDto).orElse(null)
         );
+    }
+
+    /**
+     * 签发自托管流金 SHA-256 工作量证明（PoW）人机验证挑战。
+     *
+     * @param request HTTP 请求（用于绑定真实客户端 IP 与动态风险难度）
+     * @return PoW 挑战参数与服务端签名
+     */
+    @GetMapping(ApiPathConstants.SHOP_CAPTCHA_CHALLENGE_SUB)
+    public WebCaptchaService.PowChallengeDto captchaChallenge(HttpServletRequest request) {
+        return webCaptchaService.createPowChallenge(LoginAttemptService.resolveClientIp(request));
     }
 
     /**
@@ -251,7 +269,7 @@ public class ShopApiController {
     // ==================== 2. 会员认证接口（注册 / 登录 / 找回密码 / 退出） ====================
 
     /**
-     * 发送注册或找回密码 6 位邮箱验证码（仅在后台启用 SMTP 时可用）。
+     * 发送注册或找回密码 6 位邮箱验证码（仅在后台启用 SMTP 时可用，强制校验双模人机验证与反 AI 蜜罐）。
      */
     @PostMapping(ApiPathConstants.SHOP_AUTH_SEND_CODE_SUB)
     public Map<String, Object> sendEmailCode(@RequestBody SendCodeRequest req, HttpServletRequest request) {
@@ -259,8 +277,9 @@ public class ShopApiController {
         if (req == null || req.purpose() == null) {
             throw new IllegalArgumentException(MessageConstants.ERR_WEB_EMAIL_INVALID);
         }
-        EmailCodePurpose purpose = EmailCodePurpose.valueOf(req.purpose().trim().toUpperCase(Locale.ROOT));
         String clientIp = LoginAttemptService.resolveClientIp(request);
+        webCaptchaService.verifyHumanCheck(req.captchaToken(), req.honeypot(), clientIp);
+        EmailCodePurpose purpose = EmailCodePurpose.valueOf(req.purpose().trim().toUpperCase(Locale.ROOT));
         webMailService.sendVerificationCode(req.email(), purpose, clientIp);
         return Map.of(
                 ShopViewConstants.JSON_OK, true,
@@ -269,7 +288,7 @@ public class ShopApiController {
     }
 
     /**
-     * 注册新会员并自动建立登录会话（轮换 Session ID 防止会话固定攻击）。
+     * 注册新会员并自动建立登录会话（强制校验双模人机验证与反 AI 蜜罐，轮换 Session ID 防止会话固定攻击）。
      */
     @PostMapping(ApiPathConstants.SHOP_AUTH_REGISTER_SUB)
     public Map<String, Object> register(@RequestBody AuthRegisterRequest req, HttpServletRequest request) {
@@ -278,6 +297,7 @@ public class ShopApiController {
             throw new IllegalArgumentException(MessageConstants.ERR_WEB_EMAIL_INVALID);
         }
         String clientIp = LoginAttemptService.resolveClientIp(request);
+        webCaptchaService.verifyHumanCheck(req.captchaToken(), req.honeypot(), clientIp);
         String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
         WebAccount account = webAccountService.register(
                 req.email(), req.password(), req.emailCode(), req.inviteCode(), clientIp, userAgent);
@@ -293,7 +313,7 @@ public class ShopApiController {
     }
 
     /**
-     * 会员邮箱与密码登录并轮换安全会话。
+     * 会员邮箱与密码登录并轮换安全会话（强制校验双模人机验证与反 AI 蜜罐）。
      */
     @PostMapping(ApiPathConstants.SHOP_AUTH_LOGIN_SUB)
     public Map<String, Object> login(@RequestBody AuthLoginRequest req, HttpServletRequest request) {
@@ -302,6 +322,7 @@ public class ShopApiController {
             throw new IllegalArgumentException(MessageConstants.ERR_WEB_LOGIN_INVALID_CREDENTIALS);
         }
         String clientIp = LoginAttemptService.resolveClientIp(request);
+        webCaptchaService.verifyHumanCheck(req.captchaToken(), req.honeypot(), clientIp);
         String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
         WebAccount account = webAccountService.login(req.email(), req.password(), clientIp, userAgent);
 
@@ -332,7 +353,7 @@ public class ShopApiController {
     }
 
     /**
-     * 通过邮箱验证码重置忘记的登录密码。
+     * 通过邮箱验证码重置忘记的登录密码（强制校验双模人机验证与反 AI 蜜罐）。
      */
     @PostMapping(ApiPathConstants.SHOP_AUTH_FORGOT_SUB)
     public Map<String, Object> forgotPassword(@RequestBody AuthForgotRequest req, HttpServletRequest request) {
@@ -341,6 +362,7 @@ public class ShopApiController {
             throw new IllegalArgumentException(MessageConstants.ERR_WEB_EMAIL_INVALID);
         }
         String clientIp = LoginAttemptService.resolveClientIp(request);
+        webCaptchaService.verifyHumanCheck(req.captchaToken(), req.honeypot(), clientIp);
         webAccountService.resetPasswordByEmailCode(req.email(), req.emailCode(), req.newPassword(), clientIp);
         return Map.of(
                 ShopViewConstants.JSON_OK, true,
@@ -804,13 +826,18 @@ public class ShopApiController {
     }
 
     /**
-     * 个人中心「礼品卡兑换」：核销礼品卡卡密并即时充入钱包余额。
+     * 个人中心「礼品卡兑换」：核销礼品卡卡密并即时充入钱包余额（强制人机校验防批量猜卡密）。
      */
     @PostMapping(ApiPathConstants.SHOP_ME_GIFT_CARD_REDEEM_SUB)
     public Map<String, Object> redeemGiftCard(@RequestBody GiftCardRedeemRequest req, HttpServletRequest request) {
         requireAjaxHeader(request);
         WebAccount account = requireLoggedInAccount(request);
-        GiftCard redeemed = giftCardService.redeem(account.getTgUserId(), req == null ? null : req.cardCode());
+        if (req == null || req.cardCode() == null || req.cardCode().isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_GIFT_CARD_INVALID);
+        }
+        webCaptchaService.verifyHumanCheck(
+                req.captchaToken(), req.honeypot(), LoginAttemptService.resolveClientIp(request));
+        GiftCard redeemed = giftCardService.redeem(account.getTgUserId(), req.cardCode());
         String currency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
         String amountStr = redeemed.getAmount().setScale(2, RoundingMode.HALF_UP).toPlainString();
         return Map.of(
@@ -950,7 +977,7 @@ public class ShopApiController {
     }
 
     /**
-     * 个人中心「售后工单」：提交新的售后支持工单。
+     * 个人中心「售后工单」：提交新的售后支持工单（强制人机校验防恶意脚本灌水炸工单）。
      */
     @PostMapping(ApiPathConstants.SHOP_ME_TICKETS_SUB)
     public TicketSummaryDto createTicket(@RequestBody TicketCreateRequest req, HttpServletRequest request) {
@@ -960,6 +987,8 @@ public class ShopApiController {
                 || req.content() == null || req.content().isBlank()) {
             throw new IllegalArgumentException(MessageConstants.ERR_WEB_TICKET_CONTENT_REQUIRED);
         }
+        webCaptchaService.verifyHumanCheck(
+                req.captchaToken(), req.honeypot(), LoginAttemptService.resolveClientIp(request));
         SupportTicket ticket = ticketService.createTicket(account.getTgUserId(), req.subject(), req.content());
         return toTicketSummaryDto(ticket);
     }
@@ -1448,6 +1477,8 @@ public class ShopApiController {
             AnnouncementDto pinnedNotice,
             boolean testModeEnabled,
             boolean emailVerificationEnabled,
+            String captchaMode,
+            String turnstileSiteKey,
             List<String> emailSuffixes,
             MemberSummaryDto currentUser
     ) {
@@ -1529,19 +1560,23 @@ public class ShopApiController {
     }
 
     /** 发送邮箱验证码请求体 */
-    public record SendCodeRequest(String email, String purpose) {
+    public record SendCodeRequest(String email, String purpose, String captchaToken, String honeypot) {
     }
 
     /** 会员注册请求体 */
-    public record AuthRegisterRequest(String email, String password, String emailCode, String inviteCode) {
+    public record AuthRegisterRequest(
+            String email, String password, String emailCode, String inviteCode, String captchaToken, String honeypot
+    ) {
     }
 
     /** 会员登录请求体 */
-    public record AuthLoginRequest(String email, String password) {
+    public record AuthLoginRequest(String email, String password, String captchaToken, String honeypot) {
     }
 
     /** 找回密码请求体 */
-    public record AuthForgotRequest(String email, String emailCode, String newPassword) {
+    public record AuthForgotRequest(
+            String email, String emailCode, String newPassword, String captchaToken, String honeypot
+    ) {
     }
 
     /** 购物车条目 DTO */
@@ -1709,7 +1744,7 @@ public class ShopApiController {
     }
 
     /** 礼品卡兑换请求体 */
-    public record GiftCardRedeemRequest(String cardCode) {
+    public record GiftCardRedeemRequest(String cardCode, String captchaToken, String honeypot) {
     }
 
     /** 登录日志 DTO */
@@ -1769,7 +1804,7 @@ public class ShopApiController {
     }
 
     /** 新建工单请求体 */
-    public record TicketCreateRequest(String subject, String content) {
+    public record TicketCreateRequest(String subject, String content, String captchaToken, String honeypot) {
     }
 
     /** 工单追问请求体 */

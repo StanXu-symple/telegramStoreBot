@@ -652,6 +652,59 @@ html.dark .gt-hero {
 .gt-header-user-pill:hover, .gt-header-user-pill.is-active { border-color: var(--gold); color: var(--gold-strong); }
 .gt-header-user-pill svg { width: 15px; height: 15px; }
 
+/* 双模人机安全验证框（内置流金 PoW / Cloudflare Turnstile）与隐形反 AI 蜜罐 */
+.gt-honeypot-trap {
+  position: absolute; left: -9999px; top: auto; width: 1px; height: 1px;
+  overflow: hidden; opacity: 0.001; pointer-events: none;
+}
+.gt-captcha-wrap { position: relative; margin-bottom: 16px; }
+.gt-captcha-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 54px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--border-strong); background: var(--surface);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.gt-captcha-box.is-ready {
+  border-color: var(--gold-border); background: var(--confirm-box-bg);
+}
+.gt-captcha-box.is-error {
+  border-color: var(--danger); background: var(--danger-soft);
+}
+.gt-captcha-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.gt-captcha-badge {
+  width: 28px; height: 28px; border-radius: 8px; border: 1.5px solid var(--border-strong);
+  background: var(--surface-2); color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  font-size: 14px; font-weight: 800; transition: all 0.2s var(--ease);
+}
+.gt-captcha-box.is-ready .gt-captcha-badge {
+  background: var(--gold-bright); border-color: rgba(180, 110, 8, 0.38); color: var(--gold-btn-ink);
+}
+.gt-captcha-box.is-error .gt-captcha-badge {
+  background: var(--danger-soft); border-color: var(--danger); color: var(--danger);
+}
+.gt-captcha-spinner {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid var(--border-strong); border-top-color: var(--gold-strong);
+  animation: gt-captcha-spin 0.72s linear infinite;
+}
+@keyframes gt-captcha-spin { to { transform: rotate(360deg); } }
+.gt-captcha-title { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.gt-captcha-sub { font-size: 11.5px; color: var(--ink-3); font-family: var(--font-mono); line-height: 1.35; margin-top: 2px; }
+.gt-captcha-refresh {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink-2); cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
+  transition: border-color 0.18s ease, color 0.18s ease, transform 0.18s var(--ease);
+}
+.gt-captcha-refresh:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-strong); transform: translateY(-1px); }
+.gt-captcha-refresh:disabled { opacity: 0.45; cursor: not-allowed; }
+.gt-turnstile-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 68px; padding: 8px 10px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface);
+}
+
 @media (max-width: 960px) {
   .gt-nav { display: none; }
   .gt-hero-grid, .gt-detail-grid, .gt-checkout-grid, .gt-catalog-layout, .gt-me-layout { grid-template-columns: 1fr; }

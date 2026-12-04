@@ -121,6 +121,8 @@
             />
           </div>
 
+          <HumanVerifyBox ref="captchaRef" v-model="captchaPayload" />
+
           <label class="gt-auth-agree">
             <input v-model="agreed" type="checkbox" />
             <span>
@@ -154,6 +156,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { shopApi } from '../api/shop'
 import { shopState, showToast } from '../stores/shopState'
+import HumanVerifyBox from '../components/HumanVerifyBox.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -171,6 +174,8 @@ const errorMsg = ref('')
 const submitting = ref(false)
 const sendingCode = ref(false)
 const cooldown = ref(0)
+const captchaRef = ref(null)
+const captchaPayload = ref({ captchaToken: '', honeypot: '' })
 
 let cooldownTimer = null
 
@@ -220,11 +225,15 @@ async function handleSendCode() {
   sendingCode.value = true
   errorMsg.value = ''
   try {
-    const res = await shopApi.sendEmailCode(composedEmail.value, 'REGISTER')
+    const humanCheck = captchaRef.value ? await captchaRef.value.ensurePayload() : captchaPayload.value
+    const res = await shopApi.sendEmailCode(composedEmail.value, 'REGISTER', humanCheck)
     showToast(res.message || '验证码已发送')
     startCooldown()
+    // 发送验证码已消耗当前一次性令牌，立即自动刷新下一枚令牌供提交注册使用
+    captchaRef.value?.reset()
   } catch (e) {
     errorMsg.value = e.message || '发送验证码失败'
+    captchaRef.value?.reset()
   } finally {
     sendingCode.value = false
   }
@@ -239,11 +248,14 @@ async function handleRegister() {
   submitting.value = true
   errorMsg.value = ''
   try {
+    const humanCheck = captchaRef.value ? await captchaRef.value.ensurePayload() : captchaPayload.value
     const res = await shopApi.register({
       email: composedEmail.value,
       password: password.value,
       emailCode: emailCode.value,
-      inviteCode: inviteCode.value
+      inviteCode: inviteCode.value,
+      captchaToken: humanCheck.captchaToken,
+      honeypot: humanCheck.honeypot
     })
     shopState.currentUser = res.user || null
     shopState.cartCount = res.cartCount || 0
@@ -253,6 +265,7 @@ async function handleRegister() {
     router.replace(target)
   } catch (e) {
     errorMsg.value = e.message || '注册失败'
+    captchaRef.value?.reset()
   } finally {
     submitting.value = false
   }

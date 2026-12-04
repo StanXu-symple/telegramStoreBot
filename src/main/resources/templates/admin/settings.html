@@ -62,6 +62,12 @@
                         <span>✉️ 邮件发信 (SMTP)</span>
                     </button>
                     <button type="button" class="settings-tab-btn" role="tab"
+                            data-tab-target="captcha"
+                            th:classappend="${activeTab == 'captcha'} ? ' is-active'"
+                            th:attr="aria-selected=${activeTab == 'captcha'}">
+                        <span>🛡 人机验证防刷</span>
+                    </button>
+                    <button type="button" class="settings-tab-btn" role="tab"
                             data-tab-target="security"
                             th:classappend="${activeTab == 'security'} ? ' is-active'"
                             th:attr="aria-selected=${activeTab == 'security'}">
@@ -619,6 +625,50 @@
                             <input id="smtpTestEmail" type="email" name="testEmail" placeholder="输入接收测试邮件的邮箱" required>
                         </div>
                         <button type="submit" class="btn btn-secondary">发送测试邮件</button>
+                    </form>
+                </section>
+
+                <!-- ==================== Tab 6：人机验证防刷 ==================== -->
+                <section class="settings-tab-panel" role="tabpanel" data-tab-panel="captcha"
+                         th:hidden="${activeTab != 'captcha'}">
+                    <div class="settings-section-head">
+                        <div>
+                            <h2>Web 商城双模人机验证与反 AI 防刷配置</h2>
+                            <p>默认启用纯离线「内置流金 PoW 工作量证明 + 隐形反 AI 蜜罐」（开箱即用）；填入免费 Cloudflare Turnstile 密钥后可随时热切换云端无感验证</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/admin/settings/captcha}" method="post">
+                        <div class="form-grid"
+                             th:with="curCaptchaMode=${!#strings.isEmpty(settings['captcha.mode']) ? settings['captcha.mode'] : 'POW'}">
+                            <div class="form-group full">
+                                <label for="captchaMode">当前启用的人机验证模式</label>
+                                <select id="captchaMode" name="captchaMode">
+                                    <option value="POW" th:selected="${curCaptchaMode == 'POW'}">
+                                        内置自托管流金 PoW 工作量证明 + 反 AI 蜜罐（默认推荐，纯离线零外部依赖）
+                                    </option>
+                                    <option value="TURNSTILE" th:selected="${curCaptchaMode == 'TURNSTILE'}">
+                                        Cloudflare Turnstile 云端无感验证 + 反 AI 蜜罐（免费不限次数，需填写下方公私钥）
+                                    </option>
+                                </select>
+                                <div class="form-hint">覆盖登录、注册、发送邮箱验证码、找回密码、礼品卡核销与提交售后工单全部敏感入口</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="turnstileSiteKey">Cloudflare Turnstile Site Key（前端公钥）</label>
+                                <input id="turnstileSiteKey" type="text" name="turnstileSiteKey"
+                                       th:value="${settings['captcha.turnstile.site_key']}"
+                                       placeholder="0x4AAAAAA...">
+                            </div>
+                            <div class="form-group">
+                                <label for="turnstileSecretKey">Cloudflare Turnstile Secret Key（后端私钥，加密存储）</label>
+                                <input id="turnstileSecretKey" type="password" name="turnstileSecretKey"
+                                       th:placeholder="${!#strings.isEmpty(settings['captcha.turnstile.secret_key']) ? settings['captcha.turnstile.secret_key'] + '（留空保持不变）' : '0x4AAAAAA...'}">
+                            </div>
+                        </div>
+                        <div class="form-footer-bar">
+                            <span class="muted">保存后立即热生效，若 Turnstile 未配齐密钥系统将自动安全兜底回退至内置 PoW 模式。</span>
+                            <button type="submit" class="btn">保存人机验证配置</button>
+                        </div>
                     </form>
                 </section>
 

@@ -38,6 +38,7 @@ public class AdminSettingsController {
             AdminViewConstants.SETTINGS_TAB_PAYMENTS,
             AdminViewConstants.SETTINGS_TAB_MEMBERSHIP,
             AdminViewConstants.SETTINGS_TAB_SMTP,
+            AdminViewConstants.SETTINGS_TAB_CAPTCHA,
             AdminViewConstants.SETTINGS_TAB_SECURITY
     );
 
@@ -487,6 +488,43 @@ public class AdminSettingsController {
         }
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
                 AdminViewConstants.SETTINGS_TAB_SMTP);
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 保存 Web 前台商城双模人机验证防刷配置（Turnstile 云端无感验证 / 内置自托管流金 PoW 兜底）。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_CAPTCHA_SUB)
+    public String saveCaptchaSettings(@RequestParam(defaultValue = SettingKeyConstants.CAPTCHA_MODE_POW) String captchaMode,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String turnstileSiteKey,
+                                      @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String turnstileSecretKey,
+                                      RedirectAttributes redirectAttributes) {
+        String normalizedMode = SettingKeyConstants.CAPTCHA_MODE_TURNSTILE.equalsIgnoreCase(captchaMode.trim())
+                ? SettingKeyConstants.CAPTCHA_MODE_TURNSTILE
+                : SettingKeyConstants.CAPTCHA_MODE_POW;
+        String cleanSiteKey = turnstileSiteKey.trim();
+        String effectiveSecretKey = resolveSecretSubmission(
+                SettingKeyConstants.CAPTCHA_TURNSTILE_SECRET_KEY, turnstileSecretKey);
+
+        if (SettingKeyConstants.CAPTCHA_MODE_TURNSTILE.equals(normalizedMode)
+                && (cleanSiteKey.isEmpty() || effectiveSecretKey.isBlank())) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.ERR_TURNSTILE_CONFIG_INCOMPLETE);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                    AdminViewConstants.SETTINGS_TAB_CAPTCHA);
+            return ApiPathConstants.REDIRECT_SETTINGS;
+        }
+
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(SettingKeyConstants.CAPTCHA_MODE, normalizedMode);
+        values.put(SettingKeyConstants.CAPTCHA_TURNSTILE_SITE_KEY, cleanSiteKey);
+        values.put(SettingKeyConstants.CAPTCHA_TURNSTILE_SECRET_KEY, effectiveSecretKey);
+
+        settingService.updateSettings(values, SettingKeyConstants.CATEGORY_CAPTCHA);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                MessageConstants.FLASH_CAPTCHA_SETTINGS_SAVED);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_CAPTCHA);
         return ApiPathConstants.REDIRECT_SETTINGS;
     }
 

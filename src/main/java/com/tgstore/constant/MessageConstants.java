@@ -968,4 +968,19 @@ public final class MessageConstants {
 
     /** Telegram 绑定成功回复模板（邮箱） */
     public static final String TG_BIND_SUCCESS_FMT = "✅ 绑定成功！您的 Telegram 账号已与商城会员 <code>%s</code> 打通，余额、订单与发货通知已实时同步。";
+
+    /** Web 人机安全验证未完成提示 */
+    public static final String ERR_WEB_CAPTCHA_REQUIRED = "请先完成人机安全验证后再提交";
+
+    /** Web 人机安全验证未通过或已过期提示 */
+    public static final String ERR_WEB_CAPTCHA_FAILED = "人机安全验证未通过或已失效，请刷新验证后重试";
+
+    /** 后台启用 Turnstile 时缺少密钥提示 */
+    public static final String ERR_TURNSTILE_CONFIG_INCOMPLETE = "切换至 Cloudflare Turnstile 模式前，请完整填写 Site Key 与 Secret Key";
+
+    /** 后台人机验证配置保存成功提示 */
+    public static final String FLASH_CAPTCHA_SETTINGS_SAVED = "人机验证与防刷策略配置已保存并热生效";
+
+    /** 加密摘要算法不可用提示 */
+    public static final String ERR_CRYPTO_UNAVAILABLE = "加密摘要算法不可用";
 }

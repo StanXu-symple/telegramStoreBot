@@ -185,6 +185,9 @@ public final class ApiPathConstants {
     /** SMTP 测试邮件发送子路径 */
     public static final String SETTINGS_SMTP_TEST_SUB = "/smtp/test";
 
+    /** 人机验证防刷配置保存子路径 */
+    public static final String SETTINGS_CAPTCHA_SUB = "/captcha";
+
     /** 礼品卡管理完整路径 */
     public static final String ADMIN_GIFT_CARDS = "/admin/gift-cards";
 
@@ -257,6 +260,9 @@ public final class ApiPathConstants {
     public static final String SHOP_ANNOUNCEMENTS_SUB = "/announcements";
 
     // ==================== Web 前台会员认证与个人中心子路径 ====================
+
+    /** 获取自托管 PoW 人机验证挑战子路径 */
+    public static final String SHOP_CAPTCHA_CHALLENGE_SUB = "/captcha/challenge";
 
     /** 发送邮箱验证码子路径（注册 / 找回密码） */
     public static final String SHOP_AUTH_SEND_CODE_SUB = "/auth/send-code";

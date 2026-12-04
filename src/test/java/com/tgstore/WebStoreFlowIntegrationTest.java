@@ -24,6 +24,7 @@ import com.tgstore.service.SecretCrypto;
 import com.tgstore.service.SystemSettingService;
 import com.tgstore.service.TgUserService;
 import com.tgstore.service.WebAccountService;
+import com.tgstore.service.WebCaptchaService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -36,6 +37,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -132,7 +134,35 @@ class WebStoreFlowIntegrationTest {
                 .andExpect(jsonPath("$.storeName").value(SettingKeyConstants.DEFAULT_WEB_STORE_NAME))
                 .andExpect(jsonPath("$.currentUser").doesNotExist())
                 .andExpect(jsonPath("$.emailVerificationEnabled").value(false))
+                .andExpect(jsonPath("$.captchaMode").value(SettingKeyConstants.CAPTCHA_MODE_POW))
                 .andExpect(jsonPath("$.pinnedNotice.title").value("购物提示：新品已上架"));
+
+        // 验证 Turnstile 未填齐密钥时安全回退 POW，填齐公私钥后热切换生效且绝不泄露私钥
+        settingService.updateSettings(Map.of(
+                SettingKeyConstants.CAPTCHA_MODE, SettingKeyConstants.CAPTCHA_MODE_TURNSTILE,
+                SettingKeyConstants.CAPTCHA_TURNSTILE_SITE_KEY, "",
+                SettingKeyConstants.CAPTCHA_TURNSTILE_SECRET_KEY, ""
+        ), SettingKeyConstants.CATEGORY_CAPTCHA);
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_BOOTSTRAP_SUB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.captchaMode").value(SettingKeyConstants.CAPTCHA_MODE_POW));
+
+        settingService.updateSettings(Map.of(
+                SettingKeyConstants.CAPTCHA_MODE, SettingKeyConstants.CAPTCHA_MODE_TURNSTILE,
+                SettingKeyConstants.CAPTCHA_TURNSTILE_SITE_KEY, "0x4AAAAAATestSiteKey",
+                SettingKeyConstants.CAPTCHA_TURNSTILE_SECRET_KEY, "0x4AAAAAATestSecretKey999"
+        ), SettingKeyConstants.CATEGORY_CAPTCHA);
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_BOOTSTRAP_SUB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.captchaMode").value(SettingKeyConstants.CAPTCHA_MODE_TURNSTILE))
+                .andExpect(jsonPath("$.turnstileSiteKey").value("0x4AAAAAATestSiteKey"))
+                .andExpect(content().string(not(containsString("0x4AAAAAATestSecretKey999"))));
+
+        // 切回内置自托管 POW 模式，继续全链路攻防校验
+        settingService.updateSettings(Map.of(
+                SettingKeyConstants.CAPTCHA_MODE, SettingKeyConstants.CAPTCHA_MODE_POW,
+                SettingKeyConstants.CAPTCHA_MIN_ELAPSED_MS, "250"
+        ), SettingKeyConstants.CATEGORY_CAPTCHA);
 
         mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_HOME_SUB))
                 .andExpect(status().isOk())
@@ -178,10 +208,73 @@ class WebStoreFlowIntegrationTest {
                         .content("{\"email\":\"a@b.com\",\"password\":\"123456\"}"))
                 .andExpect(status().isForbidden());
 
-        // 3. 会员注册、退出、防爆破限流与重新登录
+        // 3. 四层防 AI 与防恶意脚本攻防验证：漏传拦截、瞬时毫秒提交拦截、隐形蜜罐诱捕、动态算力升档与一次性防重放
         MockHttpSession aliceSession = new MockHttpSession();
         String aliceEmail = "Alice.Member@Gmail.com";
         String alicePass = "AlicePass#2026";
+
+        // (a) 未携带人机验证令牌 -> 400 拦截
+        mockMvc.perform(post(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_AUTH_REGISTER_SUB)
+                        .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", aliceEmail,
+                                "password", alicePass
+                        ))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("人机安全验证")));
+
+        // (b) 瞬时脚本提交（耗时 < 250ms 物理门禁）-> 400 拦截
+        String instantIp = "198.51.100.21";
+        String tooFastToken = solvePowToken(instantIp);
+        mockMvc.perform(post(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_AUTH_REGISTER_SUB)
+                        .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", aliceEmail,
+                                "password", alicePass,
+                                "captchaToken", tooFastToken,
+                                "honeypot", ""
+                        )))
+                        .with(req -> {
+                            req.setRemoteAddr(instantIp);
+                            return req;
+                        }))
+                .andExpect(status().isBadRequest());
+
+        // 验证耗时门禁生效后，将测试环境最小耗时设为 0ms 以加速后续用例执行
+        settingService.updateSettings(Map.of(
+                SettingKeyConstants.CAPTCHA_MIN_ELAPSED_MS, "0"
+        ), SettingKeyConstants.CATEGORY_CAPTCHA);
+
+        // (c) 隐形反 AI 蜜罐字段被爬虫/Agent 填入非空内容 -> 400 拦截，且该 IP 后续 PoW 难度自动升级 9 倍至 180,000
+        String botAgentIp = "198.51.100.77";
+        String botSolvedToken = solvePowToken(botAgentIp);
+        mockMvc.perform(post(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_AUTH_REGISTER_SUB)
+                        .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", aliceEmail,
+                                "password", alicePass,
+                                "captchaToken", botSolvedToken,
+                                "honeypot", "https://malicious-ai-agent.example"
+                        )))
+                        .with(req -> {
+                            req.setRemoteAddr(botAgentIp);
+                            return req;
+                        }))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_CAPTCHA_CHALLENGE_SUB)
+                        .with(req -> {
+                            req.setRemoteAddr(botAgentIp);
+                            return req;
+                        }))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maxNumber").value(SecurityConstants.POW_ELEVATED_MAX_NUMBER));
+
+        // (d) 正常求解 PoW 挑战完成注册，并校验同一枚令牌二次重放立即被拒
+        String aliceRegToken = solvePowToken(null);
         MvcResult regRes = mockMvc.perform(post(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_AUTH_REGISTER_SUB)
                         .session(aliceSession)
                         .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
@@ -190,12 +283,26 @@ class WebStoreFlowIntegrationTest {
                                 "email", aliceEmail,
                                 "password", alicePass,
                                 "emailCode", "",
-                                "inviteCode", ""
+                                "inviteCode", "",
+                                "captchaToken", aliceRegToken,
+                                "honeypot", ""
                         ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ok").value(true))
                 .andExpect(jsonPath("$.user.email").value("alice.member@gmail.com"))
                 .andReturn();
+
+        // 重放刚刚用过的 aliceRegToken -> 400 拦截
+        mockMvc.perform(post(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_AUTH_LOGIN_SUB)
+                        .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", aliceEmail,
+                                "password", alicePass,
+                                "captchaToken", aliceRegToken,
+                                "honeypot", ""
+                        ))))
+                .andExpect(status().isBadRequest());
 
         String aliceInviteCode = objectMapper.readTree(regRes.getResponse().getContentAsString())
                 .path("user").path("inviteCode").asText();
@@ -212,23 +319,35 @@ class WebStoreFlowIntegrationTest {
         mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_ME_OVERVIEW_SUB).session(aliceSession))
                 .andExpect(status().isUnauthorized());
 
-        // 防爆破锁定测试
+        // 防爆破锁定测试（每次尝试均携带独立求解的 PoW 凭证，依然触发账号级 5 次锁定）
         String bruteIp = "203.0.113.88";
         for (int i = 0; i < SecurityConstants.MAX_LOGIN_FAILED_ATTEMPTS; i++) {
+            String attemptToken = solvePowToken(bruteIp);
             mockMvc.perform(post(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_AUTH_LOGIN_SUB)
                             .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(Map.of("email", aliceEmail, "password", "wrong-" + i)))
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "email", aliceEmail,
+                                    "password", "wrong-" + i,
+                                    "captchaToken", attemptToken,
+                                    "honeypot", ""
+                            )))
                             .with(req -> {
                                 req.setRemoteAddr(bruteIp);
                                 return req;
                             }))
                     .andExpect(status().isBadRequest());
         }
+        String lockedAttemptToken = solvePowToken(bruteIp);
         mockMvc.perform(post(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_AUTH_LOGIN_SUB)
                         .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("email", aliceEmail, "password", alicePass)))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", aliceEmail,
+                                "password", alicePass,
+                                "captchaToken", lockedAttemptToken,
+                                "honeypot", ""
+                        )))
                         .with(req -> {
                             req.setRemoteAddr(bruteIp);
                             return req;
@@ -242,7 +361,12 @@ class WebStoreFlowIntegrationTest {
                         .session(aliceSession)
                         .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("email", aliceEmail, "password", alicePass))))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", aliceEmail,
+                                "password", alicePass,
+                                "captchaToken", solvePowToken(null),
+                                "honeypot", ""
+                        ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.email").value("alice.member@gmail.com"));
 
@@ -252,7 +376,11 @@ class WebStoreFlowIntegrationTest {
                         .session(aliceSession)
                         .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("cardCode", giftCodes.get(0)))))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "cardCode", giftCodes.get(0),
+                                "captchaToken", solvePowToken(null),
+                                "honeypot", ""
+                        ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.balance").value("25.00"));
 
@@ -261,7 +389,11 @@ class WebStoreFlowIntegrationTest {
                         .session(aliceSession)
                         .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("cardCode", giftCodes.get(0)))))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "cardCode", giftCodes.get(0),
+                                "captchaToken", solvePowToken(null),
+                                "honeypot", ""
+                        ))))
                 .andExpect(status().isBadRequest());
 
         // 加购并预览结算（余额 $25 >= 商品 $10，自动置顶推荐 BALANCE 选项）
@@ -314,7 +446,9 @@ class WebStoreFlowIntegrationTest {
                                 "email", "bob@outlook.com",
                                 "password", "BobSecure#2026",
                                 "emailCode", "",
-                                "inviteCode", aliceInviteCode
+                                "inviteCode", aliceInviteCode,
+                                "captchaToken", solvePowToken(null),
+                                "honeypot", ""
                         ))))
                 .andExpect(status().isOk());
 
@@ -377,7 +511,12 @@ class WebStoreFlowIntegrationTest {
                         .session(aliceSession)
                         .header(SecurityConstants.HEADER_X_REQUESTED_WITH, SecurityConstants.XML_HTTP_REQUEST_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"subject\":\"账号咨询\",\"content\":\"请问如何开启二次验证？\"}"))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "subject", "账号咨询",
+                                "content", "请问如何开启二次验证？",
+                                "captchaToken", solvePowToken(null),
+                                "honeypot", ""
+                        ))))
                 .andExpect(status().isOk())
                 .andReturn();
         String bareTicketNo = objectMapper.readTree(ticketRes.getResponse().getContentAsString())
@@ -430,5 +569,47 @@ class WebStoreFlowIntegrationTest {
                 .andExpect(jsonPath("$.totalOrders").value(2));
 
         assertThat(orderService.getByOrderNo(balanceOrderNo).getTgUserId()).isEqualTo(realTgUser.getId());
+    }
+
+    /**
+     * 模拟前端拉取自托管 SHA-256 PoW 挑战并真实枚举求解随机数，编码为一次性 Base64URL 验证凭证。
+     */
+    private String solvePowToken(String remoteIp) throws Exception {
+        var reqBuilder = get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_CAPTCHA_CHALLENGE_SUB);
+        if (remoteIp != null) {
+            reqBuilder.with(req -> {
+                req.setRemoteAddr(remoteIp);
+                return req;
+            });
+        }
+        MvcResult res = mockMvc.perform(reqBuilder)
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode ch = objectMapper.readTree(res.getResponse().getContentAsString());
+        String salt = ch.get("salt").asText();
+        String target = ch.get("challenge").asText();
+        int maxNumber = ch.get("maxNumber").asInt();
+
+        int solved = -1;
+        for (int n = 0; n <= maxNumber; n++) {
+            if (WebCaptchaService.sha256Hex(salt + SecurityConstants.POW_HASH_DELIMITER + n).equalsIgnoreCase(target)) {
+                solved = n;
+                break;
+            }
+        }
+        assertThat(solved).isGreaterThanOrEqualTo(0);
+
+        WebCaptchaService.PowSolutionPayload payload = new WebCaptchaService.PowSolutionPayload(
+                ch.get("challengeId").asText(),
+                salt,
+                target,
+                solved,
+                maxNumber,
+                ch.get("issuedAtMs").asLong(),
+                ch.get("expiresAtEpochSec").asLong(),
+                ch.get("signature").asText()
+        );
+        String json = objectMapper.writeValueAsString(payload);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(json.getBytes(StandardCharsets.UTF_8));
     }
 }

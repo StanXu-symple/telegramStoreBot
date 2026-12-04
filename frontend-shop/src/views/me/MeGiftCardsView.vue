@@ -30,11 +30,13 @@
           />
         </div>
 
+        <HumanVerifyBox ref="captchaRef" v-model="captchaPayload" />
+
         <div style="display: flex; gap: 10px;">
           <button type="submit" class="gt-btn-gold gt-sheen" :disabled="submitting">
             {{ submitting ? '正在核销...' : '⚡ 立即兑换' }}
           </button>
-          <button type="button" class="gt-btn-outline" @click="cardCode = ''; errorMsg = ''">重置</button>
+          <button type="button" class="gt-btn-outline" @click="cardCode = ''; errorMsg = ''; captchaRef?.reset()">重置</button>
         </div>
       </form>
     </div>
@@ -64,12 +66,15 @@
 import { ref, onMounted } from 'vue'
 import { shopApi } from '../../api/shop'
 import { shopState, showToast } from '../../stores/shopState'
+import HumanVerifyBox from '../../components/HumanVerifyBox.vue'
 
 const cardCode = ref('')
 const balance = ref('0.00')
 const redeemedCards = ref([])
 const submitting = ref(false)
 const errorMsg = ref('')
+const captchaRef = ref(null)
+const captchaPayload = ref({ captchaToken: '', honeypot: '' })
 
 async function loadData() {
   try {
@@ -86,16 +91,19 @@ async function handleRedeem() {
   submitting.value = true
   errorMsg.value = ''
   try {
-    const res = await shopApi.redeemGiftCard(cardCode.value)
+    const humanCheck = captchaRef.value ? await captchaRef.value.ensurePayload() : captchaPayload.value
+    const res = await shopApi.redeemGiftCard(cardCode.value, humanCheck)
     if (res.user) {
       shopState.currentUser = res.user
       balance.value = res.user.balance
     }
     cardCode.value = ''
     showToast(res.message || '礼品卡兑换成功')
+    captchaRef.value?.reset()
     await loadData()
   } catch (e) {
     errorMsg.value = e.message || '兑换失败'
+    captchaRef.value?.reset()
   } finally {
     submitting.value = false
   }

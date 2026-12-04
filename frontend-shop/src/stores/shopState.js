@@ -17,6 +17,8 @@ export const shopState = reactive({
   pinnedNotice: null,
   testModeEnabled: false,
   emailVerificationEnabled: false,
+  captchaMode: 'POW',
+  turnstileSiteKey: '',
   emailSuffixes: ['@gmail.com', '@outlook.com', '@qq.com', '@163.com', '@icloud.com', '@proton.me'],
   currentUser: null,
   isDark: document.documentElement.classList.contains('dark'),
@@ -101,6 +103,8 @@ export async function loadBootstrap() {
       shopState.pinnedNotice = data.pinnedNotice || null
       shopState.testModeEnabled = !!data.testModeEnabled
       shopState.emailVerificationEnabled = !!data.emailVerificationEnabled
+      shopState.captchaMode = data.captchaMode || 'POW'
+      shopState.turnstileSiteKey = data.turnstileSiteKey || ''
       if (Array.isArray(data.emailSuffixes) && data.emailSuffixes.length > 0) {
         shopState.emailSuffixes = data.emailSuffixes
       }

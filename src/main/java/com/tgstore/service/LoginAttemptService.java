@@ -97,6 +97,23 @@ public class LoginAttemptService {
         attempts.remove(key(clientIp, username));
     }
 
+    /**
+     * 判断该客户端 IP 当前是否已有任何未过期的失败尝试记录（用于动态提升 PoW 算力难度）。
+     *
+     * @param clientIp 客户端 IP
+     * @return 存在失败记录时返回 true
+     */
+    public boolean hasRecentFailuresForIp(String clientIp) {
+        purgeExpired();
+        String prefix = (clientIp == null ? "unknown" : clientIp) + "|";
+        for (String k : attempts.keySet()) {
+            if (k.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private String key(String clientIp, String username) {
         String normalizedUser = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
         return (clientIp == null ? "unknown" : clientIp) + "|" + normalizedUser;

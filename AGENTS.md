@@ -19,7 +19,7 @@
   - `com.tgstore.service`：核心业务逻辑（订单、商品卡密、用户余额、支付签名、系统配置、仪表盘、Web 商城编排）
   - `com.tgstore.telegram`：Telegram Bot API HTTP 客户端、Webhook 入口与菜单交互流转
 - **前端工程目录**：
-  - `frontend-shop/`：Web 前台商城独立 Vue 3 + Vite 单页应用（构建时打包为纯离线静态产物 `/app/web-shop`，禁止在运行时加载外网 CDN）。**凡涉及 `frontend-shop/` 的页面新增、组件开发或样式修改，编码前必须先完整阅读 `frontend-shop/DESIGN.md` 与 `frontend-shop/src/styles/gilt.css`，严格遵循流金（Gilt）设计规范**（仅后端或管理后台改动无需加载）。
+  - `frontend-shop/`：Web 前台商城独立 Vue 3 + Vite 单页应用（构建时打包为纯离线静态产物 `/app/web-shop`，默认自托管 PoW 模式下禁止在运行时加载任何外网 CDN；仅当管理员在后台显式切换至 Cloudflare Turnstile 人机验证模式时按需加载官方验证脚本）。**凡涉及 `frontend-shop/` 的页面新增、组件开发或样式修改，编码前必须先完整阅读 `frontend-shop/DESIGN.md` 与 `frontend-shop/src/styles/gilt.css`，严格遵循流金（Gilt）设计规范**（仅后端或管理后台改动无需加载）。
 - **持久化数据卷约束**：
   - 统一通过 `app.data-dir`（环境变量 `APP_DATA_DIR`，容器内固定 `/app/data`）挂载。
   - `${APP_DATA_DIR}/sqlite/store.db`：SQLite 数据库文件（WAL 模式）。
