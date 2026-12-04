@@ -49,6 +49,9 @@ public final class AdminViewConstants {
     /** 挡板配置 / 测试支付页 */
     public static final String VIEW_TEST_PAYMENTS = "admin/test-payments";
 
+    /** 礼品卡管理页 */
+    public static final String VIEW_GIFT_CARDS = "admin/gift-cards";
+
     // ==================== Model / Flash 属性键 ====================
 
     /** 商城名称（全局导航展示） */
@@ -267,6 +270,24 @@ public final class AdminViewConstants {
 
     /** 设置页主 Tab：账号安全 */
     public static final String SETTINGS_TAB_SECURITY = "security";
+
+    /** 设置页主 Tab：邮件发信（SMTP） */
+    public static final String SETTINGS_TAB_SMTP = "smtp";
+
+    /** SMTP 授权码掩码展示属性键 */
+    public static final String ATTR_SMTP_PASSWORD_MASKED = "smtpPasswordMasked";
+
+    /** SMTP 授权码是否已配置属性键 */
+    public static final String ATTR_SMTP_PASSWORD_CONFIGURED = "smtpPasswordConfigured";
+
+    /** 礼品卡列表属性键 */
+    public static final String ATTR_GIFT_CARDS = "giftCards";
+
+    /** 礼品卡状态枚举列表属性键 */
+    public static final String ATTR_GIFT_CARD_STATUSES = "giftCardStatuses";
+
+    /** 本次新生成的礼品卡卡密原文列表 Flash 属性键 */
+    public static final String ATTR_GENERATED_CODES = "generatedCodes";
 
     /** 支付渠道子 Tab：余额与测试模式 */
     public static final String PAY_SUBTAB_GENERAL = "general";

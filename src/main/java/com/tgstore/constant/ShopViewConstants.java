@@ -192,6 +192,37 @@ public final class ShopViewConstants {
     /** Session 中最近一次下单填写的邮箱（方便连续购买自动回填） */
     public static final String SESSION_LAST_BUYER_EMAIL = "WEB_SHOP_LAST_EMAIL";
 
+    /** Session 中已登录的 Web 商城会员账号主键 ID */
+    public static final String SESSION_WEB_ACCOUNT_ID = "WEB_SHOP_ACCOUNT_ID";
+
+    /** JSON 字段：未登录需认证标识 */
+    public static final String JSON_UNAUTHORIZED = "unauthorized";
+
+    /** JSON 字段：当前登录会员信息对象 */
+    public static final String JSON_USER = "user";
+
+    /** JSON 字段：新生成的 API 密钥明文（仅返回一次） */
+    public static final String JSON_RAW_KEY = "rawKey";
+
+    /** Web 注册页常用邮箱后缀下拉列表 */
+    public static final List<String> EMAIL_COMMON_SUFFIXES = List.of(
+            "@gmail.com",
+            "@outlook.com",
+            "@qq.com",
+            "@163.com",
+            "@icloud.com",
+            "@proton.me"
+    );
+
+    /** 支付选项标题：钱包余额全额抵扣 */
+    public static final String PAY_TITLE_BALANCE = "钱包余额立即支付";
+
+    /** 支付选项副标题模板：当前可用余额 */
+    public static final String PAY_SUBTITLE_BALANCE_FMT = "即时扣款 · 自动秒发卡密（当前可用余额 %s）";
+
+    /** 支付选项徽标：优先抵扣 */
+    public static final String PAY_BADGE_BALANCE = "即时到账";
+
     // ==================== 商品列表筛选参数值 ====================
 
     /** 发货筛选值：仅自动交付 */

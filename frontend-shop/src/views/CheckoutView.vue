@@ -7,7 +7,7 @@
         <span>订单结算</span>
       </div>
       <h1 class="gt-serif gt-page-title">订单结算</h1>
-      <p class="gt-page-sub">确认订单信息并选择支付通道提交</p>
+      <p class="gt-page-sub">确认购买信息并选择支付方式完成结算</p>
 
       <div class="gt-steps-bar">
         <span class="gt-step-pill is-active">
@@ -25,7 +25,7 @@
     <div v-if="errorMsg" class="gt-alert gt-alert-error">{{ errorMsg }}</div>
 
     <form v-if="productCard" class="gt-checkout-grid" @submit.prevent="submitOrder">
-      <!-- 左栏：商品预览 + 游客免登凭证 -->
+      <!-- 左栏：商品核对与会员订单备注 -->
       <div>
         <div class="gt-panel">
           <h2 class="gt-panel-title">订单商品</h2>
@@ -54,45 +54,53 @@
         </div>
 
         <div class="gt-panel">
-          <h2 class="gt-panel-title">购买方式</h2>
-          <div style="margin-bottom: 16px;">
-            <span class="gt-btn-gold gt-btn-sm" style="cursor: default;">游客免登购买</span>
-          </div>
-
-          <div class="gt-form-grid-2">
+          <h2 class="gt-panel-title">会员归属与交付备注</h2>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 16px;">
             <div>
-              <label class="gt-field-title" style="display: block;">邮箱（用于查询订单） *</label>
-              <input v-model.trim="email" type="email" class="gt-input" required maxlength="120" placeholder="例如：you@example.com" />
+              <div style="font-size: 12px; color: var(--ink-3);">当前归属会员账号</div>
+              <div style="font-size: 14.5px; font-weight: 700;">{{ memberEmail }}</div>
             </div>
-            <div>
-              <label class="gt-field-title" style="display: block;">订单查询密码（6~64位） *</label>
-              <input v-model="queryPassword" type="password" class="gt-input" required minlength="6" maxlength="64" placeholder="设置提取卡密的专属密码" />
-            </div>
+            <span class="gt-pill-badge">👑 已登录会员</span>
           </div>
 
           <div>
-            <label class="gt-field-title" style="display: block;">买家备注 / 充值账号说明（可选）</label>
-            <input v-model.trim="buyerNote" type="text" class="gt-input" maxlength="300" placeholder="如购买人工代充/邀请类商品，可在此填写目标账号或备注" />
-          </div>
-
-          <div class="gt-callout-amber">
-            <strong>填写说明：</strong>
-            <ul>
-              <li><strong>邮箱：</strong>请填写真实可用的邮箱地址，作为您名下历史订单的检索标识。</li>
-              <li><strong>订单查询密码：</strong>密码经高强度 BCrypt 不可逆加密存储；后续在任意设备打开「游客查单」，凭邮箱 + 订单密码即可提取卡密。</li>
-            </ul>
+            <label class="gt-field-title" style="display: block;">买家备注 / 充值目标账号说明（可选）</label>
+            <input
+              v-model.trim="buyerNote"
+              type="text"
+              class="gt-input"
+              maxlength="300"
+              placeholder="如购买人工代充或邀请类商品，可在此填写目标账号或备注说明"
+            />
           </div>
         </div>
       </div>
 
-      <!-- 右栏：应付汇总与流金奶油单选支付卡 -->
+      <!-- 右栏：钱包余额优先抵扣与外部支付通道 -->
       <aside class="gt-checkout-aside">
         <div class="gt-panel">
           <h2 class="gt-panel-title">提交订单</h2>
 
-          <div class="gt-reassure-bar" style="margin-bottom: 14px; font-size: 12px;">
-            <span>🔒</span>
-            <span>订单金额以服务端实时计算为准，提交后将为您原子预占库存。</span>
+          <!-- 钱包余额状态条（对齐 shop.malong.site 会员结算页） -->
+          <div v-if="balancePayEnabled" class="gt-wallet-balance-bar">
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: var(--ink);">
+                💰 钱包余额：{{ shopState.currencySymbol }}{{ walletBalance }} {{ shopState.storeCurrency }}
+              </div>
+              <div style="font-size: 12px; color: var(--ink-3);">
+                {{ canPayWithBalance ? '余额充足，勾选即可即时扣款秒发卡密' : '余额不足全额抵扣，可前往「我的钱包」充值或选下方渠道' }}
+              </div>
+            </div>
+            <label v-if="canPayWithBalance" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--gold-strong); cursor: pointer; flex-shrink: 0;">
+              <input
+                type="checkbox"
+                :checked="selectedPayOption === 'BALANCE'"
+                style="width: 16px; height: 16px; accent-color: var(--gold);"
+                @change="togglePreferBalance($event.target.checked)"
+              />
+              <span>优先余额支付</span>
+            </label>
+            <RouterLink v-else to="/me/wallet" class="gt-btn-outline gt-btn-sm" style="flex-shrink: 0;">去充值</RouterLink>
           </div>
 
           <div class="gt-summary-row">
@@ -105,7 +113,7 @@
           </div>
           <div class="gt-summary-total">
             <span>应付金额</span>
-            <span style="font-size: 22px; color: var(--gold-strong);">
+            <span style="font-size: 22px; color: var(--gold-strong); font-variant-numeric: tabular-nums;">
               {{ shopState.currencySymbol }}{{ subtotal }} {{ shopState.storeCurrency }}
             </span>
           </div>
@@ -129,7 +137,7 @@
           </div>
 
           <div v-else class="gt-alert gt-alert-error">
-            当前商城暂未开启任何外部支付渠道，请联系管理员在后台开启支付方式。
+            当前商城暂未开启可用支付渠道，请联系客服或先通过礼品卡充入余额。
           </div>
 
           <button
@@ -138,7 +146,7 @@
             style="width: 100%; height: 48px; font-size: 15px;"
             :disabled="submitting || payOptions.length === 0"
           >
-            {{ submitting ? '正在锁定库存并创建订单...' : '提交订单并支付' }}
+            {{ submitting ? '正在处理订单...' : (selectedPayOption === 'BALANCE' ? '⚡ 确认使用余额立即支付' : '提交订单并支付') }}
           </button>
         </div>
       </aside>
@@ -147,11 +155,11 @@
 </template>
 
 <script setup>
-// 订单结算视图组件
+// 会员订单结算视图组件（支持钱包余额即时抵扣与多通道支付）
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { shopApi } from '../api/shop'
-import { shopState, showToast, loadBootstrap } from '../stores/shopState'
+import { shopState, showToast } from '../stores/shopState'
 
 const route = useRoute()
 const router = useRouter()
@@ -159,10 +167,12 @@ const router = useRouter()
 const productCard = ref(null)
 const quantity = ref(1)
 const subtotal = ref('0.00')
+const walletBalance = ref('0.00')
+const balancePayEnabled = ref(false)
+const canPayWithBalance = ref(false)
+const memberEmail = ref('')
 const payOptions = ref([])
 const selectedPayOption = ref('')
-const email = ref('')
-const queryPassword = ref('')
 const buyerNote = ref('')
 const errorMsg = ref('')
 const submitting = ref(false)
@@ -177,13 +187,29 @@ onMounted(async () => {
     productCard.value = data.productCard
     quantity.value = data.quantity
     subtotal.value = data.subtotal
+    walletBalance.value = data.walletBalance || '0.00'
+    balancePayEnabled.value = !!data.balancePayEnabled
+    canPayWithBalance.value = !!data.canPayWithBalance
+    memberEmail.value = data.memberEmail || shopState.currentUser?.email || ''
     payOptions.value = data.payOptions || []
     selectedPayOption.value = data.defaultPayOption || ''
-    email.value = data.prefillEmail || ''
   } catch (e) {
+    if (e.unauthorized) {
+      router.replace({ path: '/auth/login', query: { redirect: route.fullPath } })
+      return
+    }
     errorMsg.value = e.message || '加载结算信息失败'
   }
 })
+
+function togglePreferBalance(checked) {
+  if (checked && canPayWithBalance.value) {
+    selectedPayOption.value = 'BALANCE'
+  } else {
+    const nonBal = payOptions.value.find((o) => o.code !== 'BALANCE')
+    selectedPayOption.value = nonBal ? nonBal.code : ''
+  }
+}
 
 async function submitOrder() {
   if (!productCard.value || submitting.value) return
@@ -193,15 +219,19 @@ async function submitOrder() {
     const res = await shopApi.submitCheckout({
       productId: productCard.value.id,
       quantity: quantity.value,
-      email: email.value,
-      queryPassword: queryPassword.value,
       buyerNote: buyerNote.value,
       payOption: selectedPayOption.value
     })
-    loadBootstrap()
-    showToast(res.message || '订单创建成功')
+    if (res.user) {
+      shopState.currentUser = res.user
+    }
+    showToast(res.completed ? '🎉 余额支付成功，卡密已自动发放！' : (res.message || '订单创建成功'))
     router.push(`/orders/${res.orderNo}`)
   } catch (e) {
+    if (e.unauthorized) {
+      router.replace({ path: '/auth/login', query: { redirect: route.fullPath } })
+      return
+    }
     errorMsg.value = e.message || '提交订单失败'
   } finally {
     submitting.value = false

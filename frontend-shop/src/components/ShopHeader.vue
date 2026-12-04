@@ -11,7 +11,6 @@
         <RouterLink to="/products" class="gt-nav-link" :class="{ 'is-active': route.path.startsWith('/products') }">全部商品</RouterLink>
         <RouterLink to="/announcements" class="gt-nav-link" :class="{ 'is-active': route.path === '/announcements' }">公告动态</RouterLink>
         <RouterLink to="/about" class="gt-nav-link" :class="{ 'is-active': route.path === '/about' }">关于与售后</RouterLink>
-        <RouterLink to="/orders/lookup" class="gt-nav-link" :class="{ 'is-active': route.path.startsWith('/orders') }">游客查单</RouterLink>
         <a v-if="shopState.botLink" :href="shopState.botLink" target="_blank" rel="noopener" class="gt-nav-link">机器人直达 ↗</a>
       </nav>
 
@@ -20,15 +19,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </RouterLink>
-
-        <RouterLink to="/orders/lookup" class="gt-icon-btn" :class="{ 'is-active': route.path === '/orders/lookup' }" title="游客订单查询" aria-label="游客订单查询">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <line x1="9" y1="12" x2="15" y2="12"></line>
-            <line x1="9" y1="16" x2="13" y2="16"></line>
           </svg>
         </RouterLink>
 
@@ -55,10 +45,46 @@
             <circle cx="20" cy="21" r="1"></circle>
             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
           </svg>
-          <span v-if="shopState.cartCount > 0" class="gt-cart-badge">{{ shopState.cartCount }}</span>
+          <span v-if="shopState.currentUser && shopState.cartCount > 0" class="gt-cart-badge">{{ shopState.cartCount }}</span>
         </RouterLink>
 
-        <RouterLink to="/orders/lookup" class="gt-btn-gold gt-sheen gt-header-cta">查单提卡</RouterLink>
+        <!-- 未登录态：展示流金胶囊「登录」按钮 -->
+        <RouterLink
+          v-if="!shopState.currentUser"
+          to="/auth/login"
+          class="gt-btn-gold gt-sheen gt-header-cta"
+        >
+          登录
+        </RouterLink>
+
+        <!-- 已登录态：展示「个人中心」胶囊入口 + 独立退出图标按钮（对齐 shop.malong.site） -->
+        <template v-else>
+          <RouterLink
+            to="/me"
+            class="gt-header-user-pill"
+            :class="{ 'is-active': route.path.startsWith('/me') }"
+            style="margin-left: 6px;"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>个人中心</span>
+          </RouterLink>
+          <button
+            type="button"
+            class="gt-icon-btn"
+            title="退出登录"
+            aria-label="退出登录"
+            @click="handleLogout"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </template>
       </div>
     </div>
   </header>
@@ -67,12 +93,22 @@
 <script setup>
 // 顶部粘性毛玻璃导航栏组件
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-import { shopState, toggleTheme } from '../stores/shopState'
+import { useRoute, useRouter } from 'vue-router'
+import { shopState, toggleTheme, logoutMember, showToast } from '../stores/shopState'
 
 const route = useRoute()
+const router = useRouter()
+
 const brandInitial = computed(() => {
   const n = (shopState.storeName || '').trim()
   return n ? n.slice(0, 1).toUpperCase() : 'S'
 })
+
+async function handleLogout() {
+  await logoutMember()
+  showToast('已安全退出登录')
+  if (route.meta?.requiresAuth) {
+    router.push('/')
+  }
+}
 </script>

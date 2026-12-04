@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>礼品卡管理 - 商城后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-area">
+        <header class="topbar">
+            <div class="topbar-title-group">
+                <h1>礼品卡与充值卡密</h1>
+                <span class="muted">批量生成钱包余额礼品卡，会员可在 Web 前台个人中心「礼品卡兑换」输入卡密秒充入账</span>
+            </div>
+        </header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- 本次新生成卡密复制展示卡 -->
+            <div th:if="${generatedCodes}" class="card" style="margin-bottom: 18px; border-color: #16a34a;">
+                <h3 style="margin-top: 0;">本次新生成的礼品卡卡密（可直接全选复制发放）</h3>
+                <textarea rows="6" readonly style="width: 100%; font-family: monospace;" th:text="${generatedCodes}"></textarea>
+            </div>
+
+            <!-- 批量生成礼品卡表单 -->
+            <div class="card" style="margin-bottom: 18px;">
+                <h3 style="margin-top: 0;">批量生成礼品卡</h3>
+                <form th:action="@{/admin/gift-cards/generate}" method="post">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="giftAmount">单张面额（<span th:text="${storeCurrency}">USD</span>）</label>
+                            <input id="giftAmount" type="number" step="0.01" min="0.01" name="amount" placeholder="例如 50.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="giftCount">生成张数（1 ~ 200）</label>
+                            <input id="giftCount" type="number" min="1" max="200" name="count" value="5" required>
+                        </div>
+                        <div class="form-group full">
+                            <label for="giftBatchNote">批次备注（可选，例如：活动福利卡 / 大客户充值）</label>
+                            <input id="giftBatchNote" type="text" name="batchNote" placeholder="可选备注说明">
+                        </div>
+                    </div>
+                    <div class="form-footer-bar">
+                        <span class="muted">生成格式为 <code>GIFT-XXXX-XXXX-XXXX</code>，每张卡仅可兑换一次。</span>
+                        <button type="submit" class="btn">立即生成礼品卡</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 状态筛选与列表 -->
+            <div class="card filter-card">
+                <form th:action="@{/admin/gift-cards}" method="get" class="filter-bar">
+                    <div class="filter-item">
+                        <label for="filterGiftStatus">卡密状态</label>
+                        <select id="filterGiftStatus" name="status">
+                            <option value="" th:selected="${selectedStatus == null}">全部状态（共 [[${totalCount}]] 张）</option>
+                            <option th:each="st : ${giftCardStatuses}" th:value="${st.name()}" th:text="${st.label}"
+                                    th:selected="${selectedStatus != null and selectedStatus == st}"></option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn">筛选</button>
+                        <a th:href="@{/admin/gift-cards}" class="btn btn-secondary">重置</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>礼品卡密</th>
+                            <th>面额</th>
+                            <th>状态</th>
+                            <th>批次备注</th>
+                            <th>兑换会员</th>
+                            <th>创建时间 / 兑换时间</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(giftCards)}">
+                            <td colspan="8" class="muted" style="text-align: center; padding: 28px;">暂无礼品卡记录</td>
+                        </tr>
+                        <tr th:each="c : ${giftCards}">
+                            <td th:text="${c.id}">1</td>
+                            <td><code th:text="${c.cardCode}">GIFT-XXXX-XXXX-XXXX</code></td>
+                            <td>
+                                <strong th:text="${#numbers.formatDecimal(c.amount, 1, 2) + ' ' + storeCurrency}">10.00 USD</strong>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${c.status.name() == 'AVAILABLE'} ? ' badge-success' : (${c.status.name() == 'REDEEMED'} ? ' badge-info' : ' badge-secondary')"
+                                      th:text="${c.status.label}">待兑换</span>
+                            </td>
+                            <td th:text="${c.batchNote ?: '-'}">-</td>
+                            <td>
+                                <span th:if="${c.redeemedByUserId != null and userMap[c.redeemedByUserId] != null}"
+                                      th:text="${userMap[c.redeemedByUserId].displayName}">会员</span>
+                                <span th:if="${c.redeemedByUserId == null}" class="muted">-</span>
+                            </td>
+                            <td>
+                                <div th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}"></div>
+                                <div th:if="${c.redeemedAt != null}" class="muted" style="font-size: 12px;"
+                                     th:text="${'兑换于 ' + #temporals.format(c.redeemedAt, 'yyyy-MM-dd HH:mm')}"></div>
+                            </td>
+                            <td>
+                                <form th:if="${c.status.name() == 'AVAILABLE'}"
+                                      th:action="@{'/admin/gift-cards/' + ${c.id} + '/disable'}" method="post"
+                                      style="display: inline;">
+                                    <button type="submit" class="btn btn-danger btn-sm">作废</button>
+                                </form>
+                                <span th:if="${c.status.name() != 'AVAILABLE'}" class="muted">-</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

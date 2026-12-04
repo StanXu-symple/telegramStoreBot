@@ -822,4 +822,150 @@ public final class MessageConstants {
 
     /** Web 商城写接口缺少防跨站请求头提示 */
     public static final String ERR_WEB_CSRF_HEADER_REQUIRED = "非法跨站请求，请从官方商城页面重新发起操作";
+
+    // ==================== Web 会员认证、个人中心与礼品卡提示文案 ====================
+
+    /** Web 未登录拦截提示（严格限制游客仅可浏览预览） */
+    public static final String ERR_WEB_LOGIN_REQUIRED = "请先登录会员账号后再执行加购、下单或进入个人中心";
+
+    /** Web 注册邮箱已存在提示 */
+    public static final String ERR_WEB_EMAIL_ALREADY_REGISTERED = "该邮箱已注册账号，请直接登录";
+
+    /** Web 登录邮箱或密码错误统一提示（不暴露邮箱是否存在） */
+    public static final String ERR_WEB_LOGIN_INVALID_CREDENTIALS = "邮箱或登录密码错误，请核对后重试";
+
+    /** Web 登录尝试次数过多锁定提示 */
+    public static final String ERR_WEB_AUTH_LOCKED = "连续失败次数过多，账号登录保护已触发，请 15 分钟后再试";
+
+    /** Web 账号已被封禁提示 */
+    public static final String ERR_WEB_ACCOUNT_BANNED = "当前账号已被限制登录或交易，如有疑问请联系客服";
+
+    /** Web 登录密码长度不合法提示 */
+    public static final String ERR_WEB_PASSWORD_LENGTH_INVALID = "密码长度须为 6 ~ 64 个字符";
+
+    /** Web 修改密码原密码不正确提示 */
+    public static final String ERR_WEB_OLD_PASSWORD_MISMATCH = "当前密码输入不正确";
+
+    /** Web 昵称长度不合法提示 */
+    public static final String ERR_WEB_NICKNAME_INVALID = "请输入 1 ~ 40 个字符的有效昵称";
+
+    /** Web 邮箱验证码未开启提示 */
+    public static final String ERR_WEB_SMTP_NOT_ENABLED = "当前站点未开启邮件验证码服务，找回密码请联系客服处理";
+
+    /** Web 邮箱验证码发送过于频繁提示 */
+    public static final String ERR_WEB_EMAIL_CODE_COOLDOWN = "验证码发送过于频繁，请稍候 60 秒再试";
+
+    /** Web 邮箱验证码无效或已过期提示 */
+    public static final String ERR_WEB_EMAIL_CODE_INVALID = "邮箱验证码不正确或已过期，请重新获取";
+
+    /** Web 找回密码目标账号不存在提示 */
+    public static final String ERR_WEB_ACCOUNT_NOT_FOUND = "未找到该邮箱对应的注册账号";
+
+    /** Web 邮件发送失败提示 */
+    public static final String ERR_WEB_SMTP_SEND_FAILED_PREFIX = "邮件发送失败，请检查 SMTP 配置：";
+
+    /** SMTP 配置不完整提示 */
+    public static final String ERR_SMTP_CONFIG_INCOMPLETE = "启用 SMTP 前请完整填写服务器地址、端口、登录账号与授权码";
+
+    /** 礼品卡卡密为空或不存在提示 */
+    public static final String ERR_GIFT_CARD_INVALID = "礼品卡卡密无效，请核对后重试";
+
+    /** 礼品卡已被兑换提示 */
+    public static final String ERR_GIFT_CARD_ALREADY_REDEEMED = "该礼品卡已被兑换使用，不可重复兑换";
+
+    /** 礼品卡已被停用提示 */
+    public static final String ERR_GIFT_CARD_DISABLED = "该礼品卡已作废失效";
+
+    /** 后台制卡面额不合法提示 */
+    public static final String ERR_GIFT_CARD_AMOUNT_INVALID = "礼品卡面额必须大于 0 且最多保留 2 位小数";
+
+    /** 后台制卡张数不合法提示 */
+    public static final String ERR_GIFT_CARD_COUNT_INVALID = "单次生成张数须在 1 ~ 200 张之间";
+
+    /** API 对接尚未开通提示 */
+    public static final String ERR_WEB_API_NOT_ENABLED = "请先在个人中心「API 对接」页面点击开通权限";
+
+    /** 工单主题或内容为空提示 */
+    public static final String ERR_WEB_TICKET_CONTENT_REQUIRED = "请填写工单主题与详细问题描述";
+
+    /** 工单不存在或无权访问提示 */
+    public static final String ERR_WEB_TICKET_NOT_FOUND = "工单不存在或无权访问";
+
+    /** 工单已关闭不可追问提示 */
+    public static final String ERR_WEB_TICKET_CLOSED = "该工单已关闭，如需帮助请提交新工单";
+
+    /** Web 注册成功提示 */
+    public static final String FLASH_WEB_REGISTER_SUCCESS = "账号注册成功，欢迎来到 ";
+
+    /** Web 登录成功提示 */
+    public static final String FLASH_WEB_LOGIN_SUCCESS = "登录成功，欢迎回来";
+
+    /** Web 退出登录成功提示 */
+    public static final String FLASH_WEB_LOGOUT_SUCCESS = "已安全退出登录";
+
+    /** Web 验证码已发送提示 */
+    public static final String FLASH_WEB_EMAIL_CODE_SENT = "6 位验证码已发送至您的邮箱，10 分钟内有效";
+
+    /** Web 密码重置成功提示 */
+    public static final String FLASH_WEB_PASSWORD_RESET_SUCCESS = "登录密码已重置，请使用新密码登录";
+
+    /** Web 密码修改成功提示 */
+    public static final String FLASH_WEB_PASSWORD_CHANGED = "登录密码修改成功";
+
+    /** Web 个人资料保存成功提示 */
+    public static final String FLASH_WEB_PROFILE_SAVED = "个人资料已更新";
+
+    /** Web 推广返利开通成功提示 */
+    public static final String FLASH_WEB_AFFILIATE_ENABLED = "推广返利已开通，快去复制专属推广链接吧";
+
+    /** Web API 对接开通成功提示 */
+    public static final String FLASH_WEB_API_ENABLED = "API 对接权限已开通，您现在可以生成密钥";
+
+    /** Web 礼品卡兑换成功提示模板（面额，币种） */
+    public static final String FLASH_GIFT_CARD_REDEEMED_FMT = "兑换成功！已充入钱包余额 %s %s";
+
+    /** 礼品卡兑换余额流水备注前缀 */
+    public static final String REMARK_GIFT_CARD_REDEEM_PREFIX = "兑换礼品卡 ";
+
+    /** Telegram 绑定网页账号余额合并备注 */
+    public static final String REMARK_TG_BIND_MERGE = "绑定 Web 商城账号合并历史钱包余额";
+
+    /** 后台 SMTP 配置保存成功提示 */
+    public static final String FLASH_SMTP_SETTINGS_SAVED = "SMTP 邮件发信配置已保存";
+
+    /** 后台 SMTP 测试邮件发送成功提示模板 */
+    public static final String FLASH_SMTP_TEST_SENT_FMT = "测试邮件已成功发送至 %s";
+
+    /** 后台批量生成礼品卡成功提示模板 */
+    public static final String FLASH_GIFT_CARDS_GENERATED_FMT = "已成功生成 %d 张面额 %s 的礼品卡";
+
+    /** 后台作废礼品卡成功提示 */
+    public static final String FLASH_GIFT_CARD_DISABLED = "礼品卡已作废停用";
+
+    /** 注册验证码邮件主题模板 */
+    public static final String MAIL_SUBJECT_REGISTER_FMT = "【%s】用户注册邮箱验证码";
+
+    /** 找回密码验证码邮件主题模板 */
+    public static final String MAIL_SUBJECT_RESET_FMT = "【%s】找回密码邮箱验证码";
+
+    /** 验证码邮件正文模板（品牌名，用途名，6位验证码，有效分钟数） */
+    public static final String MAIL_BODY_CODE_FMT = "您好！\n\n您正在【%s】进行%s操作。\n您的验证码为：%s\n\n该验证码 %d 分钟内有效，请勿泄露给他人。如非本人操作请忽略本邮件。";
+
+    /** SMTP 测试邮件主题模板 */
+    public static final String MAIL_SUBJECT_TEST_FMT = "【%s】SMTP 邮件通道连通性测试";
+
+    /** SMTP 测试邮件正文 */
+    public static final String MAIL_BODY_TEST = "恭喜！您的商城 SMTP 邮件发送服务配置正常，注册与找回密码验证码可正常投递。";
+
+    /** Telegram 绑定码为空或格式无效回复 */
+    public static final String TG_BIND_USAGE_MSG = "🔗 请在网页端「个人中心 -> 安全中心」获取一次性绑定码，然后发送：\n<code>/bind 绑定码</code>";
+
+    /** Telegram 绑定码无效或过期回复 */
+    public static final String TG_BIND_INVALID_MSG = "❌ 绑定码无效或已过期，请回到网页端「安全中心」重新生成绑定码。";
+
+    /** Telegram 账号已被其他网页账号绑定冲突提示 */
+    public static final String TG_BIND_CONFLICT_MSG = "⚠️ 您当前的 Telegram 账号已绑定过其他商城账号，不可重复绑定。";
+
+    /** Telegram 绑定成功回复模板（邮箱） */
+    public static final String TG_BIND_SUCCESS_FMT = "✅ 绑定成功！您的 Telegram 账号已与商城会员 <code>%s</code> 打通，余额、订单与发货通知已实时同步。";
 }

@@ -117,6 +117,18 @@ public class OrderService {
     }
 
     /**
+     * 按订单类型（普通商品单 / 余额充值单）查询指定用户的历史订单。
+     *
+     * @param tgUserId  用户主键 ID
+     * @param orderType 订单类型枚举
+     * @param limit     最大返回条数
+     * @return 订单列表
+     */
+    public List<StoreOrder> listUserOrdersByType(Long tgUserId, OrderType orderType, int limit) {
+        return orderRepository.findByTgUserIdAndOrderTypeOrderByCreatedAtDesc(tgUserId, orderType, PageRequest.of(0, limit));
+    }
+
+    /**
      * 创建商品购买订单并原子预占库存；若选择站内余额支付则立即扣款并触发发货。
      * USDT 支付使用旧版默认网络（兼容历史调用）。
      *

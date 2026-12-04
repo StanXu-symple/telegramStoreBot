@@ -77,20 +77,55 @@ public class TgUserService {
                     existing.setUpdatedAt(now);
                     return tgUserRepository.save(existing);
                 })
-                .orElseGet(() -> {
-                    Long currentMin = tgUserRepository.findMinWebGuestTelegramId();
-                    long nextSyntheticId = (currentMin == null || currentMin >= 0L) ? -1L : (currentMin - 1L);
-                    TgUser created = new TgUser();
-                    created.setTelegramId(nextSyntheticId);
-                    created.setUsername(normalizedEmail);
-                    created.setFirstName(OrderConstants.WEB_BUYER_DISPLAY_PREFIX + normalizedEmail);
-                    created.setLastName(SettingKeyConstants.EMPTY);
-                    created.setBalance(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-                    created.setStatus(UserStatus.ACTIVE);
-                    created.setCreatedAt(now);
-                    created.setUpdatedAt(now);
-                    return tgUserRepository.save(created);
-                });
+                .orElseGet(() -> createSyntheticWebUser(normalizedEmail, OrderConstants.WEB_BUYER_DISPLAY_PREFIX + normalizedEmail, now));
+    }
+
+    /**
+     * 为新注册的 Web 商城会员创建或复用对应的底层买家用户档案（初始分配负值虚拟 telegramId，后续绑定真实 TG 账号后自动打通）。
+     *
+     * @param normalizedEmail 小写规范化邮箱
+     * @param nickname        会员展示昵称
+     * @return 底层买家用户实体
+     */
+    @Transactional
+    public TgUser createOrReuseWebMemberUser(String normalizedEmail, String nickname) {
+        LocalDateTime now = LocalDateTime.now();
+        return tgUserRepository.findByUsernameAndTelegramIdLessThan(normalizedEmail, 0L)
+                .map(existing -> {
+                    existing.setFirstName(nickname);
+                    existing.setUpdatedAt(now);
+                    return tgUserRepository.save(existing);
+                })
+                .orElseGet(() -> createSyntheticWebUser(normalizedEmail, nickname, now));
+    }
+
+    /**
+     * 同步更新底层用户的展示昵称。
+     *
+     * @param userId   用户主键 ID
+     * @param nickname 最新昵称
+     */
+    @Transactional
+    public void updateFirstName(Long userId, String nickname) {
+        TgUser user = getById(userId);
+        user.setFirstName(nickname);
+        user.setUpdatedAt(LocalDateTime.now());
+        tgUserRepository.save(user);
+    }
+
+    private TgUser createSyntheticWebUser(String normalizedEmail, String displayFirstName, LocalDateTime now) {
+        Long currentMin = tgUserRepository.findMinWebGuestTelegramId();
+        long nextSyntheticId = (currentMin == null || currentMin >= 0L) ? -1L : (currentMin - 1L);
+        TgUser created = new TgUser();
+        created.setTelegramId(nextSyntheticId);
+        created.setUsername(normalizedEmail);
+        created.setFirstName(displayFirstName);
+        created.setLastName(SettingKeyConstants.EMPTY);
+        created.setBalance(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        created.setStatus(UserStatus.ACTIVE);
+        created.setCreatedAt(now);
+        created.setUpdatedAt(now);
+        return tgUserRepository.save(created);
     }
 
     /**

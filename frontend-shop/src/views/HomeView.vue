@@ -7,7 +7,7 @@
           <span class="gt-eyebrow">MEMBERSHIP STORE</span>
           <h1 class="gt-serif gt-gold-text gt-hero-title">欢迎来到 {{ shopState.storeName }}</h1>
           <p class="gt-hero-subtitle">
-            主流 AI 会员、成品账号、兑换码与效率工具，一件一张专属会员卡。自助免登录下单：自动发货商品付款后即刻出卡密，订单随时可查，售后真人直达。
+            主流 AI 会员、成品账号、兑换码与效率工具，一件一张专属会员卡。注册会员享钱包余额秒付、自动发货秒出卡密与工单售后全程保障。
           </p>
 
           <div class="gt-hero-perks">
@@ -27,7 +27,8 @@
 
           <div class="gt-hero-ctas">
             <a href="#catalog" class="gt-btn-gold gt-sheen">挑选会员卡 ↓</a>
-            <RouterLink to="/orders/lookup" class="gt-btn-outline">📋 查询我的订单</RouterLink>
+            <RouterLink v-if="shopState.currentUser" to="/me" class="gt-btn-outline">👤 进入个人中心</RouterLink>
+            <RouterLink v-else to="/auth/register" class="gt-btn-outline">✨ 免费注册会员</RouterLink>
           </div>
         </div>
 

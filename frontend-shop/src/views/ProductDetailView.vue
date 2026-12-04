@@ -57,7 +57,7 @@
           <div class="gt-detail-badges">
             <span class="gt-pill-badge">{{ card.inStock ? `有库存 · 剩余 ${card.availableStock} 件` : '暂时售罄' }}</span>
             <span class="gt-pill-badge">{{ card.deliveryBadge }}</span>
-            <span class="gt-pill-badge">👤 游客免登可购</span>
+            <span class="gt-pill-badge">👑 会员专属购买</span>
           </div>
 
           <div class="gt-detail-price-box">
@@ -104,6 +104,15 @@
               </label>
             </div>
 
+            <div v-if="!shopState.currentUser" class="gt-callout-amber" style="margin-top: 0; margin-bottom: 14px;">
+              <strong>🔒 游客预览模式：</strong>
+              当前商品支持免登录查看详情；请先
+              <RouterLink :to="{ path: '/auth/login', query: { redirect: route.fullPath } }" style="font-weight: 700; text-decoration: underline;">登录</RouterLink>
+              或
+              <RouterLink :to="{ path: '/auth/register', query: { redirect: route.fullPath } }" style="font-weight: 700; text-decoration: underline;">注册会员</RouterLink>
+              后即可加入购物车或立即下单。
+            </div>
+
             <div class="gt-detail-actions">
               <button
                 type="button"
@@ -131,7 +140,7 @@
 
           <div class="gt-reassure-bar">
             <span>✉️</span>
-            <span>付款成功后，兑换码/凭证即时送达订单页，凭下单邮箱与查单密码仅你本人可见。</span>
+            <span>付款成功后，兑换码/凭证即时归档至您的「个人中心 · 我的订单」，支持随时提取与复制。</span>
           </div>
         </div>
       </div>
@@ -141,7 +150,7 @@
         <h2 class="gt-serif" style="font-size: 22px; margin: 0 0 16px;">详细信息</h2>
         <div class="gt-prose-card">
           <p class="gt-prose-text">
-            {{ card.description || '本商品支持在线免登下单，完成付款核验后即可在订单详情页提取交付凭证。' }}
+            {{ card.description || '登录会员后支持钱包余额即时抵扣或链上/在线支付，付款核验后即刻在订单详情页解锁卡密。' }}
           </p>
           <div class="gt-steps-grid" style="padding: 18px 0 0; border-top: 1px solid var(--border);">
             <div class="gt-step-item">
@@ -150,7 +159,7 @@
             </div>
             <div class="gt-step-item">
               <h3>🚀 提取方法</h3>
-              <p>下单时自行设置「联系邮箱 + 订单密码」，付款后当前页面立即解锁卡密，也可随时通过顶部「游客查单」找回。</p>
+              <p>登录会员账号下单后，付款完成即在当前订单页解锁卡密，也可随时进入「个人中心 · 我的订单」查看。</p>
             </div>
             <div class="gt-step-item">
               <h3>📩 联系客服</h3>
@@ -240,13 +249,22 @@ function ensureConfirmed() {
   return false
 }
 
+function requireMemberAuth() {
+  if (shopState.currentUser) return true
+  showToast('请先登录会员账号后再执行购买或加购')
+  router.push({ path: '/auth/login', query: { redirect: route.fullPath } })
+  return false
+}
+
 function handleBuyNow() {
+  if (!requireMemberAuth()) return
   if (!ensureConfirmed() || !card.value) return
   clampQty()
   router.push({ path: '/checkout', query: { productId: card.value.id, quantity: quantity.value } })
 }
 
 async function handleAddToCart() {
+  if (!requireMemberAuth()) return
   if (!ensureConfirmed() || !card.value || addingCart.value) return
   clampQty()
   addingCart.value = true

@@ -31,8 +31,8 @@
               <p>针对定制升级或官方直充规格，付款确认后店长将按订单顺序第一时间完成交付并更新至订单页。</p>
             </div>
             <div class="gt-step-item">
-              <h3>🔐 隐私与查单保障</h3>
-              <p>订单查询密码经 BCrypt 单向加密存储，请妥善保管您的下单邮箱与查询密码以便随时提取凭证。</p>
+              <h3>🔐 会员账户保障</h3>
+              <p>所有订单与卡密均与您的专属会员账号严格绑定，支持绑定 Telegram 机器人实时同步余额与发货通知。</p>
             </div>
           </div>
         </div>
@@ -59,8 +59,8 @@
             >
               🤖 打开 Telegram 机器人商城
             </a>
-            <RouterLink to="/orders/lookup" class="gt-btn-outline" style="width: 100%;">
-              📋 前往游客订单查询
+            <RouterLink to="/me/tickets" class="gt-btn-outline" style="width: 100%;">
+              💬 提交在线售后工单
             </RouterLink>
           </div>
         </div>

@@ -84,7 +84,7 @@
           </div>
 
           <p style="font-size: 12px; color: var(--ink-3); margin: 14px 0;">
-            为确保每张卡密库存与链上尾数精确金额一一对应，多款商品可逐笔快速结算（联系邮箱会自动为您记忆回填）。
+            为确保每张卡密库存与链上精确金额一一对应，多款商品可逐笔快速结算，支持钱包余额一键秒付。
           </p>
 
           <RouterLink to="/checkout" class="gt-btn-gold gt-sheen" style="width: 100%; margin-bottom: 10px;">

@@ -93,6 +93,16 @@ public class TicketService {
     }
 
     /**
+     * 列出某用户的全部工单（含待处理、已回复与已关闭，最新在前）。
+     *
+     * @param tgUserId 用户主键 ID
+     * @return 工单列表
+     */
+    public List<SupportTicket> listAllTicketsByUser(Long tgUserId) {
+        return supportTicketRepository.findByTgUserIdOrderByCreatedAtDesc(tgUserId);
+    }
+
+    /**
      * 列出全部未关闭工单（管理后台使用，最新在前）。
      *
      * @return 未关闭工单列表

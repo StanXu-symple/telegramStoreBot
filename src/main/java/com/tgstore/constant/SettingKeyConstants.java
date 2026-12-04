@@ -28,6 +28,9 @@ public final class SettingKeyConstants {
     /** 分销商 API 配置分类 */
     public static final String CATEGORY_RESELLER = "RESELLER";
 
+    /** Web 商城邮件发信（SMTP）配置分类 */
+    public static final String CATEGORY_SMTP = "SMTP";
+
     // ==================== 商城基础配置键 ====================
 
     /** 商城名称（机器人与管理后台） */
@@ -192,6 +195,74 @@ public final class SettingKeyConstants {
 
     /** 分销商 API 文档地址（占位文档，可填外部文档链接） */
     public static final String RESELLER_DOCS_URL = "reseller.docs_url";
+
+    // ==================== Web 商城可选 SMTP 邮件验证码配置键 ====================
+
+    /** 是否启用 SMTP 邮件验证码（开启后注册与找回密码强制校验邮箱验证码） */
+    public static final String SMTP_ENABLED = "smtp.enabled";
+
+    /** SMTP 服务器主机地址（如 smtp.gmail.com / smtp.qq.com） */
+    public static final String SMTP_HOST = "smtp.host";
+
+    /** SMTP 服务器端口（如 465 / 587） */
+    public static final String SMTP_PORT = "smtp.port";
+
+    /** SMTP 登录账号 */
+    public static final String SMTP_USERNAME = "smtp.username";
+
+    /** SMTP 登录授权码/密码（AES-256-GCM 加密存储） */
+    public static final String SMTP_PASSWORD = "smtp.password";
+
+    /** 发件人展示邮箱（留空默认取 smtp.username） */
+    public static final String SMTP_FROM = "smtp.from";
+
+    /** 是否启用 SMTPS / SSL 加密（端口 465 通常开启，587 走 STARTTLS） */
+    public static final String SMTP_SSL_ENABLED = "smtp.ssl_enabled";
+
+    /** 默认 SMTP 端口字符串 */
+    public static final String DEFAULT_SMTP_PORT_STR = "465";
+
+    /** SMTP 开关说明 */
+    public static final String DESC_SMTP_ENABLED = "是否启用 Web 商城邮箱验证码（SMTP）";
+
+    /** SMTP 主机说明 */
+    public static final String DESC_SMTP_HOST = "SMTP 服务器地址";
+
+    /** SMTP 端口说明 */
+    public static final String DESC_SMTP_PORT = "SMTP 服务器端口";
+
+    /** SMTP 用户名说明 */
+    public static final String DESC_SMTP_USERNAME = "SMTP 登录账号";
+
+    /** SMTP 密码说明 */
+    public static final String DESC_SMTP_PASSWORD = "SMTP 授权码或密码";
+
+    /** SMTP 发件人说明 */
+    public static final String DESC_SMTP_FROM = "发件人邮箱地址";
+
+    /** SMTP SSL 开关说明 */
+    public static final String DESC_SMTP_SSL_ENABLED = "是否启用 SSL 加密连接";
+
+    /** JavaMail 字符集常量 */
+    public static final String MAIL_CHARSET_UTF8 = "UTF-8";
+
+    /** JavaMail 属性：启用 SMTP 身份认证 */
+    public static final String MAIL_PROP_AUTH = "mail.smtp.auth";
+
+    /** JavaMail 属性：启用 SSL 连接 */
+    public static final String MAIL_PROP_SSL_ENABLE = "mail.smtp.ssl.enable";
+
+    /** JavaMail 属性：启用 STARTTLS 升级 */
+    public static final String MAIL_PROP_STARTTLS_ENABLE = "mail.smtp.starttls.enable";
+
+    /** JavaMail 属性：连接超时毫秒 */
+    public static final String MAIL_PROP_CONN_TIMEOUT = "mail.smtp.connectiontimeout";
+
+    /** JavaMail 属性：读取超时毫秒 */
+    public static final String MAIL_PROP_READ_TIMEOUT = "mail.smtp.timeout";
+
+    /** JavaMail 属性：写入超时毫秒 */
+    public static final String MAIL_PROP_WRITE_TIMEOUT = "mail.smtp.writetimeout";
 
     // ==================== 默认配置值 ====================
 

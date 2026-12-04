@@ -248,4 +248,71 @@ CREATE TABLE IF NOT EXISTS web_order_meta (
 -- Web 端游客订单邮箱查询索引：加速游客查单页按邮箱检索历史订单
 CREATE INDEX IF NOT EXISTS idx_web_order_meta_email ON web_order_meta (email);
 
+-- Web 前台商城注册会员账号表：与 tg_user 一对一关联，打通站内余额、会员等级、订单、工单、推广返利与分销 API
+CREATE TABLE IF NOT EXISTS web_account (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    tg_user_id            INTEGER NOT NULL UNIQUE,
+    email                 TEXT NOT NULL UNIQUE,
+    password_hash         TEXT NOT NULL,
+    nickname              TEXT NOT NULL,
+    email_verified        INTEGER NOT NULL DEFAULT 0,
+    invite_code           TEXT NOT NULL UNIQUE,
+    affiliate_enabled     INTEGER NOT NULL DEFAULT 0,
+    api_enabled           INTEGER NOT NULL DEFAULT 0,
+    bind_token            TEXT,
+    bind_token_expires_at TEXT,
+    last_login_at         TEXT,
+    last_login_ip         TEXT,
+    created_at            TEXT NOT NULL,
+    updated_at            TEXT NOT NULL,
+    FOREIGN KEY (tg_user_id) REFERENCES tg_user (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_web_account_email ON web_account (email);
+CREATE INDEX IF NOT EXISTS idx_web_account_invite_code ON web_account (invite_code);
+CREATE INDEX IF NOT EXISTS idx_web_account_bind_token ON web_account (bind_token);
+
+-- Web 商城邮箱验证码记录表：支撑可选 SMTP 模式下的注册验证与找回密码
+CREATE TABLE IF NOT EXISTS web_email_code (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    email      TEXT NOT NULL,
+    purpose    TEXT NOT NULL,
+    code_hash  TEXT NOT NULL,
+    used       INTEGER NOT NULL DEFAULT 0,
+    client_ip  TEXT,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_web_email_code_lookup ON web_email_code (email, purpose, created_at);
+
+-- Web 商城安全中心登录日志表：记录最近登录时间、来源 IP 与客户端摘要
+CREATE TABLE IF NOT EXISTS web_login_log (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    web_account_id INTEGER NOT NULL,
+    client_ip      TEXT NOT NULL,
+    user_agent     TEXT,
+    success        INTEGER NOT NULL DEFAULT 1,
+    created_at     TEXT NOT NULL,
+    FOREIGN KEY (web_account_id) REFERENCES web_account (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_web_login_log_account ON web_login_log (web_account_id, created_at);
+
+-- 礼品卡/余额充值卡密表：后台批量制卡，前台个人中心输入卡密即时充入钱包余额
+CREATE TABLE IF NOT EXISTS gift_card (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_code           TEXT NOT NULL UNIQUE,
+    amount              NUMERIC NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'AVAILABLE',
+    redeemed_by_user_id INTEGER,
+    redeemed_at         TEXT,
+    batch_note          TEXT,
+    created_at          TEXT NOT NULL,
+    FOREIGN KEY (redeemed_by_user_id) REFERENCES tg_user (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gift_card_status ON gift_card (status);
+CREATE INDEX IF NOT EXISTS idx_gift_card_redeemed_user ON gift_card (redeemed_by_user_id);
+
 

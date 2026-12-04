@@ -56,6 +56,12 @@
                         <span>👑 会员与分销</span>
                     </button>
                     <button type="button" class="settings-tab-btn" role="tab"
+                            data-tab-target="smtp"
+                            th:classappend="${activeTab == 'smtp'} ? ' is-active'"
+                            th:attr="aria-selected=${activeTab == 'smtp'}">
+                        <span>✉️ 邮件发信 (SMTP)</span>
+                    </button>
+                    <button type="button" class="settings-tab-btn" role="tab"
                             data-tab-target="security"
                             th:classappend="${activeTab == 'security'} ? ' is-active'"
                             th:attr="aria-selected=${activeTab == 'security'}">
@@ -541,6 +547,78 @@
                             <span class="muted">修改等级门槛与分销开关后即时生效。</span>
                             <button type="submit" class="btn">保存会员与分销配置</button>
                         </div>
+                    </form>
+                </section>
+
+                <!-- ==================== Tab 5：邮件发信 (SMTP) ==================== -->
+                <section class="settings-tab-panel" role="tabpanel" data-tab-panel="smtp"
+                         th:hidden="${activeTab != 'smtp'}">
+                    <div class="settings-section-head">
+                        <div>
+                            <h2>Web 商城邮箱验证码发信配置（可选 SMTP）</h2>
+                            <p>未启用时 Web 前台允许「邮箱 + 密码」免验直接注册（开箱即用）；开启并配齐后，注册与找回密码自动启用 6 位邮箱验证码</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/admin/settings/smtp}" method="post">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <div class="switch-card">
+                                    <div class="checkbox-row">
+                                        <input id="smtpEnabled" type="checkbox" name="smtpEnabled" value="true"
+                                               th:checked="${settings['smtp.enabled'] == 'true'}">
+                                        <label for="smtpEnabled">启用 Web 商城注册与找回密码邮箱验证码</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <div class="switch-card">
+                                    <div class="checkbox-row">
+                                        <input id="smtpSslEnabled" type="checkbox" name="smtpSslEnabled" value="true"
+                                               th:checked="${settings['smtp.ssl_enabled'] != 'false'}">
+                                        <label for="smtpSslEnabled">启用 SSL 加密（465 端口勾选；587 STARTTLS 不勾选）</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="smtpHost">SMTP 服务器主机（如 smtp.gmail.com / smtp.qq.com）</label>
+                                <input id="smtpHost" type="text" name="smtpHost"
+                                       th:value="${settings['smtp.host']}" placeholder="smtp.gmail.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="smtpPort">SMTP 端口</label>
+                                <input id="smtpPort" type="number" min="1" max="65535" name="smtpPort"
+                                       th:value="${!#strings.isEmpty(settings['smtp.port']) ? settings['smtp.port'] : '465'}">
+                            </div>
+                            <div class="form-group">
+                                <label for="smtpUsername">SMTP 登录账号</label>
+                                <input id="smtpUsername" type="text" name="smtpUsername"
+                                       th:value="${settings['smtp.username']}" placeholder="noreply@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="smtpPassword">SMTP 授权码 / 应用专用密码（加密存储）</label>
+                                <input id="smtpPassword" type="password" name="smtpPassword"
+                                       th:placeholder="${!#strings.isEmpty(settings['smtp.password']) ? settings['smtp.password'] + '（留空保持不变）' : '填写邮箱客户端授权码'}">
+                            </div>
+                            <div class="form-group full">
+                                <label for="smtpFrom">发件人地址（留空默认与 SMTP 登录账号一致）</label>
+                                <input id="smtpFrom" type="text" name="smtpFrom"
+                                       th:value="${settings['smtp.from']}" placeholder="可选自定义发件邮箱">
+                            </div>
+                        </div>
+                        <div class="form-footer-bar">
+                            <span class="muted">保存后立即热生效，无需重启容器。</span>
+                            <button type="submit" class="btn">保存 SMTP 配置</button>
+                        </div>
+                    </form>
+
+                    <hr style="margin: 22px 0; border: 0; border-top: 1px solid #e5e7eb;">
+                    <form th:action="@{/admin/settings/smtp/test}" method="post" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+                        <div class="form-group" style="margin-bottom: 0; min-width: 280px;">
+                            <label for="smtpTestEmail">发送连通性测试邮件</label>
+                            <input id="smtpTestEmail" type="email" name="testEmail" placeholder="输入接收测试邮件的邮箱" required>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">发送测试邮件</button>
                     </form>
                 </section>
 

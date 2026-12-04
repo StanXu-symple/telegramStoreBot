@@ -4,6 +4,12 @@
  */
 const API_BASE = '/api/shop'
 
+let unauthorizedHandler = null
+
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = fn
+}
+
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
   const headers = {
@@ -30,15 +36,20 @@ async function request(path, options = {}) {
   }
 
   if (!resp.ok) {
+    if (resp.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler(data)
+    }
     const errMsg = (data && data.message) ? data.message : `请求失败 (${resp.status})`
     const err = new Error(errMsg)
     err.status = resp.status
+    err.unauthorized = resp.status === 401
     throw err
   }
   return data
 }
 
 export const shopApi = {
+  // 公开预览接口
   bootstrap: () => request('/bootstrap'),
   home: (categoryId) => request(categoryId ? `/home?categoryId=${encodeURIComponent(categoryId)}` : '/home'),
   products: ({ categoryId, keyword, delivery } = {}) => {
@@ -50,6 +61,16 @@ export const shopApi = {
     return request(str ? `/products?${str}` : '/products')
   },
   productDetail: (id) => request(`/products/${encodeURIComponent(id)}`),
+  announcements: (type) => request(type ? `/announcements?type=${encodeURIComponent(type)}` : '/announcements'),
+
+  // 会员认证接口
+  sendEmailCode: (email, purpose) => request('/auth/send-code', { method: 'POST', body: { email, purpose } }),
+  register: (payload) => request('/auth/register', { method: 'POST', body: payload }),
+  login: (payload) => request('/auth/login', { method: 'POST', body: payload }),
+  logout: () => request('/auth/logout', { method: 'POST' }),
+  forgotPassword: (payload) => request('/auth/forgot-password', { method: 'POST', body: payload }),
+
+  // 会员购物车、结算与订单接口
   getCart: () => request('/cart'),
   addToCart: (productId, quantity) => request('/cart/add', { method: 'POST', body: { productId, quantity } }),
   updateCart: (productId, quantity) => request('/cart/update', { method: 'POST', body: { productId, quantity } }),
@@ -63,12 +84,41 @@ export const shopApi = {
     return request(str ? `/checkout?${str}` : '/checkout')
   },
   submitCheckout: (payload) => request('/checkout/submit', { method: 'POST', body: payload }),
-  lookupOrders: (payload) => request('/orders/lookup', { method: 'POST', body: payload }),
   orderDetail: (orderNo) => request(`/orders/${encodeURIComponent(orderNo)}`),
-  verifyOrder: (orderNo, payload) => request(`/orders/${encodeURIComponent(orderNo)}/verify`, { method: 'POST', body: payload }),
   submitProof: (orderNo, proof) => request(`/orders/${encodeURIComponent(orderNo)}/proof`, { method: 'POST', body: { proof } }),
   cancelOrder: (orderNo) => request(`/orders/${encodeURIComponent(orderNo)}/cancel`, { method: 'POST' }),
   simulateTestOrder: (orderNo) => request(`/orders/${encodeURIComponent(orderNo)}/test-simulate`, { method: 'POST' }),
   orderStatus: (orderNo) => request(`/orders/${encodeURIComponent(orderNo)}/status`),
-  announcements: (type) => request(type ? `/announcements?type=${encodeURIComponent(type)}` : '/announcements')
+
+  // 个人中心各子模块接口
+  meOverview: () => request('/me/overview'),
+  meOrders: ({ orderType, orderNo, status } = {}) => {
+    const qs = new URLSearchParams()
+    if (orderType) qs.set('orderType', orderType)
+    if (orderNo) qs.set('orderNo', orderNo)
+    if (status) qs.set('status', status)
+    const str = qs.toString()
+    return request(str ? `/me/orders?${str}` : '/me/orders')
+  },
+  meWallet: () => request('/me/wallet'),
+  createRechargeOrder: (payload) => request('/me/wallet/recharge', { method: 'POST', body: payload }),
+  meAffiliate: () => request('/me/affiliate'),
+  enableAffiliate: () => request('/me/affiliate/enable', { method: 'POST' }),
+  meGiftCards: () => request('/me/gift-cards'),
+  redeemGiftCard: (cardCode) => request('/me/gift-cards/redeem', { method: 'POST', body: { cardCode } }),
+  meSecurity: () => request('/me/security'),
+  changePassword: (payload) => request('/me/security/password', { method: 'POST', body: payload }),
+  createTelegramBindCode: () => request('/me/security/telegram-bind', { method: 'POST' }),
+  meApi: () => request('/me/api'),
+  enableApi: () => request('/me/api/enable', { method: 'POST' }),
+  createApiKey: (name) => request('/me/api/keys', { method: 'POST', body: { name } }),
+  rotateApiKey: (id) => request(`/me/api/keys/${encodeURIComponent(id)}/rotate`, { method: 'POST' }),
+  revokeApiKey: (id) => request(`/me/api/keys/${encodeURIComponent(id)}/revoke`, { method: 'POST' }),
+  meTickets: () => request('/me/tickets'),
+  createTicket: (payload) => request('/me/tickets', { method: 'POST', body: payload }),
+  ticketDetail: (bareNo) => request(`/me/tickets/${encodeURIComponent(bareNo)}`),
+  replyTicket: (bareNo, content) => request(`/me/tickets/${encodeURIComponent(bareNo)}/reply`, { method: 'POST', body: { content } }),
+  closeTicket: (bareNo) => request(`/me/tickets/${encodeURIComponent(bareNo)}/close`, { method: 'POST' }),
+  meProfile: () => request('/me/profile'),
+  saveProfile: (payload) => request('/me/profile', { method: 'POST', body: payload })
 }

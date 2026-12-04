@@ -7,6 +7,7 @@ import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.constant.TelegramApiConstants;
 import com.tgstore.service.AdminAccountService;
 import com.tgstore.service.SystemSettingService;
+import com.tgstore.service.WebMailService;
 import com.tgstore.telegram.TelegramApiClient;
 import com.tgstore.telegram.TelegramDtos.TelegramApiResponse;
 import org.springframework.security.core.Authentication;
@@ -36,6 +37,7 @@ public class AdminSettingsController {
             AdminViewConstants.SETTINGS_TAB_BOT,
             AdminViewConstants.SETTINGS_TAB_PAYMENTS,
             AdminViewConstants.SETTINGS_TAB_MEMBERSHIP,
+            AdminViewConstants.SETTINGS_TAB_SMTP,
             AdminViewConstants.SETTINGS_TAB_SECURITY
     );
 
@@ -50,13 +52,16 @@ public class AdminSettingsController {
     private final SystemSettingService settingService;
     private final TelegramApiClient telegramApiClient;
     private final AdminAccountService adminAccountService;
+    private final WebMailService webMailService;
 
     public AdminSettingsController(SystemSettingService settingService,
                                    TelegramApiClient telegramApiClient,
-                                   AdminAccountService adminAccountService) {
+                                   AdminAccountService adminAccountService,
+                                   WebMailService webMailService) {
         this.settingService = settingService;
         this.telegramApiClient = telegramApiClient;
         this.adminAccountService = adminAccountService;
+        this.webMailService = webMailService;
     }
 
     /**
@@ -428,6 +433,60 @@ public class AdminSettingsController {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
                     AdminViewConstants.SETTINGS_TAB_SECURITY);
         }
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 保存 Web 前台商城可选 SMTP 邮件验证码配置（授权码经 AES-256-GCM 加密存储）。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_SMTP_SUB)
+    public String saveSmtpSettings(@RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean smtpEnabled,
+                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String smtpHost,
+                                   @RequestParam(required = false) String smtpPort,
+                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String smtpUsername,
+                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String smtpPassword,
+                                   @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String smtpFrom,
+                                   @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean smtpSslEnabled,
+                                   RedirectAttributes redirectAttributes) {
+        String effectivePass = resolveSecretSubmission(SettingKeyConstants.SMTP_PASSWORD, smtpPassword);
+        if (smtpEnabled && (smtpHost.trim().isEmpty() || smtpUsername.trim().isEmpty() || effectivePass.isBlank())) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
+                    MessageConstants.ERR_SMTP_CONFIG_INCOMPLETE);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                    AdminViewConstants.SETTINGS_TAB_SMTP);
+            return ApiPathConstants.REDIRECT_SETTINGS;
+        }
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put(SettingKeyConstants.SMTP_ENABLED, String.valueOf(smtpEnabled));
+        values.put(SettingKeyConstants.SMTP_HOST, smtpHost.trim());
+        values.put(SettingKeyConstants.SMTP_PORT, keepIfBlank(SettingKeyConstants.SMTP_PORT, smtpPort));
+        values.put(SettingKeyConstants.SMTP_USERNAME, smtpUsername.trim());
+        values.put(SettingKeyConstants.SMTP_PASSWORD, effectivePass);
+        values.put(SettingKeyConstants.SMTP_FROM, smtpFrom.trim());
+        values.put(SettingKeyConstants.SMTP_SSL_ENABLED, String.valueOf(smtpSslEnabled));
+
+        settingService.updateSettings(values, SettingKeyConstants.CATEGORY_SMTP);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                MessageConstants.FLASH_SMTP_SETTINGS_SAVED);
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_SMTP);
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 发送一封 SMTP 连通性测试邮件。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_SMTP_TEST_SUB)
+    public String testSmtpMail(@RequestParam String testEmail, RedirectAttributes redirectAttributes) {
+        try {
+            webMailService.sendTestMail(testEmail);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    String.format(MessageConstants.FLASH_SMTP_TEST_SENT_FMT, testEmail.trim()));
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, ex.getMessage());
+        }
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_SMTP);
         return ApiPathConstants.REDIRECT_SETTINGS;
     }
 

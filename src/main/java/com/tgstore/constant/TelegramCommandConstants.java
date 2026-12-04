@@ -52,4 +52,10 @@ public final class TelegramCommandConstants {
 
     /** 取消当前多步输入指令 */
     public static final String CMD_CANCEL = "/cancel";
+
+    /** 绑定 Web 商城账号指令（用法：/bind 绑定码） */
+    public static final String CMD_BIND = "/bind";
+
+    /** /start 深链参数前缀：绑定 Web 商城账号（如 /start bind_8A3F9K） */
+    public static final String START_PARAM_BIND_PREFIX = "bind_";
 }

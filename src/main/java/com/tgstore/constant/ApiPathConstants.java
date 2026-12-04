@@ -179,6 +179,21 @@ public final class ApiPathConstants {
     /** 管理员密码修改子路径 */
     public static final String SETTINGS_PASSWORD_SUB = "/password";
 
+    /** SMTP 邮件发信配置保存子路径 */
+    public static final String SETTINGS_SMTP_SUB = "/smtp";
+
+    /** SMTP 测试邮件发送子路径 */
+    public static final String SETTINGS_SMTP_TEST_SUB = "/smtp/test";
+
+    /** 礼品卡管理完整路径 */
+    public static final String ADMIN_GIFT_CARDS = "/admin/gift-cards";
+
+    /** 礼品卡批量生成子路径 */
+    public static final String GIFT_CARD_GENERATE_SUB = "/generate";
+
+    /** 礼品卡作废停用子路径 */
+    public static final String GIFT_CARD_DISABLE_SUB = "/{id}/disable";
+
     // ==================== Web 前台商城 REST API 路径 ====================
 
     /** Web 前台商城 REST API 根路径（由容器内商城端口 Nginx 独家反代） */
@@ -241,6 +256,86 @@ public final class ApiPathConstants {
     /** 商城公开公告列表子路径 */
     public static final String SHOP_ANNOUNCEMENTS_SUB = "/announcements";
 
+    // ==================== Web 前台会员认证与个人中心子路径 ====================
+
+    /** 发送邮箱验证码子路径（注册 / 找回密码） */
+    public static final String SHOP_AUTH_SEND_CODE_SUB = "/auth/send-code";
+
+    /** 会员邮箱注册子路径 */
+    public static final String SHOP_AUTH_REGISTER_SUB = "/auth/register";
+
+    /** 会员登录子路径 */
+    public static final String SHOP_AUTH_LOGIN_SUB = "/auth/login";
+
+    /** 会员退出登录子路径 */
+    public static final String SHOP_AUTH_LOGOUT_SUB = "/auth/logout";
+
+    /** 找回并重置密码子路径 */
+    public static final String SHOP_AUTH_FORGOT_SUB = "/auth/forgot-password";
+
+    /** 个人中心概览聚合数据子路径 */
+    public static final String SHOP_ME_OVERVIEW_SUB = "/me/overview";
+
+    /** 个人中心我的订单（商品订单与余额充值订单）子路径 */
+    public static final String SHOP_ME_ORDERS_SUB = "/me/orders";
+
+    /** 个人中心钱包概览与资金明细子路径 */
+    public static final String SHOP_ME_WALLET_SUB = "/me/wallet";
+
+    /** 个人中心创建余额充值订单子路径 */
+    public static final String SHOP_ME_WALLET_RECHARGE_SUB = "/me/wallet/recharge";
+
+    /** 个人中心推广返利数据子路径 */
+    public static final String SHOP_ME_AFFILIATE_SUB = "/me/affiliate";
+
+    /** 个人中心开通推广返利子路径 */
+    public static final String SHOP_ME_AFFILIATE_ENABLE_SUB = "/me/affiliate/enable";
+
+    /** 个人中心已兑换礼品卡历史子路径 */
+    public static final String SHOP_ME_GIFT_CARDS_SUB = "/me/gift-cards";
+
+    /** 个人中心兑换礼品卡充入余额子路径 */
+    public static final String SHOP_ME_GIFT_CARD_REDEEM_SUB = "/me/gift-cards/redeem";
+
+    /** 个人中心安全中心状态与登录日志子路径 */
+    public static final String SHOP_ME_SECURITY_SUB = "/me/security";
+
+    /** 个人中心修改登录密码子路径 */
+    public static final String SHOP_ME_SECURITY_PASSWORD_SUB = "/me/security/password";
+
+    /** 个人中心生成一次性 Telegram 账号绑定码子路径 */
+    public static final String SHOP_ME_SECURITY_TG_BIND_SUB = "/me/security/telegram-bind";
+
+    /** 个人中心 API 对接与密钥列表子路径 */
+    public static final String SHOP_ME_API_SUB = "/me/api";
+
+    /** 个人中心开通 API 对接权限子路径 */
+    public static final String SHOP_ME_API_ENABLE_SUB = "/me/api/enable";
+
+    /** 个人中心创建 API 密钥子路径 */
+    public static final String SHOP_ME_API_KEYS_CREATE_SUB = "/me/api/keys";
+
+    /** 个人中心轮换 API 密钥子路径 */
+    public static final String SHOP_ME_API_KEY_ROTATE_SUB = "/me/api/keys/{id}/rotate";
+
+    /** 个人中心停用 API 密钥子路径 */
+    public static final String SHOP_ME_API_KEY_REVOKE_SUB = "/me/api/keys/{id}/revoke";
+
+    /** 个人中心售后工单列表与新建子路径 */
+    public static final String SHOP_ME_TICKETS_SUB = "/me/tickets";
+
+    /** 个人中心售后工单详情子路径 */
+    public static final String SHOP_ME_TICKET_DETAIL_SUB = "/me/tickets/{ticketNo}";
+
+    /** 个人中心售后工单追问回复子路径 */
+    public static final String SHOP_ME_TICKET_REPLY_SUB = "/me/tickets/{ticketNo}/reply";
+
+    /** 个人中心售后工单关闭子路径 */
+    public static final String SHOP_ME_TICKET_CLOSE_SUB = "/me/tickets/{ticketNo}/close";
+
+    /** 个人中心资料查询与保存子路径 */
+    public static final String SHOP_ME_PROFILE_SUB = "/me/profile";
+
     // ==================== Spring MVC 重定向前缀与目标 ====================
 
     /** Spring MVC 重定向前缀 */
@@ -278,4 +373,7 @@ public final class ApiPathConstants {
 
     /** 重定向至公告管理 */
     public static final String REDIRECT_ANNOUNCEMENTS = REDIRECT_PREFIX + ADMIN_ANNOUNCEMENTS;
+
+    /** 重定向至礼品卡管理 */
+    public static final String REDIRECT_GIFT_CARDS = REDIRECT_PREFIX + ADMIN_GIFT_CARDS;
 }

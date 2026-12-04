@@ -128,4 +128,64 @@ public final class OrderConstants {
 
     /** Web 结算页支付选项编码：测试模式挡板模拟支付 */
     public static final String PAY_OPTION_TEST_STUB = "TEST_STUB";
+
+    /** Web 结算页支付选项编码：站内钱包余额全额抵扣 */
+    public static final String PAY_OPTION_BALANCE = "BALANCE";
+
+    /** Web 注册会员登录密码最小长度 */
+    public static final int WEB_PASSWORD_MIN_LENGTH = 6;
+
+    /** Web 注册会员登录密码最大长度 */
+    public static final int WEB_PASSWORD_MAX_LENGTH = 64;
+
+    /** Web 会员昵称最大字符长度 */
+    public static final int WEB_NICKNAME_MAX_LENGTH = 40;
+
+    /** Web 邮箱验证码位数 */
+    public static final int WEB_EMAIL_CODE_LENGTH = 6;
+
+    /** Web 邮箱验证码有效分钟数 */
+    public static final int WEB_EMAIL_CODE_EXPIRE_MINUTES = 10;
+
+    /** Web 同一邮箱重复发送验证码冷却秒数 */
+    public static final int WEB_EMAIL_CODE_COOLDOWN_SECONDS = 60;
+
+    /** Web 会员专属推广码长度 */
+    public static final int WEB_INVITE_CODE_LENGTH = 8;
+
+    /** Web 会员一次性 Telegram 绑定码长度 */
+    public static final int WEB_BIND_CODE_LENGTH = 6;
+
+    /** Web 会员 Telegram 绑定码有效分钟数 */
+    public static final int WEB_BIND_CODE_EXPIRE_MINUTES = 10;
+
+    /** 礼品卡卡密固定前缀 */
+    public static final String PREFIX_GIFT_CARD = "GIFT-";
+
+    /** 礼品卡卡密无歧义大写字母数字表 */
+    public static final String GIFT_CARD_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+    /** 礼品卡卡密分段数量 */
+    public static final int GIFT_CARD_SEGMENTS = 3;
+
+    /** 礼品卡卡密每段字符长度 */
+    public static final int GIFT_CARD_SEGMENT_LENGTH = 4;
+
+    /** 礼品卡分段连接符 */
+    public static final String GIFT_CARD_SEPARATOR = "-";
+
+    /** 后台单次批量制卡最大张数 */
+    public static final int GIFT_CARD_MAX_BATCH_SIZE = 200;
+
+    /** 安全中心最近登录日志最大返回条数 */
+    public static final int WEB_LOGIN_LOG_LIMIT = 20;
+
+    /** 个人中心订单列表单次查询上限 */
+    public static final int WEB_MEMBER_ORDER_LIMIT = 200;
+
+    /** 个人中心钱包明细单次查询上限 */
+    public static final int WEB_BALANCE_LOG_LIMIT = 100;
+
+    /** SMTP 发信与握手连接超时毫秒数 */
+    public static final int SMTP_TIMEOUT_MS = 10_000;
 }

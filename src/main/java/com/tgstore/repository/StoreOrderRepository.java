@@ -2,6 +2,7 @@ package com.tgstore.repository;
 
 import com.tgstore.model.entity.StoreOrder;
 import com.tgstore.model.enums.OrderStatus;
+import com.tgstore.model.enums.OrderType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +18,9 @@ public interface StoreOrderRepository extends JpaRepository<StoreOrder, Long> {
     Optional<StoreOrder> findByOrderNo(String orderNo);
 
     List<StoreOrder> findByTgUserIdOrderByCreatedAtDesc(Long tgUserId, Pageable pageable);
+
+    /** 按用户与订单大类（商品订单 / 充值订单）倒序查询 */
+    List<StoreOrder> findByTgUserIdAndOrderTypeOrderByCreatedAtDesc(Long tgUserId, OrderType orderType, Pageable pageable);
 
     List<StoreOrder> findAllByOrderByCreatedAtDesc();
 

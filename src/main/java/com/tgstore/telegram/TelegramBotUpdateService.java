@@ -36,6 +36,7 @@ import com.tgstore.service.SystemSettingService;
 import com.tgstore.service.TelegramTextUtil;
 import com.tgstore.service.TgUserService;
 import com.tgstore.service.TicketService;
+import com.tgstore.service.WebAccountService;
 import com.tgstore.telegram.TelegramDtos.CallbackQuery;
 import com.tgstore.telegram.TelegramDtos.InlineKeyboardButton;
 import com.tgstore.telegram.TelegramDtos.InlineKeyboardMarkup;
@@ -80,6 +81,7 @@ public class TelegramBotUpdateService {
     private final TicketService ticketService;
     private final ResellerApiService resellerApiService;
     private final AnnouncementService announcementService;
+    private final WebAccountService webAccountService;
 
     public TelegramBotUpdateService(TelegramApiClient apiClient,
                                     TgUserService tgUserService,
@@ -94,7 +96,8 @@ public class TelegramBotUpdateService {
                                     FavoriteService favoriteService,
                                     TicketService ticketService,
                                     ResellerApiService resellerApiService,
-                                    AnnouncementService announcementService) {
+                                    AnnouncementService announcementService,
+                                    WebAccountService webAccountService) {
         this.apiClient = apiClient;
         this.tgUserService = tgUserService;
         this.productService = productService;
@@ -109,6 +112,7 @@ public class TelegramBotUpdateService {
         this.ticketService = ticketService;
         this.resellerApiService = resellerApiService;
         this.announcementService = announcementService;
+        this.webAccountService = webAccountService;
     }
 
     /**
@@ -146,10 +150,15 @@ public class TelegramBotUpdateService {
             tgUserService.clearPendingAction(user.getId());
             switch (cmd) {
                 case TelegramCommandConstants.CMD_START -> {
-                    handleInviteParam(text, user);
-                    sendWelcome(chatId, user);
-                    sendMainMenu(chatId, null, user);
+                    if (handleWebBindStartParam(chatId, text, user)) {
+                        sendMainMenu(chatId, null, tgUserService.getById(user.getId()));
+                    } else {
+                        handleInviteParam(text, user);
+                        sendWelcome(chatId, user);
+                        sendMainMenu(chatId, null, user);
+                    }
                 }
+                case TelegramCommandConstants.CMD_BIND -> handleBindCommand(chatId, text, user);
                 case TelegramCommandConstants.CMD_MENU -> sendMainMenu(chatId, null, user);
                 case TelegramCommandConstants.CMD_SHOP -> sendCategories(chatId, null, user);
                 case TelegramCommandConstants.CMD_ORDERS -> sendUserOrders(chatId, null, user);
@@ -200,6 +209,24 @@ public class TelegramBotUpdateService {
         } catch (NumberFormatException e) {
             log.debug("忽略格式错误的邀请参数 '{}'", parts[1]);
         }
+    }
+
+    private boolean handleWebBindStartParam(Long chatId, String text, TgUser user) {
+        String[] parts = text.split(TelegramCommandConstants.WHITESPACE_SPLIT_REGEX);
+        if (parts.length < 2 || !parts[1].startsWith(TelegramCommandConstants.START_PARAM_BIND_PREFIX)) {
+            return false;
+        }
+        String bindCode = parts[1].substring(TelegramCommandConstants.START_PARAM_BIND_PREFIX.length());
+        String reply = webAccountService.bindFromTelegram(user, bindCode);
+        apiClient.sendMessage(chatId, reply, null);
+        return true;
+    }
+
+    private void handleBindCommand(Long chatId, String text, TgUser user) {
+        String[] parts = text.split(TelegramCommandConstants.WHITESPACE_SPLIT_REGEX);
+        String bindCode = parts.length >= 2 ? parts[1] : SettingKeyConstants.EMPTY;
+        String reply = webAccountService.bindFromTelegram(user, bindCode);
+        apiClient.sendMessage(chatId, reply, mainMenuKeyboard(tgUserService.getById(user.getId())));
     }
 
     private void handlePendingInput(Long chatId, TgUser user, Message message) {

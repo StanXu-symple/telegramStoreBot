@@ -39,7 +39,8 @@ public class SystemSettingService {
             SettingKeyConstants.BOT_TOKEN,
             SettingKeyConstants.BOT_WEBHOOK_SECRET,
             SettingKeyConstants.PAY_USDT_CALLBACK_SECRET,
-            SettingKeyConstants.PAY_GATEWAY_SECRET_KEY);
+            SettingKeyConstants.PAY_GATEWAY_SECRET_KEY,
+            SettingKeyConstants.SMTP_PASSWORD);
 
     /** 密钥掩码前缀（仅展示用，页面上只出现掩码，永不出现明文） */
     public static final String SECRET_MASK_PREFIX = "••••";
@@ -196,6 +197,21 @@ public class SystemSettingService {
                 new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_RESELLER, "是否启用分销商 API"));
         defaults.put(SettingKeyConstants.RESELLER_DOCS_URL,
                 new SettingDefault(SettingKeyConstants.DEFAULT_RESELLER_DOCS_URL, SettingKeyConstants.CATEGORY_RESELLER, "分销商 API 文档地址"));
+
+        defaults.put(SettingKeyConstants.SMTP_ENABLED,
+                new SettingDefault(SettingKeyConstants.VALUE_FALSE, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_ENABLED));
+        defaults.put(SettingKeyConstants.SMTP_HOST,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_HOST));
+        defaults.put(SettingKeyConstants.SMTP_PORT,
+                new SettingDefault(SettingKeyConstants.DEFAULT_SMTP_PORT_STR, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_PORT));
+        defaults.put(SettingKeyConstants.SMTP_USERNAME,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_USERNAME));
+        defaults.put(SettingKeyConstants.SMTP_PASSWORD,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_PASSWORD));
+        defaults.put(SettingKeyConstants.SMTP_FROM,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_FROM));
+        defaults.put(SettingKeyConstants.SMTP_SSL_ENABLED,
+                new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_SMTP, SettingKeyConstants.DESC_SMTP_SSL_ENABLED));
 
         LocalDateTime now = LocalDateTime.now();
         for (Map.Entry<String, SettingDefault> entry : defaults.entrySet()) {

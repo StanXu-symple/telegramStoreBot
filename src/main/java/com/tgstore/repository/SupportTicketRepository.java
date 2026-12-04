@@ -18,6 +18,9 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
     /** 按用户与状态查询工单（用于用户侧工单列表） */
     List<SupportTicket> findByTgUserIdAndStatusInOrderByCreatedAtDesc(Long tgUserId, List<TicketStatus> statuses);
 
+    /** 查询某用户的全部历史工单（最新在前） */
+    List<SupportTicket> findByTgUserIdOrderByCreatedAtDesc(Long tgUserId);
+
     /** 按状态查询工单（用于管理员后台列表，最新在前） */
     List<SupportTicket> findByStatusInOrderByCreatedAtDesc(List<TicketStatus> statuses);
 

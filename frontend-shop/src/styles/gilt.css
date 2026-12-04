@@ -537,10 +537,129 @@ html.dark .gt-hero {
 .gt-footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--ink-3); }
 .gilt-tabbar { display: none; }
 
+/* 认证卡片（登录 / 注册 / 找回密码） */
+.gt-auth-shell { max-width: 492px; margin: 0 auto; padding: 36px 0 68px; }
+.gt-auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.gt-auth-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.gt-auth-back:hover { color: var(--gold-strong); }
+.gt-auth-card {
+  background: var(--order-lookup-bg); border: 1px solid var(--gold-border); border-radius: var(--r-xl);
+  padding: 34px 32px 30px; box-shadow: var(--shadow-lg);
+}
+.gt-auth-head { text-align: center; margin-bottom: 26px; }
+.gt-auth-title { margin: 0 0 8px; font-size: 30px; }
+.gt-auth-sub { margin: 0; font-size: 14px; color: var(--ink-3); }
+.gt-form-group { margin-bottom: 16px; }
+.gt-input-wrap { position: relative; display: flex; align-items: center; }
+.gt-input-wrap .gt-input { padding-right: 44px; }
+.gt-eye-btn {
+  position: absolute; right: 8px; width: 32px; height: 32px; border-radius: 8px; border: 0;
+  background: transparent; color: var(--ink-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.gt-eye-btn:hover { background: var(--surface-2); color: var(--ink); }
+.gt-eye-btn svg { width: 17px; height: 17px; }
+.gt-email-split { display: grid; grid-template-columns: minmax(0, 1fr) 152px; gap: 10px; }
+.gt-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.gt-auth-agree {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; color: var(--ink-2); margin-bottom: 18px;
+}
+.gt-auth-agree input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0; }
+.gt-auth-foot { text-align: center; margin-top: 20px; font-size: 13.5px; color: var(--ink-3); }
+.gt-auth-foot a { color: var(--gold-strong); font-weight: 700; }
+.gt-auth-foot a:hover { text-decoration: underline; }
+
+/* 个人中心横幅、双栏工作台与统计指标卡 */
+.gt-me-wrap { padding: 26px 0 64px; }
+.gt-me-banner {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl);
+  padding: 22px 26px; box-shadow: var(--shadow-sm); margin-bottom: 22px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+}
+.gt-me-banner-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.gt-me-avatar {
+  width: 58px; height: 58px; border-radius: 16px; flex-shrink: 0;
+  background: linear-gradient(145deg, #2a2112 0%, #151109 100%);
+  border: 1.5px solid var(--gold-border); color: #ffd34d;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 24px; font-weight: 700; box-shadow: var(--shadow-sm);
+}
+.gt-me-name { margin: 2px 0 3px; font-size: 20px; font-weight: 800; line-height: 1.25; }
+.gt-me-email { font-size: 13px; color: var(--ink-3); word-break: break-all; }
+.gt-me-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.gt-me-layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: start; }
+.gt-me-sidebar {
+  position: sticky; top: 82px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-xl); padding: 12px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 4px;
+}
+.gt-me-nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px;
+  font-size: 14px; font-weight: 600; color: var(--ink-2); transition: background-color 0.18s ease, color 0.18s ease;
+}
+.gt-me-nav-item svg { width: 17px; height: 17px; opacity: 0.82; flex-shrink: 0; }
+.gt-me-nav-item:hover { background: var(--surface-2); color: var(--ink); }
+.gt-me-nav-item.is-active { background: var(--gold-soft); color: var(--gold-strong); font-weight: 700; }
+.gt-me-mobile-tabs { display: none; }
+
+.gt-me-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;
+}
+.gt-me-head-left { display: flex; align-items: center; gap: 12px; }
+.gt-me-head-icon {
+  width: 42px; height: 42px; border-radius: 13px; background: var(--gold-soft); color: var(--gold-strong);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.gt-me-head-icon svg { width: 20px; height: 20px; }
+
+.gt-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.gt-stat-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gt-stat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  padding: 16px 18px; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.gt-stat-label { font-size: 12.5px; color: var(--ink-3); font-weight: 500; margin-bottom: 6px; }
+.gt-stat-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.gt-stat-icon {
+  width: 38px; height: 38px; border-radius: 11px; background: var(--gold-soft); color: var(--gold-strong);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.gt-stat-icon svg { width: 18px; height: 18px; }
+
+.gt-seg-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 13px; padding: 4px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+}
+.gt-seg-tab {
+  height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2);
+  font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s var(--ease);
+}
+.gt-seg-tab.is-active { background: var(--gold-bright); color: var(--gold-btn-ink); box-shadow: var(--shadow-sm); }
+
+.gt-filter-bar {
+  display: grid; grid-template-columns: 1fr 200px auto; gap: 12px; align-items: end;
+}
+.gt-wallet-balance-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; border-radius: 13px; border: 1px solid var(--gold-border);
+  background: var(--confirm-box-bg); margin-bottom: 12px;
+}
+.gt-header-user-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  font-size: 13px; font-weight: 600; transition: border-color 0.18s ease, color 0.18s ease;
+}
+.gt-header-user-pill:hover, .gt-header-user-pill.is-active { border-color: var(--gold); color: var(--gold-strong); }
+.gt-header-user-pill svg { width: 15px; height: 15px; }
+
 @media (max-width: 960px) {
   .gt-nav { display: none; }
-  .gt-hero-grid, .gt-detail-grid, .gt-checkout-grid, .gt-catalog-layout { grid-template-columns: 1fr; }
+  .gt-hero-grid, .gt-detail-grid, .gt-checkout-grid, .gt-catalog-layout, .gt-me-layout { grid-template-columns: 1fr; }
   .gt-catalog-sidebar, .gt-checkout-aside { position: static; }
+  .gt-me-sidebar { display: none; }
+  .gt-me-mobile-tabs { display: flex; margin-bottom: 16px; }
+  .gt-stat-grid, .gt-stat-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gt-filter-bar { grid-template-columns: 1fr; }
   .gt-perks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gt-product-grid, .gt-news-grid, .gt-steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gt-footer-top { grid-template-columns: 1fr 1fr; }
@@ -561,7 +680,8 @@ html.dark .gt-hero {
   .gt-hero-title, .gt-section-title, .gt-page-title { font-size: 25px; }
   .gt-fan { width: 248px; }
   .gt-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .gt-news-grid, .gt-steps-grid, .gt-form-grid-2, .gt-lookup-grid, .gt-footer-top { grid-template-columns: 1fr; }
+  .gt-news-grid, .gt-steps-grid, .gt-form-grid-2, .gt-lookup-grid, .gt-footer-top, .gt-email-split, .gt-stat-grid, .gt-stat-grid--3 { grid-template-columns: 1fr; }
+  .gt-auth-card { padding: 26px 20px 24px; }
   .gt-detail-actions { flex-direction: column; }
   .gt-lookup-row { flex-direction: column; align-items: flex-start; }
 }

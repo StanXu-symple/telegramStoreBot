@@ -10,6 +10,7 @@ import com.tgstore.model.entity.Product;
 import com.tgstore.model.entity.ProductDetail;
 import com.tgstore.model.entity.StoreOrder;
 import com.tgstore.model.entity.TgUser;
+import com.tgstore.model.entity.WebAccount;
 import com.tgstore.model.entity.WebOrderMeta;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.PaymentMethod;
@@ -357,6 +358,218 @@ public class WebStoreService {
         }
 
         return options;
+    }
+
+    /**
+     * 为已登录会员构建商品结算页可选支付方式（若启用站内余额且当前余额足够，置顶展示钱包余额全额抵扣选项）。
+     *
+     * @param subtotal       应付小计金额
+     * @param memberBalance  会员当前钱包余额
+     * @param currencySymbol 货币符号
+     * @return 可选支付方式列表
+     */
+    public List<WebPayOption> buildMemberPayOptions(BigDecimal subtotal, BigDecimal memberBalance, String currencySymbol) {
+        List<WebPayOption> options = new ArrayList<>();
+        BigDecimal safeBalance = memberBalance == null ? BigDecimal.ZERO : memberBalance;
+        if (settingService.isPaymentMethodEnabled(PaymentMethod.BALANCE, false)
+                && safeBalance.compareTo(subtotal) >= 0) {
+            String formattedBalance = currencySymbol + safeBalance.setScale(2, RoundingMode.HALF_UP).toPlainString();
+            options.add(new WebPayOption(
+                    OrderConstants.PAY_OPTION_BALANCE,
+                    ShopViewConstants.PAY_TITLE_BALANCE,
+                    String.format(ShopViewConstants.PAY_SUBTITLE_BALANCE_FMT, formattedBalance),
+                    ShopViewConstants.PAY_BADGE_BALANCE
+            ));
+        }
+        options.addAll(buildPayOptions(subtotal));
+        return options;
+    }
+
+    /**
+     * 为个人中心「我的钱包」构建余额充值可用的外部支付方式列表。
+     *
+     * @param previewAmount 预览参考充值金额
+     * @return 可选充值渠道卡片列表
+     */
+    public List<WebPayOption> buildRechargePayOptions(BigDecimal previewAmount) {
+        BigDecimal refAmount = (previewAmount == null || previewAmount.compareTo(BigDecimal.ZERO) <= 0)
+                ? new BigDecimal("10.00")
+                : previewAmount.setScale(2, RoundingMode.HALF_UP);
+        List<WebPayOption> options = new ArrayList<>();
+
+        if (settingService.isPaymentMethodEnabled(PaymentMethod.USDT, true)) {
+            BigDecimal estimatedUsdt = paymentGatewayService.calculateUsdtAmount(refAmount);
+            for (UsdtNetwork net : resolveAvailableUsdtNetworks()) {
+                String code = OrderConstants.PAY_OPTION_USDT_PREFIX + net.getCode();
+                String title = String.format(ShopViewConstants.PAY_TITLE_USDT_NETWORK_FMT,
+                        net.getCode(), net.getChain());
+                String sub = String.format(ShopViewConstants.PAY_SUBTITLE_USDT_FMT, estimatedUsdt.toPlainString());
+                options.add(new WebPayOption(code, title, sub, ShopViewConstants.PAY_BADGE_ZERO_FEE));
+            }
+        }
+        if (settingService.isPaymentMethodEnabled(PaymentMethod.THIRD_PARTY, true)) {
+            String gatewayName = settingService.get(SettingKeyConstants.PAY_GATEWAY_NAME,
+                    SettingKeyConstants.DEFAULT_GATEWAY_NAME);
+            options.add(new WebPayOption(
+                    OrderConstants.PAY_OPTION_THIRD_PARTY,
+                    gatewayName,
+                    ShopViewConstants.PAY_SUBTITLE_GATEWAY,
+                    ShopViewConstants.PAY_BADGE_INSTANT
+            ));
+        }
+        if (settingService.isPaymentMethodEnabled(PaymentMethod.MANUAL, true)) {
+            String manualTitle = settingService.get(SettingKeyConstants.PAY_MANUAL_TITLE,
+                    SettingKeyConstants.DEFAULT_MANUAL_TITLE);
+            options.add(new WebPayOption(
+                    OrderConstants.PAY_OPTION_MANUAL,
+                    manualTitle,
+                    ShopViewConstants.PAY_SUBTITLE_MANUAL,
+                    ShopViewConstants.PAY_BADGE_MANUAL
+            ));
+        }
+        if (settingService.isTestModeEnabled()) {
+            options.add(new WebPayOption(
+                    OrderConstants.PAY_OPTION_TEST_STUB,
+                    ShopViewConstants.PAY_TITLE_TEST_STUB,
+                    ShopViewConstants.PAY_SUBTITLE_TEST_STUB,
+                    ShopViewConstants.PAY_BADGE_TEST
+            ));
+        }
+        return options;
+    }
+
+    /**
+     * 已登录会员提交商品购买结算（支持站内钱包余额即时扣款秒发卡，或创建外部待支付订单）。
+     *
+     * @param account       当前登录会员实体
+     * @param productId     商品 ID
+     * @param quantity      购买数量
+     * @param buyerNote     可选买家备注
+     * @param payOptionCode 选中的支付方式编码
+     * @return 创建或已完成发货的订单实体
+     */
+    @Transactional
+    public StoreOrder createMemberProductOrder(WebAccount account,
+                                               Long productId,
+                                               int quantity,
+                                               String buyerNote,
+                                               String payOptionCode) {
+        String trimmedNote = normalizeBuyerNote(buyerNote);
+        if (payOptionCode == null || payOptionCode.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_WEB_PAY_OPTION_REQUIRED);
+        }
+        String option = payOptionCode.trim();
+        Long tgUserId = account.getTgUserId();
+        StoreOrder order;
+
+        if (OrderConstants.PAY_OPTION_BALANCE.equalsIgnoreCase(option)) {
+            order = orderService.createProductOrder(tgUserId, productId, quantity, PaymentMethod.BALANCE);
+        } else if (OrderConstants.PAY_OPTION_TEST_STUB.equalsIgnoreCase(option)) {
+            if (!settingService.isTestModeEnabled()) {
+                throw new IllegalStateException(MessageConstants.ERR_TEST_MODE_DISABLED);
+            }
+            PaymentMethod testBaseChannel = resolveTestStubBaseChannel();
+            order = orderService.createProductOrder(tgUserId, productId, quantity, testBaseChannel);
+            order = paymentStubService.markAsTestOrder(order.getId());
+        } else if (option.toUpperCase(Locale.ROOT).startsWith(OrderConstants.PAY_OPTION_USDT_PREFIX)) {
+            String netCode = option.substring(OrderConstants.PAY_OPTION_USDT_PREFIX.length()).trim();
+            UsdtNetwork network = UsdtNetwork.fromCode(netCode);
+            order = orderService.createProductOrder(tgUserId, productId, quantity, PaymentMethod.USDT, network);
+        } else if (OrderConstants.PAY_OPTION_THIRD_PARTY.equalsIgnoreCase(option)) {
+            order = orderService.createProductOrder(tgUserId, productId, quantity, PaymentMethod.THIRD_PARTY);
+        } else if (OrderConstants.PAY_OPTION_MANUAL.equalsIgnoreCase(option)) {
+            order = orderService.createProductOrder(tgUserId, productId, quantity, PaymentMethod.MANUAL);
+        } else {
+            throw new IllegalArgumentException(MessageConstants.ERR_WEB_PAY_OPTION_REQUIRED);
+        }
+
+        if (!trimmedNote.isEmpty()) {
+            order.setAdminRemark(MessageConstants.REMARK_WEB_BUYER_NOTE_PREFIX + trimmedNote);
+            order = storeOrderRepository.save(order);
+        }
+
+        // 记录订单关联的 Web 会员邮箱与备注，便于管理后台统一展示 [Web] 渠道与联系邮箱
+        WebOrderMeta meta = new WebOrderMeta();
+        meta.setOrderId(order.getId());
+        meta.setOrderNo(order.getOrderNo());
+        meta.setEmail(account.getEmail());
+        meta.setPasswordHash(account.getPasswordHash());
+        meta.setBuyerNote(trimmedNote.isEmpty() ? null : trimmedNote);
+        meta.setCreatedAt(LocalDateTime.now());
+        webOrderMetaRepository.save(meta);
+        return order;
+    }
+
+    /**
+     * 已登录会员在「我的钱包」创建余额充值订单。
+     *
+     * @param account       当前登录会员实体
+     * @param amount        充值金额
+     * @param payOptionCode 选中的充值通道编码
+     * @param remark        可选充值备注
+     * @return 创建成功的 TOP... 充值订单实体
+     */
+    @Transactional
+    public StoreOrder createMemberRechargeOrder(WebAccount account,
+                                                BigDecimal amount,
+                                                String payOptionCode,
+                                                String remark) {
+        String trimmedNote = normalizeBuyerNote(remark);
+        if (payOptionCode == null || payOptionCode.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_WEB_PAY_OPTION_REQUIRED);
+        }
+        String option = payOptionCode.trim();
+        Long tgUserId = account.getTgUserId();
+        StoreOrder order;
+
+        if (OrderConstants.PAY_OPTION_TEST_STUB.equalsIgnoreCase(option)) {
+            if (!settingService.isTestModeEnabled()) {
+                throw new IllegalStateException(MessageConstants.ERR_TEST_MODE_DISABLED);
+            }
+            PaymentMethod testBaseChannel = resolveTestStubBaseChannel();
+            order = orderService.createRechargeOrder(tgUserId, amount, testBaseChannel);
+            order = paymentStubService.markAsTestOrder(order.getId());
+        } else if (option.toUpperCase(Locale.ROOT).startsWith(OrderConstants.PAY_OPTION_USDT_PREFIX)) {
+            String netCode = option.substring(OrderConstants.PAY_OPTION_USDT_PREFIX.length()).trim();
+            UsdtNetwork network = UsdtNetwork.fromCode(netCode);
+            order = orderService.createRechargeOrder(tgUserId, amount, PaymentMethod.USDT, network);
+        } else if (OrderConstants.PAY_OPTION_THIRD_PARTY.equalsIgnoreCase(option)) {
+            order = orderService.createRechargeOrder(tgUserId, amount, PaymentMethod.THIRD_PARTY);
+        } else if (OrderConstants.PAY_OPTION_MANUAL.equalsIgnoreCase(option)) {
+            order = orderService.createRechargeOrder(tgUserId, amount, PaymentMethod.MANUAL);
+        } else {
+            throw new IllegalArgumentException(MessageConstants.ERR_WEB_PAY_OPTION_REQUIRED);
+        }
+
+        if (!trimmedNote.isEmpty()) {
+            order.setAdminRemark(MessageConstants.REMARK_WEB_BUYER_NOTE_PREFIX + trimmedNote);
+            order = storeOrderRepository.save(order);
+        }
+
+        WebOrderMeta meta = new WebOrderMeta();
+        meta.setOrderId(order.getId());
+        meta.setOrderNo(order.getOrderNo());
+        meta.setEmail(account.getEmail());
+        meta.setPasswordHash(account.getPasswordHash());
+        meta.setBuyerNote(trimmedNote.isEmpty() ? null : trimmedNote);
+        meta.setCreatedAt(LocalDateTime.now());
+        webOrderMetaRepository.save(meta);
+        return order;
+    }
+
+    /**
+     * 校验订单归属当前登录会员并返回订单实体（非本人订单抛出权限异常）。
+     *
+     * @param account 当前登录会员
+     * @param orderNo 订单编号
+     * @return 归属本人的订单实体
+     */
+    public StoreOrder getMemberOwnedOrder(WebAccount account, String orderNo) {
+        StoreOrder order = orderService.getByOrderNo(orderNo);
+        if (!order.getTgUserId().equals(account.getTgUserId())) {
+            throw new IllegalStateException(MessageConstants.ERR_ORDER_NO_PERMISSION);
+        }
+        return order;
     }
 
     /**
