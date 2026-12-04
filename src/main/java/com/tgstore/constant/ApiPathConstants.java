@@ -179,10 +179,90 @@ public final class ApiPathConstants {
     /** 管理员密码修改子路径 */
     public static final String SETTINGS_PASSWORD_SUB = "/password";
 
+    // ==================== Web 前台商城路径 ====================
+
+    /** Web 商城首页根路径 */
+    public static final String SHOP_HOME = "/";
+
+    /** Web 商品中心列表页路径 */
+    public static final String SHOP_PRODUCTS = "/products";
+
+    /** Web 商品详情页路径 */
+    public static final String SHOP_PRODUCT_DETAIL = "/products/{id}";
+
+    /** Web 购物车页路径 */
+    public static final String SHOP_CART = "/cart";
+
+    /** Web 加入购物车提交路径 */
+    public static final String SHOP_CART_ADD = "/cart/add";
+
+    /** Web 更新购物车商品数量路径 */
+    public static final String SHOP_CART_UPDATE = "/cart/update";
+
+    /** Web 移除购物车单项路径 */
+    public static final String SHOP_CART_REMOVE = "/cart/remove";
+
+    /** Web 清空购物车路径 */
+    public static final String SHOP_CART_CLEAR = "/cart/clear";
+
+    /** Web 订单结算页路径 */
+    public static final String SHOP_CHECKOUT = "/checkout";
+
+    /** Web 提交订单并进入支付页路径 */
+    public static final String SHOP_CHECKOUT_SUBMIT = "/checkout/submit";
+
+    /** Web 游客订单查询页路径 */
+    public static final String SHOP_ORDER_LOOKUP = "/orders/lookup";
+
+    /** Web 订单收银台与提卡详情页路径 */
+    public static final String SHOP_ORDER_DETAIL = "/orders/{orderNo}";
+
+    /** Web 订单详情密码解锁验证路径 */
+    public static final String SHOP_ORDER_VERIFY = "/orders/{orderNo}/verify";
+
+    /** Web 订单提交转账哈希或付款凭证路径 */
+    public static final String SHOP_ORDER_PROOF = "/orders/{orderNo}/proof";
+
+    /** Web 买家主动取消待支付订单路径 */
+    public static final String SHOP_ORDER_CANCEL = "/orders/{orderNo}/cancel";
+
+    /** Web 测试模式下一键模拟支付到账路径 */
+    public static final String SHOP_ORDER_TEST_SIMULATE = "/orders/{orderNo}/test-simulate";
+
+    /** Web 订单实时状态轻量轮询 JSON 路径 */
+    public static final String SHOP_ORDER_STATUS_JSON = "/orders/{orderNo}/status";
+
+    /** Web 商城公告与动态页路径 */
+    public static final String SHOP_ANNOUNCEMENTS = "/announcements";
+
+    /** Web 帮助中心与售后说明页路径 */
+    public static final String SHOP_ABOUT = "/about";
+
     // ==================== Spring MVC 重定向前缀与目标 ====================
 
     /** Spring MVC 重定向前缀 */
     public static final String REDIRECT_PREFIX = "redirect:";
+
+    /** 重定向至 Web 商城首页 */
+    public static final String REDIRECT_SHOP_HOME = REDIRECT_PREFIX + SHOP_HOME;
+
+    /** 重定向至 Web 商品中心 */
+    public static final String REDIRECT_SHOP_PRODUCTS = REDIRECT_PREFIX + SHOP_PRODUCTS;
+
+    /** 重定向至 Web 商品详情前缀 */
+    public static final String REDIRECT_SHOP_PRODUCT_PREFIX = REDIRECT_PREFIX + SHOP_PRODUCTS + "/";
+
+    /** 重定向至 Web 购物车 */
+    public static final String REDIRECT_SHOP_CART = REDIRECT_PREFIX + SHOP_CART;
+
+    /** 重定向至 Web 订单结算页格式化模板（参数依次为商品 ID 与购买数量） */
+    public static final String REDIRECT_SHOP_CHECKOUT_FMT = REDIRECT_PREFIX + SHOP_CHECKOUT + "?productId=%d&quantity=%d";
+
+    /** 重定向至 Web 订单详情页前缀 */
+    public static final String REDIRECT_SHOP_ORDER_PREFIX = REDIRECT_PREFIX + "/orders/";
+
+    /** 重定向至 Web 游客查单页 */
+    public static final String REDIRECT_SHOP_ORDER_LOOKUP = REDIRECT_PREFIX + SHOP_ORDER_LOOKUP;
 
     /** 重定向至仪表盘 */
     public static final String REDIRECT_ADMIN = REDIRECT_PREFIX + ADMIN_BASE;

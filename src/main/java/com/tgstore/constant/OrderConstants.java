@@ -84,4 +84,48 @@ public final class OrderConstants {
 
     /** Telegram 用户无昵称时的默认展示前缀 */
     public static final String TG_USER_FALLBACK_PREFIX = "TG-";
+
+    // ==================== Web 前台商城订单与会话边界常量 ====================
+
+    /** Web 游客自动建档用户的展示名称前缀 */
+    public static final String WEB_BUYER_DISPLAY_PREFIX = "Web · ";
+
+    /** Web 游客联系邮箱最大字符长度 */
+    public static final int WEB_EMAIL_MAX_LENGTH = 120;
+
+    /** Web 游客下单备注最大字符长度 */
+    public static final int WEB_BUYER_NOTE_MAX_LENGTH = 300;
+
+    /** Web 购物车最多允许添加的不同商品种类数 */
+    public static final int WEB_CART_MAX_ITEMS = 20;
+
+    /** 当前浏览器会话最多缓存的已授权查看订单号数量 */
+    public static final int WEB_SESSION_AUTH_ORDERS_MAX = 50;
+
+    /** Web 首页精选目录最大展示商品数 */
+    public static final int WEB_HOME_CATALOG_LIMIT = 12;
+
+    /** Web 首页 Hero 扇形卡组展示卡片张数 */
+    public static final int WEB_HERO_FAN_CARD_COUNT = 5;
+
+    /** Web 首页最新动态预览条数 */
+    public static final int WEB_HOME_ANNOUNCEMENT_LIMIT = 3;
+
+    /** Web 游客查单单次最多返回的历史订单条数 */
+    public static final int WEB_LOOKUP_RESULT_LIMIT = 50;
+
+    /** 基础电子邮箱格式校验正则 */
+    public static final String EMAIL_SIMPLE_REGEX = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+
+    /** Web 结算页支付选项编码：USDT 指定网络前缀（格式如 USDT:Polygon） */
+    public static final String PAY_OPTION_USDT_PREFIX = "USDT:";
+
+    /** Web 结算页支付选项编码：第三方在线网关 */
+    public static final String PAY_OPTION_THIRD_PARTY = "THIRD_PARTY";
+
+    /** Web 结算页支付选项编码：人工转账确认 */
+    public static final String PAY_OPTION_MANUAL = "MANUAL";
+
+    /** Web 结算页支付选项编码：测试模式挡板模拟支付 */
+    public static final String PAY_OPTION_TEST_STUB = "TEST_STUB";
 }

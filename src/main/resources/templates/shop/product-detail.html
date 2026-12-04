@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{shop/fragments/layout :: shopHead(${productCard.product().name})}"></head>
+<body class="gilt-tokens">
+
+<div th:replace="~{shop/fragments/layout :: shopHeader}"></div>
+<div th:replace="~{shop/fragments/layout :: flashAlerts}"></div>
+
+<main class="gt-main">
+    <div class="gt-container gt-detail-wrap">
+        <a th:href="@{/products(categoryId=${productCard.category().id})}" class="gt-btn-outline gt-btn-sm">&lt; 返回商店</a>
+
+        <div class="gt-detail-grid">
+            <!-- 左侧：正反双面可切换 1.586:1 实体金属会员卡画廊 -->
+            <div>
+                <div id="cardViewFront" data-card-view-pane>
+                    <div th:replace="~{shop/fragments/layout :: bankCard(
+                            ${productCard.product().effectiveIcon},
+                            ${productCard.cardBrand()},
+                            ${productCard.cardMonogram()},
+                            ${productCard.cardHeadline()},
+                            ${productCard.cardSubtitle()},
+                            ${productCard.cardSerial()},
+                            ${productCard.finishClass()},
+                            ${productCard.finishLabel()},
+                            'gt-bank--lg')}"></div>
+                </div>
+
+                <!-- 卡片背面：磁条、防伪签名栏与规格摘要 -->
+                <div id="cardViewBack" data-card-view-pane hidden>
+                    <div class="gt-bank gt-bank--lg gt-bank-back" th:classappend="${productCard.finishClass()}">
+                        <div class="gt-bank-magstripe"></div>
+                        <div class="gt-bank-back-body">
+                            <div class="gt-bank-cvv-bar">
+                                <span th:text="${'SKU #' + productCard.product().id}">SKU #1</span>
+                                <span th:text="${productCard.deliveryBadge()}">⚡ 自动交付</span>
+                            </div>
+                            <div class="gt-bank-back-meta">
+                                <div th:text="${'所属分类：' + productCard.category().name}">所属分类</div>
+                                <div th:if="${productCard.detail() != null and productCard.detail().form != null}"
+                                     th:text="${'交付形态：' + productCard.detail().form.label}">交付形态</div>
+                                <div th:if="${productCard.detail() != null and !#strings.isEmpty(productCard.detail().duration)}"
+                                     th:text="${'有效时长：' + productCard.detail().duration}">有效时长</div>
+                                <div th:if="${productCard.detail() != null and !#strings.isEmpty(productCard.detail().warranty)}"
+                                     th:text="${'质保说明：' + productCard.detail().warranty}">质保说明</div>
+                            </div>
+                            <div class="gt-bank-bot">
+                                <span class="gt-bank-serial" th:text="${productCard.cardSerial()}">•••• 0001</span>
+                                <span class="gt-bank-finish" th:text="${productCard.finishLabel()}">GREEN GOLD</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 正反面缩略图切换器 -->
+                <div class="gt-thumbs">
+                    <button type="button" class="gt-thumb-btn is-active" data-card-view-target="cardViewFront" aria-label="正面卡面">
+                        <span class="gt-thumb-inner" th:classappend="${productCard.finishClass()}">正面卡面</span>
+                    </button>
+                    <button type="button" class="gt-thumb-btn" data-card-view-target="cardViewBack" aria-label="背面规格">
+                        <span class="gt-thumb-inner" th:classappend="${productCard.finishClass()}">背面磁条</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧：规格选购面板与下单前确认书 -->
+            <div>
+                <div class="gt-detail-cat" th:text="${productCard.category().effectiveIcon + ' ' + productCard.category().name}">分类</div>
+                <h1 class="gt-detail-title" th:text="${productCard.product().name}">商品名称</h1>
+
+                <div class="gt-detail-badges">
+                    <span class="gt-pill-badge" th:text="${productCard.inStock() ? ('有库存 · 剩余 ' + productCard.availableStock() + ' 件') : '暂时售罄'}">有库存</span>
+                    <span class="gt-pill-badge" th:text="${productCard.deliveryBadge()}">⚡ 自动交付</span>
+                    <span class="gt-pill-badge">👤 游客免登可购</span>
+                </div>
+
+                <div class="gt-detail-price-box">
+                    <div class="gt-detail-price-label">价格</div>
+                    <div class="gt-detail-price">
+                        <span class="gt-price-sym" th:text="${currencySymbol}">$</span>
+                        <span class="gt-price-int" th:text="${productCard.priceIntPart()}">10</span>
+                        <span class="gt-price-dec" th:text="${productCard.priceDecPart()}">.00</span>
+                        <span style="font-size: 13px; color: var(--ink-3); margin-left: 6px;" th:text="${storeCurrency}">USD</span>
+                    </div>
+                </div>
+
+                <div class="gt-field-title">选择规格</div>
+                <div class="gt-sku-list">
+                    <div class="gt-sku-card">
+                        <div class="gt-sku-name"
+                             th:text="${productCard.detail() != null and productCard.detail().form != null ? ('默认规格 · ' + productCard.detail().form.label) : '默认规格'}">默认规格</div>
+                        <div class="gt-sku-sub" th:text="${'剩余 ' + productCard.availableStock() + ' 件'}">剩余 10 件</div>
+                    </div>
+                </div>
+
+                <th:block th:if="${productCard.inStock()}">
+                    <div class="gt-field-title"
+                         th:text="${'购买数量（单次限购 ' + productCard.product().minQuantity + ' ~ ' + productCard.maxBuyableQuantity() + ' 件）'}">购买数量</div>
+                    <div class="gt-stepper">
+                        <button type="button" class="gt-stepper-btn" data-qty-step="-1" aria-label="减少数量">−</button>
+                        <input id="detailQtyInput"
+                               type="number"
+                               class="gt-stepper-input"
+                               th:value="${productCard.product().minQuantity}"
+                               th:min="${productCard.product().minQuantity}"
+                               th:max="${productCard.maxBuyableQuantity()}">
+                        <button type="button" class="gt-stepper-btn" data-qty-step="1" aria-label="增加数量">+</button>
+                    </div>
+
+                    <!-- 下单前确认书（对齐参考站点交互门控） -->
+                    <div id="preOrderConfirmBox" class="gt-confirm-box">
+                        <div class="gt-confirm-head">
+                            <span>📜</span>
+                            <span>下单前确认书</span>
+                        </div>
+                        <p class="gt-confirm-desc">
+                            我已仔细阅读下方商品详情与售后说明，知晓数字商品/卡密一经发货不支持无理由退换；如遇质保期内的账号异常，凭订单号联系店铺客服直接处理。
+                        </p>
+                        <label class="gt-confirm-check">
+                            <input id="preOrderConfirmCheck" type="checkbox">
+                            <span>
+                                我已逐条阅读并确认以上内容
+                                <span class="gt-confirm-hint">勾选确认后即可解锁立即购买与加购</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="gt-detail-actions">
+                        <form th:action="@{/checkout}" method="get" style="flex: 1; display: flex;">
+                            <input type="hidden" name="productId" th:value="${productCard.product().id}">
+                            <input type="hidden" name="quantity" th:value="${productCard.product().minQuantity}" data-sync-qty>
+                            <button type="submit" class="gt-btn-gold gt-sheen gt-buy-primary is-disabled" data-require-confirm>
+                                ⚡ 立即购买
+                            </button>
+                        </form>
+
+                        <form th:action="@{/cart/add}" method="post">
+                            <input type="hidden" name="productId" th:value="${productCard.product().id}">
+                            <input type="hidden" name="quantity" th:value="${productCard.product().minQuantity}" data-sync-qty>
+                            <button type="submit" class="gt-btn-outline is-disabled" style="height: 48px;" data-require-confirm>
+                                🛒 加入购物车
+                            </button>
+                        </form>
+                    </div>
+                </th:block>
+
+                <div th:if="${!productCard.inStock()}" style="margin-bottom: 16px;">
+                    <span class="gt-buybar gt-buybar--off">当前商品已售罄，请留意补货公告</span>
+                </div>
+
+                <div class="gt-reassure-bar">
+                    <span>✉️</span>
+                    <span>付款成功后，兑换码/凭证即时送达订单页，凭下单邮箱与查单密码仅你本人可见。</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 下方详细图文说明区 -->
+        <section class="gt-prose-section">
+            <h2 class="gt-serif" style="font-size: 22px; margin: 0 0 16px;">详细信息</h2>
+            <div class="gt-prose-card">
+                <p class="gt-prose-text"
+                   th:text="${!#strings.isEmpty(productCard.product().description) ? productCard.product().description : '本商品支持在线自助下单，完成支付确认后即可在订单详情页提取对应交付凭证。'}">商品详情说明</p>
+
+                <div class="gt-steps-grid" style="padding: 18px 0 0; border-top: 1px solid var(--border);">
+                    <div class="gt-step-item">
+                        <h3>✅ 商品要点</h3>
+                        <p th:text="${'交付方式：' + productCard.product().deliveryType.label + (productCard.detail() != null and !#strings.isEmpty(productCard.detail().warranty) ? ' · 质保：' + productCard.detail().warranty : '')}">交付说明</p>
+                    </div>
+                    <div class="gt-step-item">
+                        <h3>🚀 提取方法</h3>
+                        <p>提交订单时自行设置「联系邮箱 + 订单查询密码」，付款后当前页面立即解锁卡密，也可随时通过顶部「游客查单」找回。</p>
+                    </div>
+                    <div class="gt-step-item">
+                        <h3>📩 联系客服</h3>
+                        <p th:text="${supportContact}">联系客服</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 同类推荐 -->
+        <section class="gt-section" th:if="${!#lists.isEmpty(relatedProducts)}" style="padding-bottom: 0;">
+            <div class="gt-section-head">
+                <h2 class="gt-serif" style="font-size: 24px; margin: 0;">更多精选会员卡</h2>
+                <a th:href="@{/products}" class="gt-btn-outline gt-btn-sm">返回商品列表 &gt;</a>
+            </div>
+            <div class="gt-product-grid">
+                <th:block th:each="rel : ${relatedProducts}">
+                    <div th:replace="~{shop/fragments/layout :: productBrick(${rel})}"></div>
+                </th:block>
+            </div>
+        </section>
+    </div>
+</main>
+
+<div th:replace="~{shop/fragments/layout :: shopFooter}"></div>
+</body>
+</html>

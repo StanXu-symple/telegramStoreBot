@@ -760,4 +760,63 @@ public final class MessageConstants {
 
     /** 公告不存在异常前缀 */
     public static final String ERR_ANNOUNCEMENT_NOT_FOUND = "公告不存在: ";
+
+    // ==================== Web 前台商城提示与校验文案 ====================
+
+    /** Web 下单邮箱无效提示 */
+    public static final String ERR_WEB_EMAIL_INVALID = "请输入有效的联系邮箱（用于查询订单与找回卡密）";
+
+    /** Web 订单查询密码长度不合法提示 */
+    public static final String ERR_WEB_QUERY_PASSWORD_INVALID = "请设置 6 ~ 64 位的订单查询密码（用于后续查单与提取卡密）";
+
+    /** Web 买家备注超长提示 */
+    public static final String ERR_WEB_BUYER_NOTE_TOO_LONG = "买家备注长度不能超过 300 个字符";
+
+    /** Web 未选择支付方式提示 */
+    public static final String ERR_WEB_PAY_OPTION_REQUIRED = "请选择一种可用的支付方式";
+
+    /** Web 未勾选下单前确认书提示 */
+    public static final String ERR_WEB_AGREEMENT_REQUIRED = "请先逐条阅读并勾选「下单前确认书」";
+
+    /** Web 游客查单邮箱或密码不匹配提示 */
+    public static final String ERR_WEB_ORDER_VERIFY_FAILED = "邮箱或订单查询密码不正确，请核对后重试";
+
+    /** Web 游客查单密码输错锁定提示 */
+    public static final String ERR_WEB_LOOKUP_LOCKED = "订单密码连续验证失败次数过多，请 15 分钟后再试";
+
+    /** Web 未授权操作订单提示 */
+    public static final String ERR_WEB_ORDER_UNAUTHORIZED = "请先验证下单邮箱与订单查询密码后再操作此订单";
+
+    /** Web 购物车为空提示 */
+    public static final String ERR_WEB_CART_EMPTY = "购物车暂无商品，请先去商店挑选会员卡";
+
+    /** Web 购物车种类超限提示 */
+    public static final String ERR_WEB_CART_LIMIT_EXCEEDED = "购物车商品种类已达上限（最多 20 种），请先结算或清理";
+
+    /** Web 加入购物车成功提示 */
+    public static final String FLASH_WEB_CART_ADDED = "已加入购物车";
+
+    /** Web 更新购物车数量成功提示 */
+    public static final String FLASH_WEB_CART_UPDATED = "购物车商品数量已更新";
+
+    /** Web 移除购物车商品成功提示 */
+    public static final String FLASH_WEB_CART_REMOVED = "已从购物车移除该商品";
+
+    /** Web 清空购物车成功提示 */
+    public static final String FLASH_WEB_CART_CLEARED = "购物车已清空";
+
+    /** Web 订单创建成功提示 */
+    public static final String FLASH_WEB_ORDER_CREATED = "订单已锁定库存，请按下方指引完成支付";
+
+    /** Web 订单验证解锁成功提示 */
+    public static final String FLASH_WEB_ORDER_UNLOCKED = "身份验证通过，已为您展示订单详情";
+
+    /** Web 提交付款凭证成功提示 */
+    public static final String FLASH_WEB_PROOF_SUBMITTED = "付款凭证已提交，客服核实到账后将立即为您发货";
+
+    /** Web 买家主动取消订单成功提示 */
+    public static final String FLASH_WEB_ORDER_CANCELLED = "订单已取消，预占库存已释放";
+
+    /** Web 订单写入管理员备注栏的买家备注前缀 */
+    public static final String REMARK_WEB_BUYER_NOTE_PREFIX = "[Web买家备注] ";
 }

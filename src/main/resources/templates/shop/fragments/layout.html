@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+
+<!-- 公共 Head 片段：防闪烁暗色主题读取与静态样式引入 -->
+<head th:fragment="shopHead(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle + ' · ' + storeName}">数字商城</title>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem("tg_shop_theme") === "dark") {
+                    document.documentElement.classList.add("dark");
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+
+<body>
+
+<!-- 顶部粘性毛玻璃导航栏 -->
+<header th:fragment="shopHeader" class="gt-header">
+    <div class="gt-container gt-header-inner">
+        <a th:href="@{/}" class="gt-brand">
+            <span class="gt-brand-avatar" th:text="${#strings.isEmpty(storeName) ? 'M' : #strings.substring(storeName, 0, 1)}">M</span>
+            <span th:text="${storeName}">数字商城</span>
+        </a>
+
+        <nav class="gt-nav" aria-label="主导航">
+            <a th:href="@{/}" class="gt-nav-link" th:classappend="${currentUri == '/'} ? ' is-active'">首页</a>
+            <a th:href="@{/products}" class="gt-nav-link" th:classappend="${currentUri != null and currentUri.startsWith('/products')} ? ' is-active'">全部商品</a>
+            <a th:href="@{/announcements}" class="gt-nav-link" th:classappend="${currentUri == '/announcements'} ? ' is-active'">公告动态</a>
+            <a th:href="@{/about}" class="gt-nav-link" th:classappend="${currentUri == '/about'} ? ' is-active'">关于与售后</a>
+            <a th:href="@{/orders/lookup}" class="gt-nav-link" th:classappend="${currentUri != null and currentUri.startsWith('/orders')} ? ' is-active'">游客查单</a>
+            <a th:if="${!#strings.isEmpty(botLink)}" th:href="${botLink}" target="_blank" rel="noopener" class="gt-nav-link">机器人直达 ↗</a>
+        </nav>
+
+        <div class="gt-header-actions">
+            <!-- 搜索商品 -->
+            <a th:href="@{/products}" class="gt-icon-btn" title="搜索商品" aria-label="搜索商品">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </a>
+
+            <!-- 游客查单 -->
+            <a th:href="@{/orders/lookup}" class="gt-icon-btn" th:classappend="${currentUri == '/orders/lookup'} ? ' is-active'" title="游客订单查询" aria-label="游客订单查询">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                    <line x1="9" y1="12" x2="15" y2="12"></line>
+                    <line x1="9" y1="16" x2="13" y2="16"></line>
+                </svg>
+            </a>
+
+            <!-- 亮/暗主题切换 -->
+            <button type="button" class="gt-icon-btn" data-theme-toggle title="切换深浅主题" aria-label="切换深浅主题">
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+            </button>
+
+            <!-- 购物车 -->
+            <a th:href="@{/cart}" class="gt-icon-btn" th:classappend="${currentUri == '/cart'} ? ' is-active'" title="购物车" aria-label="购物车">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+                <span th:if="${cartCount != null and cartCount > 0}" class="gt-cart-badge" th:text="${cartCount}">1</span>
+            </a>
+
+            <!-- 右上角流金胶囊主按钮 -->
+            <a th:href="@{/orders/lookup}" class="gt-btn-gold gt-sheen gt-header-cta">查单提卡</a>
+        </div>
+    </div>
+</header>
+
+<!-- 全局 Flash 消息提示条 -->
+<div th:fragment="flashAlerts" class="gt-container" th:if="${successMessage != null or errorMessage != null}">
+    <div class="gt-flash-wrap">
+        <div th:if="${successMessage != null}" class="gt-alert gt-alert-success">
+            <span>✓</span>
+            <span th:text="${successMessage}">操作成功</span>
+        </div>
+        <div th:if="${errorMessage != null}" class="gt-alert gt-alert-error">
+            <span>!</span>
+            <span th:text="${errorMessage}">操作失败</span>
+        </div>
+    </div>
+</div>
+
+<!-- 1.586:1 实体金属芯片会员卡组件片段 -->
+<div th:fragment="bankCard(icon, brand, monogram, headline, subtitle, serial, finishClass, finishLabel, sizeClass)"
+     class="gt-bank gt-sheen"
+     th:classappend="${finishClass + (sizeClass != null ? ' ' + sizeClass : '')}">
+    <div class="gt-bank-top">
+        <span class="gt-bank-brand">
+            <span class="gt-bank-brand-icon" th:text="${icon}">📦</span>
+            <span th:text="${brand}">STORE</span>
+        </span>
+        <span class="gt-bank-coin" th:text="${monogram}">M</span>
+    </div>
+
+    <div class="gt-bank-mid">
+        <div class="gt-bank-chip-row">
+            <span class="gt-emv-chip" aria-hidden="true"></span>
+            <svg class="gt-nfc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M8.5 14.5A4 4 0 0 0 8.5 9.5"></path>
+                <path d="M11.5 17A7.5 7.5 0 0 0 11.5 7"></path>
+                <path d="M14.5 19.5A11 11 0 0 0 14.5 4.5"></path>
+            </svg>
+        </div>
+        <div class="gt-bank-headline" th:text="${headline}">Pro Pass</div>
+        <div class="gt-bank-sub" th:text="${subtitle}">INSTANT DELIVERY</div>
+    </div>
+
+    <div class="gt-bank-bot">
+        <div>
+            <div class="gt-bank-serial" th:text="${serial}">••••  ••••  ••••  0001</div>
+            <div class="gt-bank-member" th:text="${'MEMBER · ' + storeName}">MEMBER · STORE</div>
+        </div>
+        <div class="gt-bank-finish" th:text="${finishLabel}">IVORY GOLD</div>
+    </div>
+</div>
+
+<!-- 商城商品卡片 (.gt-brick) 复用片段 -->
+<article th:fragment="productBrick(card)" class="gt-brick" th:classappend="${!card.inStock()} ? ' is-soldout'">
+    <a th:href="@{/products/{id}(id=${card.product().id})}" class="gt-brick-card-link">
+        <div th:replace="~{shop/fragments/layout :: bankCard(
+                ${card.product().effectiveIcon},
+                ${card.cardBrand()},
+                ${card.cardMonogram()},
+                ${card.cardHeadline()},
+                ${card.cardSubtitle()},
+                ${card.cardSerial()},
+                ${card.finishClass()},
+                ${card.finishLabel()},
+                null)}"></div>
+    </a>
+
+    <div class="gt-stock-row">
+        <span class="gt-dot"
+              th:classappend="${card.stockLevel() == 'out'} ? ' gt-dot--out' : (${card.stockLevel() == 'low'} ? ' gt-dot--low' : '')"></span>
+        <span th:text="${card.stockLabel()}">库存充足</span>
+    </div>
+
+    <h3 class="gt-brick-title">
+        <a th:href="@{/products/{id}(id=${card.product().id})}" th:text="${card.product().name}">商品名称</a>
+    </h3>
+
+    <div class="gt-brick-meta">
+        <span th:text="${card.deliveryBadge()}">⚡ 自动交付</span>
+        <span th:if="${card.detail() != null and card.detail().duration != null and !#strings.isEmpty(card.detail().duration)}"
+              th:text="${'· ' + card.detail().duration}">· 1 个月</span>
+    </div>
+
+    <div class="gt-brick-highlight" th:text="${card.highlightText()}">自动发货 · 即买即得</div>
+
+    <div class="gt-price-row">
+        <span class="gt-price-sym" th:text="${currencySymbol}">$</span>
+        <span class="gt-price-int" th:text="${card.priceIntPart()}">10</span>
+        <span class="gt-price-dec" th:text="${card.priceDecPart()}">.00</span>
+    </div>
+
+    <a th:if="${card.inStock()}" th:href="@{/products/{id}(id=${card.product().id})}" class="gt-buybar gt-sheen">
+        <span>立即购买</span>
+        <span class="gt-buybar-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+        </span>
+    </a>
+    <span th:if="${!card.inStock()}" class="gt-buybar gt-buybar--off">暂时售罄</span>
+</article>
+
+<!-- 页脚、移动端底部导航与全局脚本 -->
+<th:block th:fragment="shopFooter">
+    <footer class="gt-footer">
+        <div class="gt-container">
+            <div class="gt-footer-top">
+                <div>
+                    <a th:href="@{/}" class="gt-brand">
+                        <span class="gt-brand-avatar" th:text="${#strings.isEmpty(storeName) ? 'M' : #strings.substring(storeName, 0, 1)}">M</span>
+                        <span class="gt-serif" th:text="${storeName}">数字商城</span>
+                    </a>
+                    <p class="gt-footer-desc">数字会员、成品账号与兑换码严选直供 · 自动发货秒出卡密 · 支持免登录邮箱与密码随时提取凭证。</p>
+                </div>
+
+                <div class="gt-footer-col">
+                    <h4>商城</h4>
+                    <div class="gt-footer-links">
+                        <a th:href="@{/products}">全部商品</a>
+                        <a th:href="@{/announcements}">最新公告</a>
+                        <a th:href="@{/cart}">我的购物车</a>
+                    </div>
+                </div>
+
+                <div class="gt-footer-col">
+                    <h4>支持</h4>
+                    <div class="gt-footer-links">
+                        <a th:href="@{/orders/lookup}">游客订单查询</a>
+                        <a th:href="@{/about}">购买须知与售后</a>
+                        <a th:if="${!#strings.isEmpty(botLink)}" th:href="${botLink}" target="_blank" rel="noopener">Telegram 机器人客服</a>
+                    </div>
+                </div>
+
+                <div class="gt-footer-col">
+                    <h4>通道与入口</h4>
+                    <div class="gt-footer-links">
+                        <a th:href="@{/about}">支付与发卡说明</a>
+                        <a th:href="@{/admin}">管理后台入口</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="gt-footer-bottom">
+                <span th:text="${'© 2026 ' + storeName + ' · All rights reserved.'}">© 2026 数字商城</span>
+                <span th:text="${storeName + ' · 独立自营数字会员商城'}">独立自营</span>
+                <span th:text="${'计价币种：' + storeCurrency}">计价币种：USD</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 移动端底部 5 栏毛玻璃导航 -->
+    <nav class="gilt-tabbar" aria-label="底部快捷导航">
+        <a th:href="@{/}" class="gilt-tab-item" th:classappend="${currentUri == '/'} ? ' is-active'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            <span>首页</span>
+        </a>
+        <a th:href="@{/products}" class="gilt-tab-item" th:classappend="${currentUri != null and currentUri.startsWith('/products')} ? ' is-active'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span>商品</span>
+        </a>
+        <a th:href="@{/cart}" class="gilt-tab-item" th:classappend="${currentUri == '/cart'} ? ' is-active'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+            <span>购物车</span>
+        </a>
+        <a th:href="@{/orders/lookup}" class="gilt-tab-item" th:classappend="${currentUri != null and currentUri.startsWith('/orders')} ? ' is-active'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
+            <span>查单</span>
+        </a>
+        <a th:href="@{/about}" class="gilt-tab-item" th:classappend="${currentUri == '/about' or currentUri == '/announcements'} ? ' is-active'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span>售后</span>
+        </a>
+    </nav>
+
+    <div id="gtToast" class="gt-toast" role="status" aria-live="polite"></div>
+    <script defer th:src="@{/js/shop.js}"></script>
+</th:block>
+
+</body>
+</html>

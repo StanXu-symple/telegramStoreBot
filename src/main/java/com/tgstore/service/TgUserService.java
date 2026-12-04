@@ -1,6 +1,8 @@
 package com.tgstore.service;
 
 import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.OrderConstants;
+import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.BalanceLog;
 import com.tgstore.model.entity.TgUser;
 import com.tgstore.model.enums.BalanceLogType;
@@ -56,6 +58,39 @@ public class TgUserService {
         user.setLastName(lastName);
         user.setUpdatedAt(now);
         return tgUserRepository.save(user);
+    }
+
+    /**
+     * 为 Web 端免登游客按联系邮箱获取或创建关联的买家档案。
+     * <p>由于 {@code store_order.tg_user_id} 具有非空外键约束且 {@code tg_user.telegram_id} 唯一，
+     * Web 端游客统一分配递减负整数作为虚拟 {@code telegramId}（真实 Telegram 用户私聊 ID 恒为正整数），
+     * 既不与任何真实 Telegram 账号冲突，也支持管理员在后台统一封禁恶意邮箱买家或查看关联订单。</p>
+     *
+     * @param normalizedEmail 已去除空白并转为小写的联系邮箱
+     * @return 对应的买家用户实体
+     */
+    @Transactional
+    public TgUser upsertWebGuestByEmail(String normalizedEmail) {
+        LocalDateTime now = LocalDateTime.now();
+        return tgUserRepository.findByUsernameAndTelegramIdLessThan(normalizedEmail, 0L)
+                .map(existing -> {
+                    existing.setUpdatedAt(now);
+                    return tgUserRepository.save(existing);
+                })
+                .orElseGet(() -> {
+                    Long currentMin = tgUserRepository.findMinWebGuestTelegramId();
+                    long nextSyntheticId = (currentMin == null || currentMin >= 0L) ? -1L : (currentMin - 1L);
+                    TgUser created = new TgUser();
+                    created.setTelegramId(nextSyntheticId);
+                    created.setUsername(normalizedEmail);
+                    created.setFirstName(OrderConstants.WEB_BUYER_DISPLAY_PREFIX + normalizedEmail);
+                    created.setLastName(SettingKeyConstants.EMPTY);
+                    created.setBalance(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+                    created.setStatus(UserStatus.ACTIVE);
+                    created.setCreatedAt(now);
+                    created.setUpdatedAt(now);
+                    return tgUserRepository.save(created);
+                });
     }
 
     /**

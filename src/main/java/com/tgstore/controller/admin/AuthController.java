@@ -1,26 +1,15 @@
 package com.tgstore.controller.admin;
 
 import com.tgstore.constant.AdminViewConstants;
-import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.SecurityConstants;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /**
- * 后台登录页与根路径跳转控制器。
+ * 后台管理员登录页控制器。
  */
 @Controller
 public class AuthController {
-
-    /**
-     * 根路径重定向至后台仪表盘。
-     *
-     * @return 重定向视图指令
-     */
-    @GetMapping(SecurityConstants.ROOT_PATH)
-    public String home() {
-        return ApiPathConstants.REDIRECT_ADMIN;
-    }
 
     /**
      * 渲染管理员登录页。

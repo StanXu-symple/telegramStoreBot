@@ -53,7 +53,8 @@ public class TelegramApiClient implements TelegramNotifier {
      */
     @Override
     public void notifyUser(Long telegramChatId, String htmlMessage) {
-        if (telegramChatId == null || htmlMessage == null || htmlMessage.isBlank()) {
+        // Web 端免登游客采用负数虚拟 telegramId，跳过向 Telegram API 推送私聊通知
+        if (telegramChatId == null || telegramChatId <= 0L || htmlMessage == null || htmlMessage.isBlank()) {
             return;
         }
         sendMessage(telegramChatId, htmlMessage, null);

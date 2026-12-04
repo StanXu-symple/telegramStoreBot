@@ -53,6 +53,33 @@ public final class SecurityConstants {
     /** 根路径 */
     public static final String ROOT_PATH = "/";
 
+    /** Web 商城商品页放行路径通配 */
+    public static final String SHOP_PRODUCTS_PATTERN = "/products/**";
+
+    /** Web 商城购物车放行路径通配 */
+    public static final String SHOP_CART_PATTERN = "/cart/**";
+
+    /** Web 商城结算放行路径通配 */
+    public static final String SHOP_CHECKOUT_PATTERN = "/checkout/**";
+
+    /** Web 商城订单与游客查单放行路径通配 */
+    public static final String SHOP_ORDERS_PATTERN = "/orders/**";
+
+    /** Web 商城公告页放行路径 */
+    public static final String SHOP_ANNOUNCEMENTS_PATH = "/announcements";
+
+    /** Web 商城帮助与关于页放行路径 */
+    public static final String SHOP_ABOUT_PATH = "/about";
+
+    /** Web 游客订单查询密码最小长度 */
+    public static final int MIN_ORDER_QUERY_PASSWORD_LENGTH = 6;
+
+    /** Web 游客订单查询密码最大长度 */
+    public static final int MAX_ORDER_QUERY_PASSWORD_LENGTH = 64;
+
+    /** Web 游客查单密码防爆破限流键前缀 */
+    public static final String ORDER_LOOKUP_LOCK_KEY_PREFIX = "web-lookup:";
+
     /** 默认管理员展示名称 */
     public static final String DEFAULT_ADMIN_DISPLAY_NAME = "系统管理员";
 }

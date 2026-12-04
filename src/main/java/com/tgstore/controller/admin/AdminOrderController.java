@@ -8,6 +8,7 @@ import com.tgstore.model.entity.TgUser;
 import com.tgstore.model.enums.OrderStatus;
 import com.tgstore.service.OrderService;
 import com.tgstore.service.TgUserService;
+import com.tgstore.service.WebStoreService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,10 +31,14 @@ public class AdminOrderController {
 
     private final OrderService orderService;
     private final TgUserService tgUserService;
+    private final WebStoreService webStoreService;
 
-    public AdminOrderController(OrderService orderService, TgUserService tgUserService) {
+    public AdminOrderController(OrderService orderService,
+                                TgUserService tgUserService,
+                                WebStoreService webStoreService) {
         this.orderService = orderService;
         this.tgUserService = tgUserService;
+        this.webStoreService = webStoreService;
     }
 
     /**
@@ -48,6 +53,7 @@ public class AdminOrderController {
         }
         model.addAttribute(AdminViewConstants.ATTR_ORDERS, orders);
         model.addAttribute(AdminViewConstants.ATTR_USER_MAP, userMap);
+        model.addAttribute(AdminViewConstants.ATTR_WEB_META_MAP, webStoreService.getOrderMetaMap(orders));
         model.addAttribute(AdminViewConstants.ATTR_SELECTED_STATUS, status);
         model.addAttribute(AdminViewConstants.ATTR_STATUSES, OrderStatus.values());
         return AdminViewConstants.VIEW_ORDERS;
@@ -62,6 +68,7 @@ public class AdminOrderController {
         TgUser user = tgUserService.getById(order.getTgUserId());
         model.addAttribute(AdminViewConstants.ATTR_ORDER, order);
         model.addAttribute(AdminViewConstants.ATTR_BUYER, user);
+        model.addAttribute(AdminViewConstants.ATTR_WEB_ORDER_META, webStoreService.findOrderMeta(order.getId()).orElse(null));
         return AdminViewConstants.VIEW_ORDER_DETAIL;
     }
 

@@ -132,9 +132,19 @@ public class SecurityConfig {
                                 SecurityConstants.ACTUATOR_HEALTH_PATH,
                                 SecurityConstants.LOGIN_PATH,
                                 SecurityConstants.STATIC_CSS_PATTERN,
-                                SecurityConstants.STATIC_JS_PATTERN
+                                SecurityConstants.STATIC_JS_PATTERN,
+                                SecurityConstants.ROOT_PATH,
+                                ApiPathConstants.SHOP_PRODUCTS,
+                                SecurityConstants.SHOP_PRODUCTS_PATTERN,
+                                ApiPathConstants.SHOP_CART,
+                                SecurityConstants.SHOP_CART_PATTERN,
+                                ApiPathConstants.SHOP_CHECKOUT,
+                                SecurityConstants.SHOP_CHECKOUT_PATTERN,
+                                SecurityConstants.SHOP_ORDERS_PATTERN,
+                                SecurityConstants.SHOP_ANNOUNCEMENTS_PATH,
+                                SecurityConstants.SHOP_ABOUT_PATH
                         ).permitAll()
-                        .requestMatchers(SecurityConstants.ROOT_PATH, SecurityConstants.ADMIN_PATTERN)
+                        .requestMatchers(ApiPathConstants.ADMIN_BASE, SecurityConstants.ADMIN_PATTERN)
                         .hasRole(SecurityConstants.ROLE_ADMIN)
                         .anyRequest().authenticated()
                 )

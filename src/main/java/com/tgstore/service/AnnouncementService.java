@@ -180,7 +180,9 @@ public class AnnouncementService {
         String message = "📰 " + announcement.getTitle() + "\n\n" + announcement.getContent();
         int sent = 0;
         for (var user : tgUserRepository.findAll()) {
-            if (user.getTelegramId() == null || !languageService.notificationsEnabled(user.getId())) {
+            // 跳过无正数 Telegram 私聊 ID 的 Web 游客档案及主动关闭通知的用户
+            if (user.getTelegramId() == null || user.getTelegramId() <= 0L
+                    || !languageService.notificationsEnabled(user.getId())) {
                 continue;
             }
             try {

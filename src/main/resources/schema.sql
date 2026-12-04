@@ -234,3 +234,18 @@ CREATE TABLE IF NOT EXISTS product_detail (
     FOREIGN KEY (product_id) REFERENCES product (id)
 );
 
+-- Web 端游客订单扩展凭证：记录下单联系邮箱、BCrypt 查询密码哈希与买家备注，与 store_order 一对一扩展
+CREATE TABLE IF NOT EXISTS web_order_meta (
+    order_id      INTEGER PRIMARY KEY,
+    order_no      TEXT NOT NULL UNIQUE,
+    email         TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    buyer_note    TEXT,
+    created_at    TEXT NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES store_order (id)
+);
+
+-- Web 端游客订单邮箱查询索引：加速游客查单页按邮箱检索历史订单
+CREATE INDEX IF NOT EXISTS idx_web_order_meta_email ON web_order_meta (email);
+
+

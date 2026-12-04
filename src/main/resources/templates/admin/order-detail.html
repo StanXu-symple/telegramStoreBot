@@ -29,7 +29,16 @@
                         <tr><th>订单号</th><td><code th:text="${order.orderNo}"></code></td></tr>
                         <tr th:if="${order.testOrder}"><th>测试订单</th><td><span class="badge badge-blue">🧪 挡板测试订单（不计入统计）</span></td></tr>
                         <tr><th>订单类型</th><td th:text="${order.orderType.label}"></td></tr>
-                        <tr><th>买家</th><td th:text="${buyer.displayName + ' (TG ID: ' + buyer.telegramId + ')'}"></td></tr>
+                        <tr>
+                            <th>买家</th>
+                            <td>
+                                <span th:text="${buyer.displayName}"></span>
+                                <span th:if="${buyer.telegramId > 0}" th:text="' (TG ID: ' + ${buyer.telegramId} + ')'"></span>
+                                <span th:if="${buyer.telegramId <= 0}" class="badge badge-blue" style="margin-left: 6px;">🌐 Web 商城游客</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${webOrderMeta != null}"><th>联系邮箱</th><td th:text="${webOrderMeta.email}"></td></tr>
+                        <tr th:if="${webOrderMeta != null and webOrderMeta.buyerNote != null}"><th>买家备注</th><td th:text="${webOrderMeta.buyerNote}"></td></tr>
                         <tr><th>商品 / 项目</th><td th:text="${order.productName + ' × ' + order.quantity}"></td></tr>
                         <tr><th>订单总额</th><td th:text="${order.totalAmount + ' ' + storeCurrency}"></td></tr>
                         <tr><th>应付通道金额</th><td th:text="${order.payAmount + ' ' + order.payCurrency}"></td></tr>

@@ -108,6 +108,12 @@ public final class AdminViewConstants {
     /** 买家用户对象 */
     public static final String ATTR_BUYER = "buyer";
 
+    /** Web 订单关联的扩展凭证元数据对象（非 Web 订单时为空） */
+    public static final String ATTR_WEB_ORDER_META = "webOrderMeta";
+
+    /** 订单 ID 到 Web 订单扩展元数据映射 */
+    public static final String ATTR_WEB_META_MAP = "webMetaMap";
+
     /** 用户 ID 到用户对象映射 */
     public static final String ATTR_USER_MAP = "userMap";
 
