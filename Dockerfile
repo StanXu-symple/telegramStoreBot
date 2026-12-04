@@ -1,41 +1,55 @@
 # syntax=docker/dockerfile:1.7
 
-# 阶段一：在宿主机原生架构上使用 Maven 与 JDK 17 编译打包（Java 字节码跨架构通用，避免 QEMU 模拟编译耗时）
-FROM --platform=$BUILDPLATFORM maven:3.9.9-eclipse-temurin-17 AS builder
-WORKDIR /build
+# 阶段一：构建 Vue 3 前台商城静态产物（纯静态文件跨平台通用，在构建机原生架构编译加速）
+FROM --platform=$BUILDPLATFORM node:20-alpine AS frontend-builder
+WORKDIR /frontend
+COPY frontend-shop/package*.json ./
+RUN npm install --no-audit --no-fund
+COPY frontend-shop/ ./
+RUN npm run build
 
-# 预拉取依赖以利用 Docker 层缓存加速后续构建
+# 阶段二：在构建机原生架构上使用 Maven 与 JDK 17 编译打包 Spring Boot 后端
+FROM --platform=$BUILDPLATFORM maven:3.9.9-eclipse-temurin-17 AS backend-builder
+WORKDIR /build
 COPY pom.xml .
 RUN mvn -B dependency:go-offline
-
-# 编译并生成可执行 Spring Boot Fat JAR
 COPY src ./src
 RUN mvn -B clean package -DskipTests
 
-# 阶段二：基于官方 JRE 17 构建运行时镜像（支持 linux/amd64 与 linux/arm64）
+# 阶段三：基于官方 JRE 17 构建单容器双端口运行时镜像（内嵌 Nginx 动静分离与端口隔离）
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 
-# 默认时区、持久化数据卷路径、服务监听端口与容器 JVM 内存参数
+# 安装轻量 Nginx、curl 健康探针与 envsubst 模板变量注入工具，并清理 apt 缓存
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl nginx gettext-base \
+    && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default \
+    && mkdir -p /etc/nginx/templates /app/web-shop /app/data/sqlite /app/data/logs
+
+# 默认时区、持久化数据卷路径、双监听端口与内部后端端口参数
 ENV TZ=Asia/Shanghai \
     APP_DATA_DIR=/app/data \
-    SERVER_PORT=8080 \
+    SHOP_LISTEN_PORT=8080 \
+    ADMIN_LISTEN_PORT=8081 \
+    BACKEND_INTERNAL_PORT=18080 \
     JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
 
-# 预创建 SQLite 数据库与日志持久化子目录
-RUN mkdir -p /app/data/sqlite /app/data/logs
+# 复制 Vue 商城静态构建产物、Spring Boot JAR 与 Nginx/启动守护配置
+COPY --from=frontend-builder /frontend/dist /app/web-shop
+COPY --from=backend-builder /build/target/telegram-store-bot-*.jar /app/app.jar
+COPY docker/nginx.conf.template /etc/nginx/templates/nginx.conf.template
+COPY docker/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 
-# 复制阶段一构建产物
-COPY --from=builder /build/target/telegram-store-bot-*.jar /app/app.jar
+# 8080：Web 前台商城端口；8081：管理后台 + Webhook/支付回调端口
+EXPOSE 8080 8081
 
-EXPOSE 8080
-
-# 声明持久化数据卷，确保数据库与日志不落入容器临时层
+# 声明持久化数据卷，确保 SQLite 数据库与滚动日志绝不落入容器临时层
 VOLUME ["/app/data"]
 
-# 容器内建健康检查，同时支持 docker run 与 docker compose 自动探测服务就绪状态
-HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
-    CMD curl -fsS "http://127.0.0.1:${SERVER_PORT:-8080}/actuator/health" >/dev/null || exit 1
+# 同时探测两个 Nginx 端口到内部 Spring Boot 的连通性与健康状态
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl -fsS "http://127.0.0.1:${SHOP_LISTEN_PORT:-8080}/actuator/health" >/dev/null \
+     && curl -fsS "http://127.0.0.1:${ADMIN_LISTEN_PORT:-8081}/actuator/health" >/dev/null || exit 1
 
-# 使用 exec 启动使 java 成为 PID 1，确保优雅接收 SIGTERM 关闭信号并刷盘 SQLite WAL
-ENTRYPOINT ["sh", "-c", "exec java ${JAVA_OPTS} -jar /app/app.jar"]
+ENTRYPOINT ["/app/entrypoint.sh"]

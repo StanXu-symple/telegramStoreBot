@@ -3,7 +3,7 @@ package com.tgstore.constant;
 import java.util.List;
 
 /**
- * Web 前台商城 Thymeleaf 视图模板名、Model / Session 属性键及金属卡面视觉预设常量类。
+ * Web 前台商城会话属性键、JSON 协议字段及金属卡面视觉预设常量类。
  */
 public final class ShopViewConstants {
 
@@ -201,6 +201,18 @@ public final class ShopViewConstants {
     public static final String DELIVERY_FILTER_MANUAL = "MANUAL";
 
     // ==================== 订单状态轮询 JSON 字段键 ====================
+
+    /** JSON 字段：操作成功布尔标识 */
+    public static final String JSON_OK = "ok";
+
+    /** JSON 字段：提示或错误消息文本 */
+    public static final String JSON_MESSAGE = "message";
+
+    /** JSON 字段：订单编号 */
+    public static final String JSON_ORDER_NO = "orderNo";
+
+    /** JSON 字段：日期格式化模式（年-月-日） */
+    public static final String DATE_SHORT_PATTERN = "yyyy-MM-dd";
 
     /** JSON 字段：是否已授权访问状态 */
     public static final String JSON_AUTHORIZED = "authorized";

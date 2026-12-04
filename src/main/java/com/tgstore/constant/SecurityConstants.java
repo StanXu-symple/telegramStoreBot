@@ -53,23 +53,14 @@ public final class SecurityConstants {
     /** 根路径 */
     public static final String ROOT_PATH = "/";
 
-    /** Web 商城商品页放行路径通配 */
-    public static final String SHOP_PRODUCTS_PATTERN = "/products/**";
+    /** Web 前台商城公开 REST API 放行路径通配 */
+    public static final String SHOP_API_PATTERN = "/api/shop/**";
 
-    /** Web 商城购物车放行路径通配 */
-    public static final String SHOP_CART_PATTERN = "/cart/**";
+    /** Web 前台商城写操作防跨站伪造自定义请求头名 */
+    public static final String HEADER_X_REQUESTED_WITH = "X-Requested-With";
 
-    /** Web 商城结算放行路径通配 */
-    public static final String SHOP_CHECKOUT_PATTERN = "/checkout/**";
-
-    /** Web 商城订单与游客查单放行路径通配 */
-    public static final String SHOP_ORDERS_PATTERN = "/orders/**";
-
-    /** Web 商城公告页放行路径 */
-    public static final String SHOP_ANNOUNCEMENTS_PATH = "/announcements";
-
-    /** Web 商城帮助与关于页放行路径 */
-    public static final String SHOP_ABOUT_PATH = "/about";
+    /** Web 前台商城写操作防跨站伪造自定义请求头期望值 */
+    public static final String XML_HTTP_REQUEST_VALUE = "XMLHttpRequest";
 
     /** Web 游客订单查询密码最小长度 */
     public static final int MIN_ORDER_QUERY_PASSWORD_LENGTH = 6;

@@ -16,7 +16,6 @@
         <a th:href="@{/admin/test-payments}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/test-payments')} ? ' active'">挡板测试支付</a>
     </nav>
     <div class="sidebar-footer">
-        <a th:href="@{/}" target="_blank" rel="noopener" class="btn btn-secondary" style="width: 100%; margin-bottom: 8px; text-align: center;">🌐 访问前台商城 ↗</a>
         <form th:action="@{/logout}" method="post">
             <button type="submit" class="btn btn-secondary" style="width: 100%;">退出登录</button>
         </form>

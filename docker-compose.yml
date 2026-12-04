@@ -1,4 +1,4 @@
-# Telegram Store Bot 容器编排配置（默认拉取 GHCR 镜像，亦可通过 --build 本地源码构建）
+# Telegram Store Bot 单容器双端口编排配置（内嵌双端口 Nginx + Spring Boot 同源后端）
 services:
   telegram-store-bot:
     image: ${IMAGE_REF:-ghcr.io/stanxu-symple/telegramstorebot:latest}
@@ -6,31 +6,33 @@ services:
     container_name: telegram-store-bot
     restart: unless-stopped
     ports:
-      # 宿主机映射端口可通过 HOST_PORT 环境变量覆盖（默认 8080）
-      - "${HOST_PORT:-8080}:8080"
+      # 端口 A：Web 前台商城（Vue 3 静态资源 + /api/shop/**，默认宿主机 18081）
+      - "${HOST_PORT:-18081}:8080"
+      # 端口 B：管理后台（/admin）+ Telegram Webhook + 支付/分销回调（默认宿主机 18082）
+      - "${ADMIN_HOST_PORT:-18082}:8081"
     environment:
-      # 时区、持久化数据卷路径、容器端口与 JVM 参数
+      # 时区、持久化数据卷路径、容器内双端口及内部回环后端端口
       TZ: ${TZ:-Asia/Shanghai}
       APP_DATA_DIR: /app/data
-      SERVER_PORT: 8080
-      # 初始管理员凭据（必填，仅在首次建库 admin_user 表为空时使用；已有数据库忽略此项，请在后台修改密码）
-      # 请保存在权限为 600 的 .env 文件中，切勿将真实密码提交至代码仓库；未设置时 Compose 直接报错拒绝启动
+      SHOP_LISTEN_PORT: 8080
+      ADMIN_LISTEN_PORT: 8081
+      BACKEND_INTERNAL_PORT: 18080
+      # HTTPS 反代环境下保持 true；纯 HTTP 调试可设为 false
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      # 初始管理员凭据（必填，仅在首次建库 admin_user 表为空时生效）
       ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME must be set in .env (initial admin username)}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env (initial admin password)}
-      # 静态配置加密主密钥：32 字节 Base64（生成方式：openssl rand -base64 32），未设置时应用拒绝启动
-      # 切勿提交至代码仓库或写入日志；丢失后已加密的 Bot Token / Webhook Secret / 支付密钥将无法解密
+      # 静态配置加密主密钥：32 字节 Base64（生成方式：openssl rand -base64 32）
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
-      # 演示商品目录种子开关：设为 true 且商品目录为空时写入演示商品；默认 false，生产环境请保持关闭
+      # 演示商品目录种子开关：默认 false，生产环境保持关闭
       SEED_DEMO_CATALOGUE: ${SEED_DEMO_CATALOGUE:-false}
       JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0}
     volumes:
-      # 映射宿主机持久化数据卷（可通过 TGSTORE_HOST_DATA_DIR 指定任意宿主机目录，默认 ./data）：
-      #   ${TGSTORE_HOST_DATA_DIR:-./data}/logs   -> 日志文件（app.log / error.log）
-      #   ${TGSTORE_HOST_DATA_DIR:-./data}/sqlite -> SQLite 数据库文件（store.db）
+      # 映射宿主机持久化数据卷（logs 与 sqlite/store.db）
       - "${TGSTORE_HOST_DATA_DIR:-./data}:/app/data"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health && curl -fsS http://127.0.0.1:8081/actuator/health || exit 1"]
       interval: 30s
       timeout: 5s
-      start_period: 25s
+      start_period: 30s
       retries: 3

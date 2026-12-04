@@ -1,5 +1,7 @@
 target/
 data/
+frontend-shop/node_modules/
+frontend-shop/dist/
 *.log
 *.db
 *.db-shm

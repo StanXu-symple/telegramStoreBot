@@ -129,22 +129,13 @@ public class SecurityConfig {
                                 ApiPathConstants.TELEGRAM_WEBHOOK,
                                 SecurityConstants.PAYMENT_CALLBACK_PATTERN,
                                 SecurityConstants.RESELLER_API_PATTERN,
+                                SecurityConstants.SHOP_API_PATTERN,
                                 SecurityConstants.ACTUATOR_HEALTH_PATH,
                                 SecurityConstants.LOGIN_PATH,
                                 SecurityConstants.STATIC_CSS_PATTERN,
-                                SecurityConstants.STATIC_JS_PATTERN,
-                                SecurityConstants.ROOT_PATH,
-                                ApiPathConstants.SHOP_PRODUCTS,
-                                SecurityConstants.SHOP_PRODUCTS_PATTERN,
-                                ApiPathConstants.SHOP_CART,
-                                SecurityConstants.SHOP_CART_PATTERN,
-                                ApiPathConstants.SHOP_CHECKOUT,
-                                SecurityConstants.SHOP_CHECKOUT_PATTERN,
-                                SecurityConstants.SHOP_ORDERS_PATTERN,
-                                SecurityConstants.SHOP_ANNOUNCEMENTS_PATH,
-                                SecurityConstants.SHOP_ABOUT_PATH
+                                SecurityConstants.STATIC_JS_PATTERN
                         ).permitAll()
-                        .requestMatchers(ApiPathConstants.ADMIN_BASE, SecurityConstants.ADMIN_PATTERN)
+                        .requestMatchers(SecurityConstants.ROOT_PATH, ApiPathConstants.ADMIN_BASE, SecurityConstants.ADMIN_PATTERN)
                         .hasRole(SecurityConstants.ROLE_ADMIN)
                         .anyRequest().authenticated()
                 )

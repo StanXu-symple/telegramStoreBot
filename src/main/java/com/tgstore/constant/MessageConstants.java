@@ -819,4 +819,7 @@ public final class MessageConstants {
 
     /** Web 订单写入管理员备注栏的买家备注前缀 */
     public static final String REMARK_WEB_BUYER_NOTE_PREFIX = "[Web买家备注] ";
+
+    /** Web 商城写接口缺少防跨站请求头提示 */
+    public static final String ERR_WEB_CSRF_HEADER_REQUIRED = "非法跨站请求，请从官方商城页面重新发起操作";
 }
