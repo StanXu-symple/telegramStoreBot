@@ -239,8 +239,26 @@ public final class AdminViewConstants {
     /** 商品弹框 Tab：基本信息 */
     public static final String PRODUCT_TAB_BASIC = "basic";
 
+    /** 商品弹框 Tab：发货设置（参考 acg-faka 商品发货设置） */
+    public static final String PRODUCT_TAB_DELIVERY = "delivery";
+
     /** 商品弹框 Tab：商品详情（Typora 格式） */
     public static final String PRODUCT_TAB_DETAIL = "detail";
+
+    /** 全部自动出卡顺序枚举列表属性键 */
+    public static final String ATTR_CARD_DISPATCH_MODES = "cardDispatchModes";
+
+    /** 当前筛选的自动出卡顺序属性键 */
+    public static final String ATTR_SELECTED_DISPATCH_MODE = "selectedDispatchMode";
+
+    /** 商品发货留言允许存储的最大字符数 */
+    public static final int PRODUCT_DELIVERY_MESSAGE_MAX_LENGTH = 5_000;
+
+    /** 卡密单条内容允许存储的最大字符数 */
+    public static final int CARD_CONTENT_MAX_LENGTH = 4_000;
+
+    /** 卡密备注信息允许存储的最大字符数 */
+    public static final int CARD_NOTE_MAX_LENGTH = 300;
 
     /** 后台商品列表摘要展示最大字符长度 */
     public static final int PRODUCT_SUMMARY_MAX_LENGTH = 120;
@@ -377,4 +395,69 @@ public final class AdminViewConstants {
 
     /** 支付渠道子 Tab：人工转账确认 */
     public static final String PAY_SUBTAB_MANUAL = "manual";
+
+    // ==================== 卡密管理页面（/admin/cards）属性与分页常量 ====================
+
+    /** 商品 ID 到商品对象映射属性键 */
+    public static final String ATTR_PRODUCT_MAP = "productMap";
+
+    /** 订单 ID 到订单对象映射属性键 */
+    public static final String ATTR_ORDER_MAP = "orderMap";
+
+    /** 当前筛选所属商品 ID 属性键 */
+    public static final String ATTR_SELECTED_PRODUCT_ID = "selectedProductId";
+
+    /** 当前筛选卡密状态属性键 */
+    public static final String ATTR_SELECTED_CARD_STATUS = "selectedCardStatus";
+
+    /** 全部卡密状态枚举列表属性键 */
+    public static final String ATTR_CARD_STATUSES = "cardStatuses";
+
+    /** 当前筛选卡密备注关键词属性键 */
+    public static final String ATTR_CARD_NOTE = "note";
+
+    /** 当前筛选关联订单号属性键 */
+    public static final String ATTR_CARD_ORDER_NO = "orderNo";
+
+    /** 卡密库存多维统计摘要对象属性键 */
+    public static final String ATTR_CARD_STATS = "cardStats";
+
+    /** 卡密分页当前页码（从 1 开始）属性键 */
+    public static final String ATTR_CARD_PAGE = "currentPage";
+
+    /** 卡密分页每页条数属性键 */
+    public static final String ATTR_CARD_PAGE_SIZE = "pageSize";
+
+    /** 卡密分页总页数属性键 */
+    public static final String ATTR_CARD_TOTAL_PAGES = "totalPages";
+
+    /** 当前筛选条件命中的卡密总条数属性键 */
+    public static final String ATTR_CARD_MATCHED_COUNT = "matchedCount";
+
+    /** 卡密导出后置处理策略枚举列表属性键 */
+    public static final String ATTR_CARD_EXPORT_POST_ACTIONS = "exportPostActions";
+
+    /** 表单布尔参数默认值 true */
+    public static final String DEFAULT_TRUE = "true";
+
+    /** 卡密管理默认页码字符串 */
+    public static final String DEFAULT_CARD_PAGE_STR = "1";
+
+    /** 卡密管理默认每页条数字符串 */
+    public static final String DEFAULT_CARD_PAGE_SIZE_STR = "50";
+
+    /** 卡密管理默认每页条数 */
+    public static final int DEFAULT_CARD_PAGE_SIZE = 50;
+
+    /** 卡密管理允许的最大每页条数 */
+    public static final int MAX_CARD_PAGE_SIZE = 200;
+
+    /** 卡密文本导出文件名前缀 */
+    public static final String CARD_EXPORT_FILE_PREFIX = "cards-export-";
+
+    /** 卡密文本导出文件扩展名 */
+    public static final String CARD_EXPORT_FILE_TXT_EXT = ".txt";
+
+    /** 纯文本 UTF-8 响应类型 */
+    public static final String MEDIA_TYPE_TEXT_UTF8 = "text/plain;charset=UTF-8";
 }

@@ -172,21 +172,17 @@
     }
 
     /**
-     * 根据商品弹框中当前选择的发货方式，刷新人工库存字段提示文案。
+     * 根据商品弹框「发货设置」中当前选择的出卡顺序，实时同步顶部「发货设置」Tab 徽标文案。
      */
-    function syncProductDeliveryHint() {
-        var select = document.getElementById('prodFieldDeliveryType');
-        var hint = document.getElementById('prodManualStockHint');
-        if (!select || !hint) {
+    function syncProductDispatchBadge() {
+        var select = document.getElementById('prodFieldCardDispatchMode');
+        var badge = document.getElementById('prodDeliveryStatusBadge');
+        if (!select || !badge) {
             return;
         }
-        if (select.value === 'AUTO_CARD') {
-            hint.textContent = '自动发货商品库存由「卡密池」实时统计，此处填 0 即可';
-        } else if (select.value === 'SUPPLIER') {
-            hint.textContent = '供应商代发商品与人工发货共用此处库存计数';
-        } else {
-            hint.textContent = '人工发货商品的可售库存数量，下单后自动扣减';
-        }
+        var selectedOpt = select.options && select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+        var label = selectedOpt ? (readAttr(selectedOpt, 'data-label') || selectedOpt.textContent) : '旧卡先发';
+        badge.textContent = label;
     }
 
     /**
@@ -480,10 +476,10 @@
     }
 
     /**
-     * 打开商品新增/编辑弹框并回填基础字段、扩展规格与 Typora 商品详情预览。
+     * 打开商品新增/编辑弹框并回填基础字段、「发货设置」配置与 Typora 商品详情预览。
      *
      * @param {HTMLElement} trigger      触发按钮
-     * @param {string} [overrideTabName] 可选强制打开的目标 Tab（basic / detail）
+     * @param {string} [overrideTabName] 可选强制打开的目标 Tab（basic / delivery / detail）
      */
     function handleProductModalTrigger(trigger, overrideTabName) {
         var modal = document.getElementById('productModal');
@@ -498,6 +494,13 @@
         var submitBtn = document.getElementById('productSubmitBtn');
         var productIconPicker = document.getElementById('productIconPicker');
         var productForm = document.getElementById('productModalForm');
+        var deliveryTypeEl = document.getElementById('prodFieldDeliveryType');
+        var dispatchModeEl = document.getElementById('prodFieldCardDispatchMode');
+        var deliveryMsgEl = document.getElementById('prodFieldDeliveryMessage');
+        var editStockBar = document.getElementById('prodCardPoolEditBar');
+        var createStockHint = document.getElementById('prodCardPoolCreateHint');
+        var stockNumEl = document.getElementById('prodModalStockNum');
+        var manageCardsBtn = document.getElementById('prodModalManageCardsBtn');
 
         if (mode === 'edit' && id) {
             titleEl.textContent = '编辑商品 #' + id;
@@ -508,16 +511,35 @@
             var editIcon = readAttr(trigger, 'data-icon');
             document.getElementById('prodFieldIcon').value = editIcon;
             document.getElementById('prodFieldPrice').value = readAttr(trigger, 'data-price');
-            document.getElementById('prodFieldDeliveryType').value = readAttr(trigger, 'data-delivery-type') || 'AUTO_CARD';
+            if (deliveryTypeEl) {
+                deliveryTypeEl.value = 'AUTO_CARD';
+            }
             document.getElementById('prodFieldForm').value = readAttr(trigger, 'data-product-form');
+            if (dispatchModeEl) {
+                dispatchModeEl.value = readAttr(trigger, 'data-card-dispatch-mode') || 'FIFO';
+            }
+            if (deliveryMsgEl) {
+                deliveryMsgEl.value = readAttr(trigger, 'data-delivery-message');
+            }
             document.getElementById('prodFieldDuration').value = readAttr(trigger, 'data-duration');
             document.getElementById('prodFieldWarranty').value = readAttr(trigger, 'data-warranty');
-            document.getElementById('prodFieldManualStock').value = readAttr(trigger, 'data-manual-stock') || '0';
             document.getElementById('prodFieldSortOrder').value = readAttr(trigger, 'data-sort-order') || '0';
             document.getElementById('prodFieldMinQuantity').value = readAttr(trigger, 'data-min-quantity') || '1';
             document.getElementById('prodFieldMaxQuantity').value = readAttr(trigger, 'data-max-quantity') || '20';
             document.getElementById('prodFieldDescription').value = readAttr(trigger, 'data-description');
             document.getElementById('prodFieldEnabled').checked = readAttr(trigger, 'data-enabled') === 'true';
+            if (editStockBar) {
+                editStockBar.hidden = false;
+            }
+            if (createStockHint) {
+                createStockHint.hidden = true;
+            }
+            if (stockNumEl) {
+                stockNumEl.textContent = readAttr(trigger, 'data-available-stock') || '0';
+            }
+            if (manageCardsBtn) {
+                manageCardsBtn.setAttribute('href', '/admin/cards?productId=' + encodeURIComponent(id));
+            }
             filterIconPickerGroup(productIconPicker, 'ALL');
             syncIconPicker(productIconPicker, editIcon);
         } else {
@@ -530,16 +552,29 @@
             document.getElementById('prodFieldName').value = '';
             document.getElementById('prodFieldIcon').value = '';
             document.getElementById('prodFieldPrice').value = '';
-            document.getElementById('prodFieldDeliveryType').value = 'AUTO_CARD';
+            if (deliveryTypeEl) {
+                deliveryTypeEl.value = 'AUTO_CARD';
+            }
             document.getElementById('prodFieldForm').value = '';
+            if (dispatchModeEl) {
+                dispatchModeEl.value = 'FIFO';
+            }
+            if (deliveryMsgEl) {
+                deliveryMsgEl.value = '';
+            }
             document.getElementById('prodFieldDuration').value = '';
             document.getElementById('prodFieldWarranty').value = '';
-            document.getElementById('prodFieldManualStock').value = '0';
             document.getElementById('prodFieldSortOrder').value = '0';
             document.getElementById('prodFieldMinQuantity').value = '1';
             document.getElementById('prodFieldMaxQuantity').value = '20';
             document.getElementById('prodFieldDescription').value = '';
             document.getElementById('prodFieldEnabled').checked = true;
+            if (editStockBar) {
+                editStockBar.hidden = true;
+            }
+            if (createStockHint) {
+                createStockHint.hidden = false;
+            }
             filterIconPickerGroup(productIconPicker, 'ALL');
             syncIconPicker(productIconPicker, '');
         }
@@ -549,7 +584,7 @@
         }
         var prodWorkbench = document.getElementById('typoraWorkbench');
         setWorkbenchViewMode(prodWorkbench, 'split');
-        syncProductDeliveryHint();
+        syncProductDispatchBadge();
         refreshWorkbenchPreview(prodWorkbench);
         openModal(modal);
     }
@@ -654,6 +689,197 @@
         openModal(modal);
     }
 
+    /**
+     * 统计添加卡密弹框中当前输入的非空有效行数并刷新计数角标。
+     */
+    function refreshCardImportLineCount() {
+        var rawInput = document.getElementById('cardImportRawCards');
+        var badge = document.getElementById('cardImportLineStats');
+        if (!rawInput || !badge) {
+            return;
+        }
+        var lines = (rawInput.value || '').split(/\r?\n/);
+        var validCount = 0;
+        for (var i = 0; i < lines.length; i++) {
+            if (lines[i].trim().length > 0) {
+                validCount++;
+            }
+        }
+        badge.textContent = '待导入 ' + validCount + ' 条';
+    }
+
+    /**
+     * 打开「添加卡密（批量导入）」弹框并初始化默认所属商品与去重状态。
+     */
+    function handleCardImportModalTrigger(trigger) {
+        var modal = document.getElementById('cardImportModal');
+        if (!modal) {
+            return;
+        }
+        var defaultProductId = readAttr(trigger, 'data-default-product-id');
+        var productSelect = document.getElementById('cardImportProductId');
+        var noteInput = document.getElementById('cardImportNote');
+        var rawTextarea = document.getElementById('cardImportRawCards');
+        var dedupCheckbox = document.getElementById('cardImportDeduplicate');
+
+        if (productSelect && defaultProductId) {
+            productSelect.value = defaultProductId;
+        }
+        if (noteInput) {
+            noteInput.value = '';
+        }
+        if (rawTextarea) {
+            rawTextarea.value = '';
+        }
+        if (dedupCheckbox) {
+            dedupCheckbox.checked = true;
+        }
+        refreshCardImportLineCount();
+        openModal(modal);
+    }
+
+    /**
+     * 打开「编辑单条卡密」弹框并回填原所属商品、卡密内容与备注说明。
+     */
+    function handleCardEditModalTrigger(trigger) {
+        var modal = document.getElementById('cardEditModal');
+        if (!modal) {
+            return;
+        }
+        var id = readAttr(trigger, 'data-id');
+        if (!id) {
+            return;
+        }
+        var titleEl = document.getElementById('cardEditModalTitle');
+        if (titleEl) {
+            titleEl.textContent = '编辑卡密 #' + id;
+        }
+        document.getElementById('cardEditId').value = id;
+        document.getElementById('cardEditProductId').value = readAttr(trigger, 'data-product-id');
+        document.getElementById('cardEditContent').value = readAttr(trigger, 'data-card-content');
+        document.getElementById('cardEditNote').value = readAttr(trigger, 'data-note');
+        openModal(modal);
+    }
+
+    /**
+     * 打开「导出卡密」弹框并同步当前页面的筛选默认值。
+     */
+    function handleCardExportModalTrigger(trigger) {
+        var modal = document.getElementById('cardExportModal');
+        if (!modal) {
+            return;
+        }
+        var prodSelect = document.getElementById('cardExportProductId');
+        var statusSelect = document.getElementById('cardExportStatus');
+        var noteInput = document.getElementById('cardExportNote');
+        var postActionSelect = document.getElementById('cardExportPostAction');
+
+        if (prodSelect) {
+            prodSelect.value = readAttr(trigger, 'data-default-product-id') || '';
+        }
+        if (statusSelect) {
+            statusSelect.value = readAttr(trigger, 'data-default-status') || 'AVAILABLE';
+        }
+        if (noteInput) {
+            noteInput.value = readAttr(trigger, 'data-default-note') || '';
+        }
+        if (postActionSelect) {
+            postActionSelect.value = 'NONE';
+        }
+        openModal(modal);
+    }
+
+    /**
+     * 同步卡密表格的全选框与已勾选数量提示角标。
+     */
+    function syncCardSelectionState() {
+        var rowCheckboxes = document.querySelectorAll('.card-row-checkbox');
+        var selectAll = document.getElementById('cardSelectAll');
+        var badge = document.getElementById('cardSelectedBadge');
+        var emptyHint = document.getElementById('cardBatchEmptyHint');
+
+        var total = rowCheckboxes.length;
+        var checkedCount = 0;
+        rowCheckboxes.forEach(function (cb) {
+            if (cb.checked) {
+                checkedCount++;
+            }
+        });
+
+        if (selectAll) {
+            selectAll.checked = total > 0 && checkedCount === total;
+            selectAll.indeterminate = checkedCount > 0 && checkedCount < total;
+        }
+        if (badge) {
+            badge.hidden = checkedCount === 0;
+            badge.textContent = '已选 ' + checkedCount + ' 条';
+        }
+        if (emptyHint && checkedCount > 0) {
+            emptyHint.hidden = true;
+        }
+    }
+
+    /**
+     * 处理卡密管理页「锁定选中 / 解锁选中 / 删除选中」批量操作触发。
+     */
+    function handleCardBatchTrigger(trigger) {
+        var action = readAttr(trigger, 'data-card-batch-trigger');
+        var checkedBoxes = document.querySelectorAll('.card-row-checkbox:checked');
+        var emptyHint = document.getElementById('cardBatchEmptyHint');
+        if (!action) {
+            return;
+        }
+        if (checkedBoxes.length === 0) {
+            if (emptyHint) {
+                emptyHint.hidden = false;
+            }
+            return;
+        }
+        if (emptyHint) {
+            emptyHint.hidden = true;
+        }
+
+        var modal = document.getElementById('cardBatchModal');
+        var titleEl = document.getElementById('cardBatchModalTitle');
+        var msgEl = document.getElementById('cardBatchModalMessage');
+        var actionInput = document.getElementById('cardBatchActionInput');
+        var idsContainer = document.getElementById('cardBatchDynamicIds');
+        var submitBtn = document.getElementById('cardBatchSubmitBtn');
+        if (!modal || !titleEl || !msgEl || !actionInput || !idsContainer || !submitBtn) {
+            return;
+        }
+
+        idsContainer.innerHTML = '';
+        checkedBoxes.forEach(function (cb) {
+            var hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'cardIds';
+            hidden.value = cb.value;
+            idsContainer.appendChild(hidden);
+        });
+        actionInput.value = action;
+
+        var count = checkedBoxes.length;
+        if (action === 'LOCK') {
+            titleEl.textContent = '批量锁定卡密';
+            msgEl.textContent = '确认将已勾选的 ' + count + ' 条卡密中的「可用」卡密置为已锁定状态吗？锁定后暂停对外出售。';
+            submitBtn.textContent = '确认锁定';
+            submitBtn.className = 'btn btn-warning';
+        } else if (action === 'UNLOCK') {
+            titleEl.textContent = '批量解锁卡密';
+            msgEl.textContent = '确认将已勾选的 ' + count + ' 条卡密中的「已锁定」卡密恢复为可用状态吗？';
+            submitBtn.textContent = '确认解锁';
+            submitBtn.className = 'btn btn-success';
+        } else {
+            titleEl.textContent = '批量删除卡密';
+            msgEl.textContent = '确认永久删除已勾选的 ' + count + ' 条未售卡密记录吗？删除后不可恢复（已预占与已售出记录将被自动保护跳过）。';
+            submitBtn.textContent = '确认删除';
+            submitBtn.className = 'btn btn-danger';
+        }
+
+        openModal(modal);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         // 全局点击事件委托，统一响应弹框打开、关闭与确认操作
         document.addEventListener('click', function (event) {
@@ -682,6 +908,18 @@
                 return;
             }
 
+            // 商品列表行「发货设置」快捷按钮：复用同行编辑数据源并直接定位至「发货设置」Tab
+            var productDeliveryShortcut = event.target.closest('[data-product-delivery-shortcut]');
+            if (productDeliveryShortcut) {
+                event.preventDefault();
+                var delivRow = productDeliveryShortcut.closest('tr');
+                var delivEditTrigger = delivRow ? delivRow.querySelector('[data-product-modal-trigger][data-mode="edit"]') : null;
+                if (delivEditTrigger) {
+                    handleProductModalTrigger(delivEditTrigger, 'delivery');
+                }
+                return;
+            }
+
             // 商品列表行「商品详情」快捷按钮：复用同行编辑数据源并直接定位至「商品详情」Tab
             var productDetailShortcut = event.target.closest('[data-product-detail-shortcut]');
             if (productDetailShortcut) {
@@ -691,6 +929,35 @@
                 if (rowEditTrigger) {
                     handleProductModalTrigger(rowEditTrigger, 'detail');
                 }
+                return;
+            }
+
+            // 卡密管理页：添加卡密 / 编辑卡密 / 导出卡密 / 批量动作
+            var cardImportTrigger = event.target.closest('[data-card-import-modal-trigger]');
+            if (cardImportTrigger) {
+                event.preventDefault();
+                handleCardImportModalTrigger(cardImportTrigger);
+                return;
+            }
+
+            var cardEditTrigger = event.target.closest('[data-card-edit-modal-trigger]');
+            if (cardEditTrigger) {
+                event.preventDefault();
+                handleCardEditModalTrigger(cardEditTrigger);
+                return;
+            }
+
+            var cardExportTrigger = event.target.closest('[data-card-export-modal-trigger]');
+            if (cardExportTrigger) {
+                event.preventDefault();
+                handleCardExportModalTrigger(cardExportTrigger);
+                return;
+            }
+
+            var cardBatchTrigger = event.target.closest('[data-card-batch-trigger]');
+            if (cardBatchTrigger) {
+                event.preventDefault();
+                handleCardBatchTrigger(cardBatchTrigger);
                 return;
             }
 
@@ -832,11 +1099,45 @@
             }
         });
 
-        // 监听商品发货方式切换，实时更新人工库存字段说明
-        var deliverySelect = document.getElementById('prodFieldDeliveryType');
-        if (deliverySelect) {
-            deliverySelect.addEventListener('change', syncProductDeliveryHint);
-            syncProductDeliveryHint();
+        // 监听商品「发货设置」出卡顺序切换，实时同步顶部 Tab 徽标
+        var dispatchModeSelect = document.getElementById('prodFieldCardDispatchMode');
+        if (dispatchModeSelect) {
+            dispatchModeSelect.addEventListener('change', syncProductDispatchBadge);
+            syncProductDispatchBadge();
+        }
+
+        // 监听添加卡密弹框多行输入，实时更新有效卡密条数角标
+        var cardImportRaw = document.getElementById('cardImportRawCards');
+        if (cardImportRaw) {
+            cardImportRaw.addEventListener('input', refreshCardImportLineCount);
+        }
+
+        // 监听卡密管理表格全选框与单行勾选框
+        var cardSelectAll = document.getElementById('cardSelectAll');
+        if (cardSelectAll) {
+            cardSelectAll.addEventListener('change', function () {
+                var rowBoxes = document.querySelectorAll('.card-row-checkbox');
+                rowBoxes.forEach(function (cb) {
+                    cb.checked = cardSelectAll.checked;
+                });
+                syncCardSelectionState();
+            });
+        }
+        document.addEventListener('change', function (event) {
+            if (event.target && event.target.classList && event.target.classList.contains('card-row-checkbox')) {
+                syncCardSelectionState();
+            }
+        });
+        syncCardSelectionState();
+
+        // 导出卡密表单提交后自动收起弹框（下载文件流不会刷新当前页面）
+        var cardExportForm = document.getElementById('cardExportForm');
+        if (cardExportForm) {
+            cardExportForm.addEventListener('submit', function () {
+                window.setTimeout(function () {
+                    closeModal(document.getElementById('cardExportModal'));
+                }, 150);
+            });
         }
 
         // 监听所有 Markdown / Typora 工作台输入框输入与快捷键（实时解析预览 + Tab 缩进 + Ctrl/Cmd+B/I）

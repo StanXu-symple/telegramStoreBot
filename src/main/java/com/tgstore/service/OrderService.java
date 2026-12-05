@@ -6,9 +6,11 @@ import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.constant.TestStubConstants;
 import com.tgstore.model.entity.CardKey;
 import com.tgstore.model.entity.Product;
+import com.tgstore.model.entity.ProductDetail;
 import com.tgstore.model.entity.StoreOrder;
 import com.tgstore.model.entity.TgUser;
 import com.tgstore.model.enums.BalanceLogType;
+import com.tgstore.model.enums.CardDispatchMode;
 import com.tgstore.model.enums.CardKeyStatus;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.OrderStatus;
@@ -17,6 +19,7 @@ import com.tgstore.model.enums.PaymentMethod;
 import com.tgstore.model.enums.UsdtNetwork;
 import com.tgstore.model.enums.UserStatus;
 import com.tgstore.repository.CardKeyRepository;
+import com.tgstore.repository.ProductDetailRepository;
 import com.tgstore.repository.ProductRepository;
 import com.tgstore.repository.StoreOrderRepository;
 import org.slf4j.Logger;
@@ -31,6 +34,8 @@ import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -48,6 +53,7 @@ public class OrderService {
 
     private final StoreOrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final ProductDetailRepository productDetailRepository;
     private final CardKeyRepository cardKeyRepository;
     private final TgUserService tgUserService;
     private final SystemSettingService settingService;
@@ -56,6 +62,7 @@ public class OrderService {
 
     public OrderService(StoreOrderRepository orderRepository,
                         ProductRepository productRepository,
+                        ProductDetailRepository productDetailRepository,
                         CardKeyRepository cardKeyRepository,
                         TgUserService tgUserService,
                         SystemSettingService settingService,
@@ -63,6 +70,7 @@ public class OrderService {
                         TelegramNotifier telegramNotifier) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
+        this.productDetailRepository = productDetailRepository;
         this.cardKeyRepository = cardKeyRepository;
         this.tgUserService = tgUserService;
         this.settingService = settingService;
@@ -188,6 +196,8 @@ public class OrderService {
         LocalDateTime now = LocalDateTime.now();
         int expireMinutes = orderExpireMinutes(paymentMethod);
 
+        ProductDetail productDetail = productDetailRepository.findById(product.getId()).orElse(null);
+
         StoreOrder order = new StoreOrder();
         order.setOrderNo(generateOrderNo(OrderConstants.PREFIX_PRODUCT_ORDER));
         order.setOrderType(OrderType.PRODUCT);
@@ -199,6 +209,11 @@ public class OrderService {
         order.setTotalAmount(totalAmount);
         order.setPaymentMethod(paymentMethod);
         order.setDeliveryType(product.getDeliveryType());
+        // 下单瞬间固化商品「发货设置」中的发货留言快照，避免后续修改商品留言影响历史订单售后口径
+        if (productDetail != null && productDetail.getDeliveryMessage() != null
+                && !productDetail.getDeliveryMessage().isBlank()) {
+            order.setDeliveryMessage(productDetail.getDeliveryMessage());
+        }
         order.setStatus(OrderStatus.PENDING_PAYMENT);
         order.setExpiresAt(now.plusMinutes(expireMinutes));
         order.setCreatedAt(now);
@@ -209,10 +224,12 @@ public class OrderService {
         // 先持久化以获取订单主键，用于卡密预占绑定
         order = orderRepository.save(order);
 
-        // 原子预占库存，避免并发超卖
+        // 原子预占库存，并严格遵循商品「发货设置」配置的出卡顺序（旧卡先发 / 随机发卡 / 新卡先发）
         if (product.getDeliveryType() == DeliveryType.AUTO_CARD) {
-            List<CardKey> availableCards = cardKeyRepository.findByProductIdAndStatusOrderByIdAsc(
-                    product.getId(), CardKeyStatus.AVAILABLE, PageRequest.of(0, quantity));
+            CardDispatchMode dispatchMode = productDetail != null
+                    ? productDetail.getEffectiveCardDispatchMode()
+                    : CardDispatchMode.FIFO;
+            List<CardKey> availableCards = selectAvailableCards(product.getId(), quantity, dispatchMode);
             if (availableCards.size() < quantity) {
                 throw new IllegalStateException(MessageConstants.ERR_STOCK_INSUFFICIENT_PREFIX + availableCards.size());
             }
@@ -635,8 +652,9 @@ public class OrderService {
                     String msg = "<b>✅ 测试支付成功，自动发货完成（挡板模拟）</b>\n\n"
                             + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
                             + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n\n"
-                            + "<b>您的测试卡密：</b>\n<pre>" + TelegramTextUtil.escapeHtml(stubOutput) + "</pre>\n"
-                            + "本次为测试模式模拟到账，未产生真实资金，未消耗真实卡密。";
+                            + "<b>您的测试卡密：</b>\n<pre>" + TelegramTextUtil.escapeHtml(stubOutput) + "</pre>"
+                            + formatTelegramDeliveryMessageSuffix(order)
+                            + "\n本次为测试模式模拟到账，未产生真实资金，未消耗真实卡密。";
                     telegramNotifier.notifyUser(user.getTelegramId(), msg);
                 }
                 return order;
@@ -644,8 +662,12 @@ public class OrderService {
             List<CardKey> reservedCards = cardKeyRepository.findByOrderId(order.getId());
             if (reservedCards.size() < order.getQuantity()) {
                 int needed = order.getQuantity() - reservedCards.size();
-                List<CardKey> extra = cardKeyRepository.findByProductIdAndStatusOrderByIdAsc(
-                        order.getProductId(), CardKeyStatus.AVAILABLE, PageRequest.of(0, needed));
+                CardDispatchMode dispatchMode = order.getProductId() != null
+                        ? productDetailRepository.findById(order.getProductId())
+                                .map(ProductDetail::getEffectiveCardDispatchMode)
+                                .orElse(CardDispatchMode.FIFO)
+                        : CardDispatchMode.FIFO;
+                List<CardKey> extra = selectAvailableCards(order.getProductId(), needed, dispatchMode);
                 reservedCards.addAll(extra);
             }
             // 若卡密池不足则平滑降级为待人工发货，避免丢单
@@ -680,7 +702,8 @@ public class OrderService {
                 String msg = "<b>✅ 支付成功，自动发货完成</b>\n\n"
                         + "订单号：<code>" + TelegramTextUtil.escapeHtml(order.getOrderNo()) + "</code>\n"
                         + "商品：" + TelegramTextUtil.escapeHtml(order.getProductName()) + " × " + order.getQuantity() + "\n\n"
-                        + "<b>您的卡密：</b>\n<pre>" + TelegramTextUtil.escapeHtml(cardOutput) + "</pre>";
+                        + "<b>您的卡密：</b>\n<pre>" + TelegramTextUtil.escapeHtml(cardOutput) + "</pre>"
+                        + formatTelegramDeliveryMessageSuffix(order);
                 telegramNotifier.notifyUser(user.getTelegramId(), msg);
             }
             return order;
@@ -782,6 +805,43 @@ public class OrderService {
                 productRepository.save(product);
             });
         }
+    }
+
+    /**
+     * 按商品「发货设置」指定的出卡顺序（旧卡先发 / 随机发卡 / 新卡先发）从可用池中提取指定数量卡密。
+     * <p>注意：仅从 {@link CardKeyStatus#AVAILABLE} 状态中提取，{@link CardKeyStatus#LOCKED} 锁定卡密不会参与发货。</p>
+     */
+    private List<CardKey> selectAvailableCards(Long productId, int count, CardDispatchMode dispatchMode) {
+        if (productId == null || count <= 0) {
+            return List.of();
+        }
+        CardDispatchMode mode = dispatchMode != null ? dispatchMode : CardDispatchMode.FIFO;
+        return switch (mode) {
+            case FIFO -> cardKeyRepository.findByProductIdAndStatusOrderByIdAsc(
+                    productId, CardKeyStatus.AVAILABLE, PageRequest.of(0, count));
+            case LIFO -> cardKeyRepository.findByProductIdAndStatusOrderByIdDesc(
+                    productId, CardKeyStatus.AVAILABLE, PageRequest.of(0, count));
+            case RANDOM -> {
+                List<CardKey> pool = new ArrayList<>(
+                        cardKeyRepository.findByProductIdAndStatus(productId, CardKeyStatus.AVAILABLE));
+                if (pool.size() <= count) {
+                    yield pool;
+                }
+                Collections.shuffle(pool, RANDOM);
+                yield new ArrayList<>(pool.subList(0, count));
+            }
+        };
+    }
+
+    /**
+     * 格式化 Telegram 发货通知附带的发货留言区块（做 HTML 转义防护，为空时返回空串）。
+     */
+    private String formatTelegramDeliveryMessageSuffix(StoreOrder order) {
+        if (order.getDeliveryMessage() == null || order.getDeliveryMessage().isBlank()) {
+            return SettingKeyConstants.EMPTY;
+        }
+        return MessageConstants.TG_DELIVERY_MESSAGE_TITLE
+                + TelegramTextUtil.escapeHtml(order.getDeliveryMessage());
     }
 
     /**

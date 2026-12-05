@@ -1746,6 +1746,85 @@ body.modal-open {
     font-weight: 500;
 }
 
+/* ==================== 商品发货设置面板与独立卡密管理页样式 ==================== */
+
+.delivery-settings-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.delivery-mode-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 13px 16px;
+    border-radius: 9px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 13.5px;
+}
+
+.delivery-stock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: #f9fafb;
+    border: 1px dashed #cbd5e1;
+    font-size: 13.5px;
+}
+
+.delivery-stock-bar[hidden] {
+    display: none !important;
+}
+
+.card-secret-code {
+    display: inline-block;
+    max-width: 380px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    color: #111827;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    word-break: break-all;
+    white-space: pre-wrap;
+}
+
+.selected-count-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.selected-count-pill[hidden] {
+    display: none !important;
+}
+
+.pagination-bar {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
 @media (max-width: 960px) {
     .grid-4, .grid-2, .form-grid, .support-channels-grid, .typora-panes {
         grid-template-columns: 1fr;

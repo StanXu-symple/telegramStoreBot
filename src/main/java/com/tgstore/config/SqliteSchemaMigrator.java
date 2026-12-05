@@ -63,6 +63,9 @@ public class SqliteSchemaMigrator implements BeanPostProcessor {
             migrateStoreOrderTestOrderColumn(connection);
             migrateCategoryIconColumn(connection);
             migrateProductIconColumn(connection);
+            migrateCardKeyNoteColumn(connection);
+            migrateProductDetailDeliveryColumns(connection);
+            migrateStoreOrderDeliveryMessageColumn(connection);
         } catch (SQLException e) {
             throw new IllegalStateException("SQLite 启动期前置增量表结构迁移失败", e);
         }
@@ -169,6 +172,71 @@ public class SqliteSchemaMigrator implements BeanPostProcessor {
             log.info("已为历史数据库补加 {}.{} 列",
                     SchemaMigrationConstants.TABLE_PRODUCT,
                     SchemaMigrationConstants.COL_ICON);
+        }
+    }
+
+    /**
+     * 幂等迁移：为历史 {@code card_key} 表补加 {@code note} 列，用于存储卡密批次备注说明。
+     *
+     * @param connection SQLite JDBC 连接
+     * @throws SQLException 执行 DDL 失败时抛出
+     */
+    private void migrateCardKeyNoteColumn(Connection connection) throws SQLException {
+        Set<String> columns = loadExistingColumns(connection, SchemaMigrationConstants.TABLE_CARD_KEY);
+        if (columns.isEmpty() || columns.contains(SchemaMigrationConstants.COL_NOTE)) {
+            return;
+        }
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute(SchemaMigrationConstants.SQL_ALTER_CARD_KEY_NOTE);
+            log.info("已为历史数据库补加 {}.{} 列",
+                    SchemaMigrationConstants.TABLE_CARD_KEY,
+                    SchemaMigrationConstants.COL_NOTE);
+        }
+    }
+
+    /**
+     * 幂等迁移：为历史 {@code product_detail} 表补加 {@code card_dispatch_mode} 与 {@code delivery_message} 列。
+     *
+     * @param connection SQLite JDBC 连接
+     * @throws SQLException 执行 DDL 失败时抛出
+     */
+    private void migrateProductDetailDeliveryColumns(Connection connection) throws SQLException {
+        Set<String> columns = loadExistingColumns(connection, SchemaMigrationConstants.TABLE_PRODUCT_DETAIL);
+        if (columns.isEmpty()) {
+            return;
+        }
+        try (Statement stmt = connection.createStatement()) {
+            if (!columns.contains(SchemaMigrationConstants.COL_CARD_DISPATCH_MODE)) {
+                stmt.execute(SchemaMigrationConstants.SQL_ALTER_PRODUCT_DETAIL_DISPATCH_MODE);
+                log.info("已为历史数据库补加 {}.{} 列",
+                        SchemaMigrationConstants.TABLE_PRODUCT_DETAIL,
+                        SchemaMigrationConstants.COL_CARD_DISPATCH_MODE);
+            }
+            if (!columns.contains(SchemaMigrationConstants.COL_DELIVERY_MESSAGE)) {
+                stmt.execute(SchemaMigrationConstants.SQL_ALTER_PRODUCT_DETAIL_DELIVERY_MESSAGE);
+                log.info("已为历史数据库补加 {}.{} 列",
+                        SchemaMigrationConstants.TABLE_PRODUCT_DETAIL,
+                        SchemaMigrationConstants.COL_DELIVERY_MESSAGE);
+            }
+        }
+    }
+
+    /**
+     * 幂等迁移：为历史 {@code store_order} 表补加 {@code delivery_message} 列，用于记录订单发货留言快照。
+     *
+     * @param connection SQLite JDBC 连接
+     * @throws SQLException 执行 DDL 失败时抛出
+     */
+    private void migrateStoreOrderDeliveryMessageColumn(Connection connection) throws SQLException {
+        Set<String> columns = loadExistingColumns(connection, SchemaMigrationConstants.TABLE_STORE_ORDER);
+        if (columns.isEmpty() || columns.contains(SchemaMigrationConstants.COL_DELIVERY_MESSAGE)) {
+            return;
+        }
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute(SchemaMigrationConstants.SQL_ALTER_STORE_ORDER_DELIVERY_MESSAGE);
+            log.info("已为历史数据库补加 {}.{} 列",
+                    SchemaMigrationConstants.TABLE_STORE_ORDER,
+                    SchemaMigrationConstants.COL_DELIVERY_MESSAGE);
         }
     }
 

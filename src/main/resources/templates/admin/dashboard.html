@@ -100,10 +100,7 @@
                             <td th:text="${p.deliveryType.label}"></td>
                             <td><span class="badge badge-red" th:text="${lowStockMap[p.id]}">0</span></td>
                             <td>
-                                <a th:if="${p.deliveryType.name() == 'AUTO_CARD'}"
-                                   th:href="@{/admin/products/{id}/cards(id=${p.id})}" class="btn btn-sm">补卡密</a>
-                                <a th:if="${p.deliveryType.name() == 'MANUAL'}"
-                                   th:href="@{/admin/products(editId=${p.id})}" class="btn btn-sm">改库存</a>
+                                <a th:href="@{/admin/cards(productId=${p.id})}" class="btn btn-sm">补卡密</a>
                             </td>
                         </tr>
                         </tbody>

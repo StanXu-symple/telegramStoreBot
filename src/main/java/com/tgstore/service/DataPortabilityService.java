@@ -16,6 +16,7 @@ import com.tgstore.model.entity.Category;
 import com.tgstore.model.entity.Product;
 import com.tgstore.model.entity.ProductDetail;
 import com.tgstore.model.enums.AnnouncementType;
+import com.tgstore.model.enums.CardDispatchMode;
 import com.tgstore.model.enums.CardKeyStatus;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.ProductForm;
@@ -101,12 +102,15 @@ public class DataPortabilityService {
             """;
 
     private static final String SQL_UPSERT_PRODUCT_DETAIL = """
-            INSERT INTO product_detail (product_id, form, warranty, duration, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO product_detail (
+                product_id, form, warranty, duration, card_dispatch_mode, delivery_message, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(product_id) DO UPDATE SET
                 form = excluded.form,
                 warranty = excluded.warranty,
                 duration = excluded.duration,
+                card_dispatch_mode = excluded.card_dispatch_mode,
+                delivery_message = excluded.delivery_message,
                 created_at = excluded.created_at,
                 updated_at = excluded.updated_at
             """;
@@ -127,17 +131,17 @@ public class DataPortabilityService {
             """;
 
     private static final String SQL_INSERT_CARD_WITH_ID = """
-            INSERT INTO card_key (id, product_id, card_content, status, order_id, created_at, sold_at)
-            VALUES (?, ?, ?, 'AVAILABLE', NULL, ?, NULL)
+            INSERT INTO card_key (id, product_id, card_content, note, status, order_id, created_at, sold_at)
+            VALUES (?, ?, ?, ?, 'AVAILABLE', NULL, ?, NULL)
             """;
 
     private static final String SQL_INSERT_CARD_AUTO_ID = """
-            INSERT INTO card_key (product_id, card_content, status, order_id, created_at, sold_at)
-            VALUES (?, ?, 'AVAILABLE', NULL, ?, NULL)
+            INSERT INTO card_key (product_id, card_content, note, status, order_id, created_at, sold_at)
+            VALUES (?, ?, ?, 'AVAILABLE', NULL, ?, NULL)
             """;
 
     private static final String SQL_UPDATE_AVAILABLE_CARD = """
-            UPDATE card_key SET product_id = ?, card_content = ?, created_at = ?
+            UPDATE card_key SET product_id = ?, card_content = ?, note = ?, created_at = ?
             WHERE id = ? AND status = 'AVAILABLE'
             """;
 
@@ -301,6 +305,8 @@ public class DataPortabilityService {
                     d.getForm() != null ? d.getForm().name() : null,
                     d.getWarranty(),
                     d.getDuration(),
+                    d.getEffectiveCardDispatchMode().name(),
+                    d.getDeliveryMessage(),
                     formatIso(d.getCreatedAt()),
                     formatIso(d.getUpdatedAt())
             );
@@ -312,6 +318,7 @@ public class DataPortabilityService {
                     .map(ck -> new CardKeyBackupItem(
                             ck.getId(),
                             ck.getCardContent(),
+                            ck.getNote(),
                             formatIso(ck.getCreatedAt())
                     ))
                     .toList();
@@ -387,6 +394,11 @@ public class DataPortabilityService {
 
             if (item.detail() != null) {
                 parseProductForm(item.detail().form());
+                parseCardDispatchMode(item.detail().cardDispatchMode());
+                if (item.detail().deliveryMessage() != null
+                        && item.detail().deliveryMessage().length() > AdminViewConstants.PRODUCT_DELIVERY_MESSAGE_MAX_LENGTH) {
+                    throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_DELIVERY_MESSAGE_TOO_LONG);
+                }
                 parseIsoOrFallback(item.detail().createdAt(), fallbackNow);
                 parseIsoOrFallback(item.detail().updatedAt(), fallbackNow);
             }
@@ -457,6 +469,7 @@ public class DataPortabilityService {
             if (item.detail() != null) {
                 ProductDetailBackupItem d = item.detail();
                 ProductForm form = parseProductForm(d.form());
+                CardDispatchMode dispatchMode = parseCardDispatchMode(d.cardDispatchMode());
                 String detailCreatedIso = formatIso(parseIsoOrFallback(d.createdAt(), fallbackNow));
                 String detailUpdatedIso = formatIso(parseIsoOrFallback(d.updatedAt(), fallbackNow));
                 jdbcTemplate.update(SQL_UPSERT_PRODUCT_DETAIL,
@@ -464,6 +477,8 @@ public class DataPortabilityService {
                         form != null ? form.name() : null,
                         d.warranty(),
                         d.duration(),
+                        dispatchMode.name(),
+                        d.deliveryMessage(),
                         detailCreatedIso,
                         detailUpdatedIso);
             } else {
@@ -589,6 +604,7 @@ public class DataPortabilityService {
 
     private boolean restoreSingleAvailableCard(Long productId, CardKeyBackupItem card, String createdIso) {
         String content = card.cardContent();
+        String note = (card.note() == null || card.note().isBlank()) ? null : card.note().trim();
         if (card.id() != null && card.id() > 0) {
             List<ExistingCardRow> existing = jdbcTemplate.query(
                     SQL_SELECT_CARD_BY_ID,
@@ -598,12 +614,12 @@ public class DataPortabilityService {
                             rs.getString(3)),
                     card.id());
             if (existing.isEmpty()) {
-                jdbcTemplate.update(SQL_INSERT_CARD_WITH_ID, card.id(), productId, content, createdIso);
+                jdbcTemplate.update(SQL_INSERT_CARD_WITH_ID, card.id(), productId, content, note, createdIso);
                 return true;
             }
             ExistingCardRow row = existing.get(0);
             if (CardKeyStatus.AVAILABLE.name().equals(row.status())) {
-                jdbcTemplate.update(SQL_UPDATE_AVAILABLE_CARD, productId, content, createdIso, card.id());
+                jdbcTemplate.update(SQL_UPDATE_AVAILABLE_CARD, productId, content, note, createdIso, card.id());
                 return true;
             }
             // 若该卡密在当前活跃库中正属于同商品且已被售出/预占，绝不回滚其已售状态或重复入库
@@ -617,7 +633,7 @@ public class DataPortabilityService {
         if (dupCount != null && dupCount > 0) {
             return false;
         }
-        jdbcTemplate.update(SQL_INSERT_CARD_AUTO_ID, productId, content, createdIso);
+        jdbcTemplate.update(SQL_INSERT_CARD_AUTO_ID, productId, content, note, createdIso);
         return true;
     }
 
@@ -697,6 +713,17 @@ public class DataPortabilityService {
             return ProductForm.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(MessageConstants.ERR_IMPORT_PRODUCT_FORM_INVALID_PREFIX + raw);
+        }
+    }
+
+    private CardDispatchMode parseCardDispatchMode(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return CardDispatchMode.FIFO;
+        }
+        try {
+            return CardDispatchMode.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(MessageConstants.ERR_IMPORT_DISPATCH_MODE_INVALID_PREFIX + raw);
         }
     }
 
@@ -800,12 +827,14 @@ public class DataPortabilityService {
     }
 
     /**
-     * 商品一对一扩展规格备份条目。
+     * 商品一对一扩展规格与发货设置备份条目。
      */
     public record ProductDetailBackupItem(
             String form,
             String warranty,
             String duration,
+            String cardDispatchMode,
+            String deliveryMessage,
             String createdAt,
             String updatedAt
     ) {
@@ -817,6 +846,7 @@ public class DataPortabilityService {
     public record CardKeyBackupItem(
             Long id,
             String cardContent,
+            String note,
             String createdAt
     ) {
     }

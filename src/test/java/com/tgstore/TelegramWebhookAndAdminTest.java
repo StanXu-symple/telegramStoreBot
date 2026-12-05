@@ -122,6 +122,7 @@ class TelegramWebhookAndAdminTest {
         mockMvc.perform(get(ApiPathConstants.ADMIN_BASE)).andExpect(status().isOk());
         mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB)).andExpect(status().isOk());
         mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB)).andExpect(status().isOk());
+        mockMvc.perform(get(ApiPathConstants.ADMIN_CARDS)).andExpect(status().isOk());
         mockMvc.perform(get(ApiPathConstants.ADMIN_ORDERS)).andExpect(status().isOk());
         mockMvc.perform(get(ApiPathConstants.ADMIN_USERS)).andExpect(status().isOk());
         mockMvc.perform(get(ApiPathConstants.ADMIN_SETTINGS)).andExpect(status().isOk());

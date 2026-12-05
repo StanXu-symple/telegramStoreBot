@@ -92,6 +92,10 @@ public class StoreOrder {
     @Column(name = "delivery_content")
     private String deliveryContent;
 
+    /** 发货留言快照（下单/发卡时从商品发货设置同步记录，确保后续修改商品留言不影响历史订单展示） */
+    @Column(name = "delivery_message")
+    private String deliveryMessage;
+
     @Column(name = "admin_remark")
     private String adminRemark;
 
@@ -261,6 +265,14 @@ public class StoreOrder {
 
     public void setDeliveryContent(String deliveryContent) {
         this.deliveryContent = deliveryContent;
+    }
+
+    public String getDeliveryMessage() {
+        return deliveryMessage;
+    }
+
+    public void setDeliveryMessage(String deliveryMessage) {
+        this.deliveryMessage = deliveryMessage;
     }
 
     public String getAdminRemark() {

@@ -86,13 +86,40 @@ public final class ApiPathConstants {
     /** 商品上下架切换子路径 */
     public static final String ADMIN_PRODUCTS_TOGGLE_SUB = "/products/{id}/toggle";
 
-    /** 商品卡密池子路径 */
+    /** 卡密管理完整路径 */
+    public static final String ADMIN_CARDS = "/admin/cards";
+
+    /** 卡密管理子路径 */
+    public static final String ADMIN_CARDS_SUB = "/cards";
+
+    /** 卡密管理批量导入子路径 */
+    public static final String CARD_IMPORT_SUB = "/import";
+
+    /** 卡密管理单条编辑子路径 */
+    public static final String CARD_EDIT_SUB = "/edit";
+
+    /** 卡密管理单条锁定子路径 */
+    public static final String CARD_LOCK_SUB = "/{cardId}/lock";
+
+    /** 卡密管理单条解锁子路径 */
+    public static final String CARD_UNLOCK_SUB = "/{cardId}/unlock";
+
+    /** 卡密管理单条删除子路径 */
+    public static final String CARD_DELETE_BY_ID_SUB = "/{cardId}/delete";
+
+    /** 卡密管理批量锁定/解锁/删除子路径 */
+    public static final String CARD_BATCH_SUB = "/batch";
+
+    /** 卡密管理按条件导出子路径 */
+    public static final String CARD_EXPORT_SUB = "/export";
+
+    /** 商品卡密池子路径（兼容跳转至卡密管理页按商品筛选） */
     public static final String ADMIN_PRODUCT_CARDS_SUB = "/products/{id}/cards";
 
-    /** 卡密批量导入子路径 */
+    /** 卡密批量导入子路径（兼容旧版商品维度路径） */
     public static final String ADMIN_PRODUCT_CARDS_IMPORT_SUB = "/products/{id}/cards/import";
 
-    /** 卡密删除子路径 */
+    /** 卡密删除子路径（兼容在 /admin 下拼接引用） */
     public static final String ADMIN_CARD_DELETE_SUB = "/cards/{cardId}/delete";
 
     /** 一键导入测试数据子路径 */
@@ -412,4 +439,10 @@ public final class ApiPathConstants {
 
     /** 重定向至礼品卡管理 */
     public static final String REDIRECT_GIFT_CARDS = REDIRECT_PREFIX + ADMIN_GIFT_CARDS;
+
+    /** 重定向至独立卡密管理页 */
+    public static final String REDIRECT_CARDS = REDIRECT_PREFIX + ADMIN_CARDS;
+
+    /** 重定向至按指定商品筛选的独立卡密管理页前缀 */
+    public static final String REDIRECT_CARDS_WITH_PRODUCT_PREFIX = REDIRECT_CARDS + "?productId=";
 }

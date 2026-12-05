@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS card_key (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     product_id   INTEGER NOT NULL,
     card_content TEXT NOT NULL,
+    -- 卡密备注信息（如进货批次、面值备注；历史库由 SqliteSchemaMigrator 启动前置补列）
+    note         TEXT,
     status       TEXT NOT NULL DEFAULT 'AVAILABLE',
     order_id     INTEGER,
     created_at   TEXT NOT NULL,
@@ -76,6 +78,7 @@ CREATE TABLE IF NOT EXISTS card_key (
 );
 
 CREATE INDEX IF NOT EXISTS idx_card_key_product_status ON card_key (product_id, status);
+CREATE INDEX IF NOT EXISTS idx_card_key_status ON card_key (status);
 CREATE INDEX IF NOT EXISTS idx_card_key_order ON card_key (order_id);
 
 CREATE TABLE IF NOT EXISTS store_order (
@@ -97,6 +100,8 @@ CREATE TABLE IF NOT EXISTS store_order (
     payment_trade_no TEXT,
     payment_url      TEXT,
     delivery_content TEXT,
+    -- 发货留言快照（购买时固化商品发货留言，历史库由 SqliteSchemaMigrator 启动前置补列）
+    delivery_message TEXT,
     admin_remark     TEXT,
     -- 是否为挡板支付测试订单（1 = 测试订单，不计入仪表盘成交额/订单数与会员累计消费）
     test_order       INTEGER NOT NULL DEFAULT 0,
@@ -223,14 +228,18 @@ CREATE TABLE IF NOT EXISTS announcement (
 
 CREATE INDEX IF NOT EXISTS idx_announcement_created ON announcement (created_at);
 
--- 商品扩展信息：发货形态（账号/CDK/Slot/链接/Key/卡密）、保修与时长说明，与 product 一对一扩展
+-- 商品扩展信息与发货设置：发货形态、保修、时长、自动出卡顺序（FIFO/RANDOM/LIFO）与发货留言，与 product 一对一扩展
 CREATE TABLE IF NOT EXISTS product_detail (
-    product_id INTEGER PRIMARY KEY,
-    form       TEXT,
-    warranty   TEXT,
-    duration   TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
+    product_id         INTEGER PRIMARY KEY,
+    form               TEXT,
+    warranty           TEXT,
+    duration           TEXT,
+    -- 自动出卡顺序（FIFO=旧卡先发 / RANDOM=随机发卡 / LIFO=新卡先发；历史库由 SqliteSchemaMigrator 启动前置补列）
+    card_dispatch_mode TEXT NOT NULL DEFAULT 'FIFO',
+    -- 发货留言说明（付款自动发卡时随卡密一同展示给买家；历史库由 SqliteSchemaMigrator 启动前置补列）
+    delivery_message   TEXT,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL,
     FOREIGN KEY (product_id) REFERENCES product (id)
 );
 

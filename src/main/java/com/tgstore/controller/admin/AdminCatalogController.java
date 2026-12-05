@@ -8,6 +8,7 @@ import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.Category;
 import com.tgstore.model.entity.Product;
 import com.tgstore.model.entity.ProductDetail;
+import com.tgstore.model.enums.CardDispatchMode;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.ProductForm;
 import com.tgstore.model.enums.ProductIconPreset;
@@ -146,34 +147,45 @@ public class AdminCatalogController {
     /**
      * 展示商品查询筛选栏、商品表格、实时库存与新增/编辑弹框数据。
      *
-     * @param keyword      可选关键词（匹配商品名称、说明或扩展规格）
-     * @param categoryId   可选所属分类 ID
-     * @param deliveryType 可选发货方式
-     * @param enabled      可选上架状态
-     * @param editId       可选待编辑商品 ID（兼容直链进入后自动弹出编辑弹框）
-     * @param productTab   可选商品弹框默认激活 Tab（basic 基本信息 / detail 商品详情）
-     * @param model        视图模型
+     * @param keyword          可选关键词（匹配商品名称、说明、发货留言或扩展规格）
+     * @param categoryId       可选所属分类 ID
+     * @param deliveryType     可选发货方式（兼容参数）
+     * @param cardDispatchMode 可选自动出卡顺序筛选（旧卡先发 / 随机发卡 / 新卡先发）
+     * @param enabled          可选上架状态
+     * @param editId           可选待编辑商品 ID（兼容直链进入后自动弹出编辑弹框）
+     * @param productTab       可选商品弹框默认激活 Tab（basic 基本信息 / delivery 发货设置 / detail 商品详情）
+     * @param model            视图模型
      * @return 商品页模板名
      */
     @GetMapping(ApiPathConstants.ADMIN_PRODUCTS_SUB)
     public String products(@RequestParam(required = false) String keyword,
                            @RequestParam(required = false) Long categoryId,
                            @RequestParam(required = false) DeliveryType deliveryType,
+                           @RequestParam(required = false) CardDispatchMode cardDispatchMode,
                            @RequestParam(required = false) Boolean enabled,
                            @RequestParam(required = false) Long editId,
                            @RequestParam(required = false) String productTab,
                            Model model) {
         List<Category> categories = productService.listAllCategories();
         List<Product> allProducts = productService.listAllProducts();
-        List<Product> filteredProducts = productService.searchProducts(keyword, categoryId, deliveryType, enabled);
+        List<Product> filteredProducts = productService.searchProducts(
+                keyword, categoryId, deliveryType, cardDispatchMode, enabled);
         Map<Long, ProductDetail> productDetailMap = productService.getProductDetailMap(filteredProducts);
         Map<Long, String> categoryNameMap = new HashMap<>();
         for (Category c : categories) {
             categoryNameMap.put(c.getId(), c.getEffectiveIcon() + " " + c.getName());
         }
-        String activeProductTab = AdminViewConstants.PRODUCT_TAB_DETAIL.equalsIgnoreCase(productTab)
-                ? AdminViewConstants.PRODUCT_TAB_DETAIL
-                : AdminViewConstants.PRODUCT_TAB_BASIC;
+        String activeProductTab;
+        if (AdminViewConstants.PRODUCT_TAB_DELIVERY.equalsIgnoreCase(productTab)) {
+            activeProductTab = AdminViewConstants.PRODUCT_TAB_DELIVERY;
+        } else if (AdminViewConstants.PRODUCT_TAB_DETAIL.equalsIgnoreCase(productTab)) {
+            activeProductTab = AdminViewConstants.PRODUCT_TAB_DETAIL;
+        } else {
+            activeProductTab = AdminViewConstants.PRODUCT_TAB_BASIC;
+        }
+
+        Product editingProduct = editId != null ? productService.getProduct(editId) : new Product();
+        int editingStock = editId != null ? productService.getAvailableStock(editingProduct) : 0;
 
         model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, categories);
         model.addAttribute(AdminViewConstants.ATTR_CATEGORY_NAME_MAP, categoryNameMap);
@@ -182,13 +194,16 @@ public class AdminCatalogController {
         model.addAttribute(AdminViewConstants.ATTR_STOCK_MAP, productService.getAvailableStockMap(filteredProducts));
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_DETAIL_MAP, productDetailMap);
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_SUMMARY_MAP, productService.getProductSummaryMap(filteredProducts));
-        model.addAttribute(AdminViewConstants.ATTR_DELIVERY_TYPES,
-                List.of(DeliveryType.AUTO_CARD, DeliveryType.MANUAL, DeliveryType.SUPPLIER));
+        // 商品后台统一收敛为仅支持卡密自动发货
+        model.addAttribute(AdminViewConstants.ATTR_DELIVERY_TYPES, List.of(DeliveryType.AUTO_CARD));
+        model.addAttribute(AdminViewConstants.ATTR_CARD_DISPATCH_MODES, CardDispatchMode.values());
         model.addAttribute(AdminViewConstants.ATTR_KEYWORD, keyword == null ? SettingKeyConstants.EMPTY : keyword.trim());
         model.addAttribute(AdminViewConstants.ATTR_SELECTED_CATEGORY_ID, categoryId);
         model.addAttribute(AdminViewConstants.ATTR_SELECTED_DELIVERY_TYPE, deliveryType);
+        model.addAttribute(AdminViewConstants.ATTR_SELECTED_DISPATCH_MODE, cardDispatchMode);
         model.addAttribute(AdminViewConstants.ATTR_SELECTED_ENABLED, enabled);
-        model.addAttribute(AdminViewConstants.ATTR_EDITING, editId != null ? productService.getProduct(editId) : new Product());
+        model.addAttribute(AdminViewConstants.ATTR_EDITING, editingProduct);
+        model.addAttribute(AdminViewConstants.ATTR_AVAILABLE_STOCK, editingStock);
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_DETAIL,
                 editId != null ? productService.getProductDetail(editId) : null);
         model.addAttribute(AdminViewConstants.ATTR_OPEN_EDIT_MODAL, editId != null);
@@ -200,7 +215,7 @@ public class AdminCatalogController {
     }
 
     /**
-     * 新增或更新商品信息（含自定义图标、发货形态、保修与时长等扩展信息）。
+     * 新增或更新商品信息（后台商品统一仅支持卡密自动发货，同步保存「发货设置」中的出卡顺序、发货形态与发货留言）。
      */
     @PostMapping(ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
     public String saveProduct(@RequestParam(required = false) Long id,
@@ -209,20 +224,23 @@ public class AdminCatalogController {
                               @RequestParam(required = false) String icon,
                               @RequestParam(required = false) String description,
                               @RequestParam BigDecimal price,
-                              @RequestParam DeliveryType deliveryType,
-                              @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ZERO) Integer manualStock,
+                              @RequestParam(required = false) DeliveryType deliveryType,
                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_MIN_QTY) Integer minQuantity,
                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_MAX_QTY) Integer maxQuantity,
                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_ZERO) Integer sortOrder,
                               @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean enabled,
                               @RequestParam(required = false) ProductForm productForm,
+                              @RequestParam(required = false) CardDispatchMode cardDispatchMode,
+                              @RequestParam(required = false) String deliveryMessage,
                               @RequestParam(required = false) String warranty,
                               @RequestParam(required = false) String duration,
                               RedirectAttributes redirectAttributes) {
         try {
-            Product saved = productService.saveProduct(id, categoryId, name, icon, description, price, deliveryType,
-                    manualStock, minQuantity, maxQuantity, sortOrder, enabled);
-            productService.saveProductDetail(saved.getId(), productForm, warranty, duration);
+            // 强制收敛为卡密自动发货（AUTO_CARD），库存完全由卡密管理池实时统计
+            Product saved = productService.saveProduct(id, categoryId, name, icon, description, price,
+                    DeliveryType.AUTO_CARD, 0, minQuantity, maxQuantity, sortOrder, enabled);
+            productService.saveProductDetail(saved.getId(), productForm, warranty, duration,
+                    cardDispatchMode, deliveryMessage);
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_PRODUCT_SAVED);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
@@ -292,47 +310,32 @@ public class AdminCatalogController {
     }
 
     /**
-     * 展示指定商品的卡密库存池页面。
+     * 兼容历史商品维度卡密池路径：自动重定向至独立「卡密管理」页面并按该商品预筛选。
      */
     @GetMapping(ApiPathConstants.ADMIN_PRODUCT_CARDS_SUB)
-    public String productCards(@PathVariable Long id, Model model) {
-        Product product = productService.getProduct(id);
-        model.addAttribute(AdminViewConstants.ATTR_PRODUCT, product);
-        model.addAttribute(AdminViewConstants.ATTR_CARDS, productService.listCardsByProduct(id));
-        model.addAttribute(AdminViewConstants.ATTR_AVAILABLE_STOCK, productService.getAvailableStock(product));
-        return AdminViewConstants.VIEW_CARDS;
+    public String productCards(@PathVariable Long id) {
+        productService.getProduct(id);
+        return ApiPathConstants.REDIRECT_CARDS_WITH_PRODUCT_PREFIX + id;
     }
 
     /**
-     * 批量导入商品卡密。
+     * 兼容历史商品维度批量导入卡密路径。
      */
     @PostMapping(ApiPathConstants.ADMIN_PRODUCT_CARDS_IMPORT_SUB)
     public String importCards(@PathVariable Long id,
                               @RequestParam String rawCards,
+                              @RequestParam(required = false) String note,
+                              @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean deduplicate,
                               RedirectAttributes redirectAttributes) {
         try {
-            int count = productService.importCards(id, rawCards);
-            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
-                    String.format(MessageConstants.FLASH_CARDS_IMPORTED_FMT, count));
+            ProductService.CardImportResult res = productService.importCards(id, rawCards, note, deduplicate);
+            String msg = res.duplicateCount() > 0
+                    ? String.format(MessageConstants.FLASH_CARDS_IMPORTED_DEDUP_FMT, res.importedCount(), res.duplicateCount())
+                    : String.format(MessageConstants.FLASH_CARDS_IMPORTED_FMT, res.importedCount());
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, msg);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
         }
-        return ApiPathConstants.REDIRECT_PRODUCT_CARDS_PREFIX + id + ApiPathConstants.REDIRECT_PRODUCT_CARDS_SUFFIX;
-    }
-
-    /**
-     * 删除未售出的单条卡密。
-     */
-    @PostMapping(ApiPathConstants.ADMIN_CARD_DELETE_SUB)
-    public String deleteCard(@PathVariable Long cardId,
-                             @RequestParam Long productId,
-                             RedirectAttributes redirectAttributes) {
-        try {
-            productService.deleteCard(cardId);
-            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_CARD_DELETED);
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
-        }
-        return ApiPathConstants.REDIRECT_PRODUCT_CARDS_PREFIX + productId + ApiPathConstants.REDIRECT_PRODUCT_CARDS_SUFFIX;
+        return ApiPathConstants.REDIRECT_CARDS_WITH_PRODUCT_PREFIX + id;
     }
 }

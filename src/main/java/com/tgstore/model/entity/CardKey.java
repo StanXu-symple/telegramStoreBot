@@ -12,6 +12,9 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
+/**
+ * 商品卡密库存实体（参考 acg-faka 卡密表设计，支持备注信息、锁定/解锁与订单溯源）。
+ */
 @Entity
 @Table(name = "card_key")
 public class CardKey {
@@ -31,6 +34,10 @@ public class CardKey {
     // 迁移行为；半实现比不实现更危险，故只留此标记，不做任何部分加密。
     @Column(name = "card_content", nullable = false)
     private String cardContent;
+
+    /** 卡密备注信息（可选，如进货批次号、面值标记、供应商备注等） */
+    @Column(name = "note")
+    private String note;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
@@ -67,6 +74,14 @@ public class CardKey {
 
     public void setCardContent(String cardContent) {
         this.cardContent = cardContent;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
     }
 
     public CardKeyStatus getStatus() {

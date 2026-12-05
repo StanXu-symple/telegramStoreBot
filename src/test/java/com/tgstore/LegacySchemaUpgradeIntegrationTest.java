@@ -180,6 +180,36 @@ class LegacySchemaUpgradeIntegrationTest {
                     VALUES (1, '历史既有商品', '升级前无图标字段', 9.90, 'AUTO_CARD', 0, 1, 10, 0, 1,
                         '2026-12-01T00:00:00', '2026-12-01T00:00:00')
                     """);
+            // 升级前的 card_key 表不含 note 列，product_detail 表不含 card_dispatch_mode 与 delivery_message 列
+            stmt.execute("""
+                    CREATE TABLE card_key (
+                        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                        product_id   INTEGER NOT NULL,
+                        card_content TEXT NOT NULL,
+                        status       TEXT NOT NULL DEFAULT 'AVAILABLE',
+                        order_id     INTEGER,
+                        created_at   TEXT NOT NULL,
+                        sold_at      TEXT
+                    )
+                    """);
+            stmt.execute("""
+                    INSERT INTO card_key (product_id, card_content, status, created_at)
+                    VALUES (1, 'LEGACY-CARD-001', 'AVAILABLE', '2026-12-01T00:00:00')
+                    """);
+            stmt.execute("""
+                    CREATE TABLE product_detail (
+                        product_id INTEGER PRIMARY KEY,
+                        form       TEXT,
+                        warranty   TEXT,
+                        duration   TEXT,
+                        created_at TEXT NOT NULL,
+                        updated_at TEXT NOT NULL
+                    )
+                    """);
+            stmt.execute("""
+                    INSERT INTO product_detail (product_id, form, warranty, duration, created_at, updated_at)
+                    VALUES (1, 'ACCOUNT', '30天', '1个月', '2026-12-01T00:00:00', '2026-12-01T00:00:00')
+                    """);
         }
 
         registry.add(DataDirConstants.PROP_DATA_DIR, () -> tempDataDir.toAbsolutePath().toString());
@@ -251,5 +281,17 @@ class LegacySchemaUpgradeIntegrationTest {
         Product legacyProduct = productRepository.findByName("历史既有商品").orElseThrow();
         assertThat(legacyProduct.getIcon()).isNull();
         assertThat(legacyProduct.getEffectiveIcon()).isEqualTo(ProductIconPreset.DEFAULT_ICON);
+
+        // 验证 card_key.note、product_detail 发货设置列与 store_order.delivery_message 列均已自动补齐
+        List<String> cardColumns = jdbcTemplate.query(
+                "PRAGMA table_info(card_key)",
+                (rs, rowNum) -> rs.getString("name"));
+        assertThat(cardColumns).contains("note");
+
+        List<String> detailColumns = jdbcTemplate.query(
+                "PRAGMA table_info(product_detail)",
+                (rs, rowNum) -> rs.getString("name"));
+        assertThat(detailColumns).contains("card_dispatch_mode", "delivery_message");
+        assertThat(orderColumns).contains("delivery_message");
     }
 }

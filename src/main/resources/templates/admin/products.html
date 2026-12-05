@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>商品与卡密 - Telegram 商城后台</title>
+    <title>商品管理 - Telegram 商城后台</title>
     <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
 <body>
@@ -12,10 +12,11 @@
     <div class="main-area">
         <header class="topbar">
             <div class="topbar-title-group">
-                <h1>商品与库存管理</h1>
-                <span class="muted">分「基本信息」与「商品详情（Typora 格式）」双标签维护在售商品规格、价格、富排版详情与实时库存</span>
+                <h1>商品管理</h1>
+                <span class="muted">分「基本信息」、「发货设置」与「商品详情（Typora 格式）」三标签维护商品规格、卡密自动发卡规则与富排版详情</span>
             </div>
             <div class="topbar-actions">
+                <a th:href="@{/admin/cards}" class="btn btn-sm">卡密管理</a>
                 <a th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">管理分类</a>
             </div>
         </header>
@@ -28,7 +29,7 @@
                     <div class="filter-item filter-keyword">
                         <label for="filterProductKeyword">关键词</label>
                         <input id="filterProductKeyword" type="text" name="keyword" th:value="${keyword}"
-                               placeholder="输入商品名称、说明、时长或保修">
+                               placeholder="输入商品名称、说明、发货留言、时长或保修">
                     </div>
                     <div class="filter-item">
                         <label for="filterProductCategory">所属分类</label>
@@ -40,11 +41,11 @@
                         </select>
                     </div>
                     <div class="filter-item">
-                        <label for="filterProductDelivery">发货方式</label>
-                        <select id="filterProductDelivery" name="deliveryType">
-                            <option value="" th:selected="${selectedDeliveryType == null}">全部方式</option>
-                            <option th:each="dt : ${deliveryTypes}" th:value="${dt.name()}" th:text="${dt.label}"
-                                    th:selected="${selectedDeliveryType != null and selectedDeliveryType == dt}"></option>
+                        <label for="filterProductDispatchMode">出卡顺序</label>
+                        <select id="filterProductDispatchMode" name="cardDispatchMode">
+                            <option value="" th:selected="${selectedDispatchMode == null}">全部顺序</option>
+                            <option th:each="dm : ${cardDispatchModes}" th:value="${dm.name()}" th:text="${dm.label}"
+                                    th:selected="${selectedDispatchMode != null and selectedDispatchMode == dm}"></option>
                         </select>
                     </div>
                     <div class="filter-item">
@@ -92,8 +93,8 @@
                             <th>所属分类</th>
                             <th>商品名称 / 规格</th>
                             <th>单价</th>
-                            <th>发货方式</th>
-                            <th>可用库存</th>
+                            <th>发货设置</th>
+                            <th>可用卡密</th>
                             <th>限购 / 排序</th>
                             <th>状态</th>
                             <th>操作</th>
@@ -105,7 +106,10 @@
                                 th:text="${totalCount == 0} ? '暂无商品，请点击右上角「+ 新增商品」创建' : '未找到符合查询条件的商品'">暂无商品</td>
                         </tr>
                         <tr th:each="p : ${products}"
-                            th:with="detail=${productDetailMap[p.id]}, summary=${productSummaryMap[p.id]}, stock=${stockMap[p.id] != null ? stockMap[p.id] : 0}">
+                            th:with="detail=${productDetailMap[p.id]},
+                                     summary=${productSummaryMap[p.id]},
+                                     stock=${stockMap[p.id] != null ? stockMap[p.id] : 0},
+                                     dispatchMode=${detail != null ? detail.effectiveCardDispatchMode : T(com.tgstore.model.enums.CardDispatchMode).FIFO}">
                             <td class="text-mono" th:text="${p.id}"></td>
                             <td class="text-nowrap" th:text="${categoryNameMap[p.categoryId] != null ? categoryNameMap[p.categoryId] : '-'}"></td>
                             <td>
@@ -128,13 +132,19 @@
                             </td>
                             <td class="text-mono" th:text="${p.price + ' ' + storeCurrency}"></td>
                             <td class="text-nowrap">
-                                <span class="badge"
-                                      th:classappend="${p.deliveryType.name() == 'AUTO_CARD'} ? ' badge-blue' : (${p.deliveryType.name() == 'SUPPLIER'} ? ' badge-purple' : ' badge-yellow')"
-                                      th:text="${p.deliveryType.label}"></span>
+                                <span class="badge badge-blue">卡密自动发货</span>
+                                <div class="meta-tags" style="margin-top: 4px;">
+                                    <span class="meta-tag" th:text="${dispatchMode.label}">旧卡先发</span>
+                                    <span class="meta-tag meta-tag-md"
+                                          th:if="${detail != null and !#strings.isEmpty(detail.deliveryMessage)}"
+                                          th:title="${detail.deliveryMessage}">含发货留言</span>
+                                </div>
                             </td>
                             <td class="text-mono">
-                                <span th:class="${stock == 0} ? 'stock-zero' : (${stock <= 5} ? 'stock-low' : 'stock-ok')"
-                                      th:text="${stock}">0</span>
+                                <a th:href="@{/admin/cards(productId=${p.id})}"
+                                   th:class="${stock == 0} ? 'stock-zero' : (${stock <= 5} ? 'stock-low' : 'stock-ok')"
+                                   th:title="'点击管理该商品卡密库存'"
+                                   th:text="${stock}">0</a>
                             </td>
                             <td class="text-mono">
                                 <div th:text="${p.minQuantity + ' ~ ' + p.maxQuantity + ' 件'}"></div>
@@ -146,8 +156,7 @@
                             </td>
                             <td class="col-actions">
                                 <div class="actions-row">
-                                    <a th:if="${p.deliveryType.name() == 'AUTO_CARD'}"
-                                       th:href="@{/admin/products/{id}/cards(id=${p.id})}" class="btn btn-sm">卡密池</a>
+                                    <a th:href="@{/admin/cards(productId=${p.id})}" class="btn btn-sm">卡密管理</a>
                                     <button type="button" class="btn btn-sm btn-secondary"
                                             data-product-modal-trigger="true" data-mode="edit"
                                             th:attr="data-id=${p.id},
@@ -155,16 +164,19 @@
                                                      data-name=${p.name},
                                                      data-icon=${p.icon != null ? p.icon : ''},
                                                      data-price=${p.price},
-                                                     data-delivery-type=${p.deliveryType != null ? p.deliveryType.name() : 'AUTO_CARD'},
                                                      data-product-form=${detail != null and detail.form != null ? detail.form.name() : ''},
+                                                     data-card-dispatch-mode=${dispatchMode.name()},
+                                                     data-delivery-message=${detail != null and detail.deliveryMessage != null ? detail.deliveryMessage : ''},
+                                                     data-available-stock=${stock},
                                                      data-duration=${detail != null and detail.duration != null ? detail.duration : ''},
                                                      data-warranty=${detail != null and detail.warranty != null ? detail.warranty : ''},
-                                                     data-manual-stock=${p.manualStock != null ? p.manualStock : 0},
                                                      data-sort-order=${p.sortOrder != null ? p.sortOrder : 0},
                                                      data-min-quantity=${p.minQuantity != null ? p.minQuantity : 1},
                                                      data-max-quantity=${p.maxQuantity != null ? p.maxQuantity : 20},
                                                      data-description=${p.description != null ? p.description : ''},
                                                      data-enabled=${p.enabled}">编辑</button>
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-product-delivery-shortcut="true">发货设置</button>
                                     <button type="button" class="btn btn-sm btn-secondary"
                                             data-product-detail-shortcut="true">商品详情</button>
                                     <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post" class="inline-form">
@@ -182,7 +194,7 @@
     </div>
 </div>
 
-<!-- 新增 / 编辑商品弹框（分「基本信息」与「商品详情 Typora 预览」双 Tab 页） -->
+<!-- 新增 / 编辑商品弹框（分「基本信息」、「发货设置」、「商品详情」三 Tab 页） -->
 <div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true"
      aria-labelledby="productModalTitle" aria-hidden="true"
      th:attr="data-auto-open=${openEditModal}" hidden>
@@ -194,12 +206,19 @@
         </div>
         <form id="productModalForm" th:action="@{/admin/products/save}" method="post" class="modal-form"
               data-tab-group="productModal">
-            <!-- 弹框顶部双 Tab 导航栏：基本信息 / 商品详情 -->
-            <div class="modal-tab-nav" role="tablist" aria-label="商品信息与详情标签页">
+            <!-- 弹框顶部三 Tab 导航栏：基本信息 / 发货设置 / 商品详情 -->
+            <div class="modal-tab-nav" role="tablist" aria-label="商品信息、发货设置与详情标签页">
                 <button type="button" class="modal-tab-btn" role="tab" data-tab-target="basic"
                         th:classappend="${activeProductTab == null or activeProductTab == 'basic'} ? ' is-active'"
                         th:attr="aria-selected=${activeProductTab == null or activeProductTab == 'basic'}">
                     <span>📋 基本信息</span>
+                </button>
+                <button type="button" class="modal-tab-btn" role="tab" data-tab-target="delivery"
+                        th:classappend="${activeProductTab == 'delivery'} ? ' is-active'"
+                        th:attr="aria-selected=${activeProductTab == 'delivery'}">
+                    <span>🚚 发货设置</span>
+                    <span id="prodDeliveryStatusBadge" class="tab-badge-filled"
+                          th:text="${productDetail != null ? productDetail.effectiveCardDispatchMode.label : '旧卡先发'}">旧卡先发</span>
                 </button>
                 <button type="button" class="modal-tab-btn" role="tab" data-tab-target="detail"
                         th:classappend="${activeProductTab == 'detail'} ? ' is-active'"
@@ -216,7 +235,7 @@
 
                 <!-- ==================== Tab 1：基本信息 ==================== -->
                 <section class="modal-tab-panel" role="tabpanel" data-tab-panel="basic"
-                         th:hidden="${activeProductTab == 'detail'}">
+                         th:hidden="${activeProductTab == 'delivery' or activeProductTab == 'detail'}">
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="prodFieldCategoryId">所属分类</label>
@@ -268,23 +287,9 @@
                                    th:value="${editing.price}" required placeholder="0.01">
                         </div>
                         <div class="form-group">
-                            <label for="prodFieldDeliveryType">发货方式</label>
-                            <select id="prodFieldDeliveryType" name="deliveryType">
-                                <option value="AUTO_CARD"
-                                        th:selected="${editing.deliveryType == null or editing.deliveryType.name() == 'AUTO_CARD'}">卡密自动发货（从卡密池取货）</option>
-                                <option value="MANUAL"
-                                        th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'MANUAL'}">人工发货（后台手动填写内容）</option>
-                                <option value="SUPPLIER"
-                                        th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'SUPPLIER'}">供应商代发（供应商完成订单，发货通知写明供应商代发）</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="prodFieldForm">发货形态（账号 / CDK / Slot / 链接 / Key / 卡密）</label>
-                            <select id="prodFieldForm" name="productForm">
-                                <option value="">-- 未设置 --</option>
-                                <option th:each="f : ${productForms}" th:value="${f.name()}" th:text="${f.label}"
-                                        th:selected="${productDetail != null and productDetail.form != null and productDetail.form.name() == f.name()}"></option>
-                            </select>
+                            <label for="prodFieldSortOrder">排序权重（越小越靠前）</label>
+                            <input id="prodFieldSortOrder" type="number" name="sortOrder"
+                                   th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
                         </div>
                         <div class="form-group">
                             <label for="prodFieldDuration">时长说明（例如：1 个月 / 12 个月 / 2 年）</label>
@@ -295,17 +300,6 @@
                             <label for="prodFieldWarranty">保修说明（例如：full warranty / 1-Day / 28 天）</label>
                             <input id="prodFieldWarranty" type="text" name="warranty"
                                    th:value="${productDetail != null ? productDetail.warranty : ''}" placeholder="例如：full warranty">
-                        </div>
-                        <div class="form-group">
-                            <label for="prodFieldManualStock">人工发货库存</label>
-                            <input id="prodFieldManualStock" type="number" min="0" name="manualStock"
-                                   th:value="${editing.manualStock != null ? editing.manualStock : 0}">
-                            <div id="prodManualStockHint" class="form-hint">自动发货商品库存由「卡密池」实时统计，此处填 0 即可</div>
-                        </div>
-                        <div class="form-group">
-                            <label for="prodFieldSortOrder">排序权重（越小越靠前）</label>
-                            <input id="prodFieldSortOrder" type="number" name="sortOrder"
-                                   th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
                         </div>
                         <div class="form-group">
                             <label for="prodFieldMinQuantity">最小购买数量</label>
@@ -323,13 +317,92 @@
                             <label for="prodFieldEnabled">上架销售</label>
                         </div>
                         <div class="form-group full modal-tab-switch-hint">
-                            <span class="muted">支持使用 Typora（Markdown）编写多级标题、规格对比表、重点高亮与售后提示框，让前台商品详情更专业清晰。</span>
-                            <button type="button" class="btn btn-sm btn-secondary" data-tab-target="detail">前往「商品详情」编辑与预览 →</button>
+                            <span class="muted">发货方式、自动出卡顺序、发货形态与发货留言均已收纳至「发货设置」标签页集中配置。</span>
+                            <div class="actions-row">
+                                <button type="button" class="btn btn-sm btn-secondary" data-tab-target="delivery">前往「发货设置」 →</button>
+                                <button type="button" class="btn btn-sm btn-secondary" data-tab-target="detail">前往「商品详情」 →</button>
+                            </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- ==================== Tab 2：商品详情（Typora 格式编辑与实时预览） ==================== -->
+                <!-- ==================== Tab 2：发货设置（参考 acg-faka /admin/commodity/index 发货设置，仅保留卡密发货） ==================== -->
+                <section class="modal-tab-panel" role="tabpanel" data-tab-panel="delivery"
+                         th:hidden="${activeProductTab == null or activeProductTab != 'delivery'}">
+                    <div class="delivery-settings-box">
+                        <div class="delivery-mode-banner">
+                            <div>
+                                <strong>🔑 卡密自动发货模式</strong>
+                                <p class="muted" style="margin: 3px 0 0;">系统统一采用卡密池自动发货：买家完成支付后，自动按下方设定的出卡顺序提取未售卡密并即时派发，无需人工介入。</p>
+                            </div>
+                            <span class="badge badge-blue">仅支持卡密发货</span>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="prodFieldDeliveryType">发货方式</label>
+                                <select id="prodFieldDeliveryType" name="deliveryType">
+                                    <option value="AUTO_CARD" selected>卡密自动发货（从卡密库存池自动派发）</option>
+                                </select>
+                                <div class="form-hint">已移除人工发货与其他外部代发方式，统一由平台卡密池自动发货</div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="prodFieldForm">发货形态（账号 / CDK / Slot / 链接 / Key / 卡密）</label>
+                                <select id="prodFieldForm" name="productForm">
+                                    <option value="">-- 未设置 --</option>
+                                    <option th:each="f : ${productForms}" th:value="${f.name()}" th:text="${f.label}"
+                                            th:selected="${productDetail != null and productDetail.form != null and productDetail.form.name() == f.name()}"></option>
+                                </select>
+                                <div class="form-hint">用于前台商品卡片规格徽章与后台检索标识</div>
+                            </div>
+
+                            <div class="form-group full">
+                                <label for="prodFieldCardDispatchMode">自动出卡顺序（卡密排序方式）</label>
+                                <select id="prodFieldCardDispatchMode" name="cardDispatchMode">
+                                    <option th:each="dm : ${cardDispatchModes}"
+                                            th:value="${dm.name()}"
+                                            th:attr="data-label=${dm.label}"
+                                            th:text="${dm.label + ' — ' + dm.description}"
+                                            th:selected="${(productDetail != null and productDetail.effectiveCardDispatchMode == dm) or (productDetail == null and dm.name() == 'FIFO')}"></option>
+                                </select>
+                                <div class="form-hint">仅从处于「可用」状态的卡密中抽取；在「卡密管理」中被锁定的卡密不会参与发货</div>
+                            </div>
+
+                            <!-- 卡密库存联动状态条 -->
+                            <div class="form-group full">
+                                <label>卡密库存与维护入口</label>
+                                <div id="prodCardPoolEditBar" class="delivery-stock-bar"
+                                     th:hidden="${editing.id == null}">
+                                    <div>
+                                        <span>当前未售可用卡密：</span>
+                                        <strong id="prodModalStockNum" class="text-mono"
+                                                th:text="${availableStock != null ? availableStock : 0}">0</strong>
+                                        <span> 张</span>
+                                        <span class="muted" style="margin-left: 8px;">（库存根据卡密管理池实时计算）</span>
+                                    </div>
+                                    <a id="prodModalManageCardsBtn"
+                                       th:href="${editing.id != null} ? @{/admin/cards(productId=${editing.id})} : @{/admin/cards}"
+                                       class="btn btn-sm">🔑 前往卡密管理添加 / 查看卡密</a>
+                                </div>
+                                <div id="prodCardPoolCreateHint" class="delivery-stock-bar"
+                                     th:hidden="${editing.id != null}">
+                                    <span class="muted">先点击右下角「保存商品」完成创建，随后即可在「卡密管理」页面为该商品批量导入、去重、锁定或导出卡密。</span>
+                                </div>
+                            </div>
+
+                            <div class="form-group full" style="margin-bottom: 0;">
+                                <label for="prodFieldDeliveryMessage">发货留言（选填，付款自动发卡后随卡密一同展示给买家）</label>
+                                <textarea id="prodFieldDeliveryMessage" name="deliveryMessage" rows="5" maxlength="5000"
+                                          th:text="${productDetail != null ? productDetail.deliveryMessage : ''}"
+                                          placeholder="例如：兑换地址 https://example.com/redeem&#10;1. 请在收到卡密后 24 小时内完成激活绑定；&#10;2. 切勿修改共享车位主资料，如遇异常请凭订单号联系客服。"></textarea>
+                                <div class="form-hint">下单时会自动固化为订单留言快照，并在 Telegram 发货通知及订单详情页同步展示（留空则仅展示卡密）</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== Tab 3：商品详情（Typora 格式编辑与实时预览） ==================== -->
                 <section class="modal-tab-panel" role="tabpanel" data-tab-panel="detail"
                          th:hidden="${activeProductTab == null or activeProductTab != 'detail'}">
                     <div id="typoraWorkbench" class="typora-workbench" data-editor-mode="split">
@@ -392,7 +465,7 @@
 </div>
 
 <div th:replace="~{fragments/layout :: confirmModal}"></div>
-<div th:replace="~{fragments/layout :: importModal(@{/admin/products/import}, '导入商品与卡密备份', 'products', '上传由「商品与卡密」导出的 JSON 备份文件，系统将原封不动保留原商品主键 ID、所属分类关联 ID、Typora 详情、扩展规格（形态/时长/保修）及未售可用卡密池。重新部署恢复数据时，请务必先完成「商品分类」导入。')}"></div>
+<div th:replace="~{fragments/layout :: importModal(@{/admin/products/import}, '导入商品与卡密备份', 'products', '上传由「商品管理」导出的 JSON 备份文件，系统将原封不动保留原商品主键 ID、所属分类关联 ID、Typora 详情、发货设置（出卡顺序/发货形态/发货留言）及未售可用卡密池。重新部署恢复数据时，请务必先完成「商品分类」导入。')}"></div>
 <th:block th:replace="~{fragments/layout :: modalScripts}"></th:block>
 </body>
 </html>

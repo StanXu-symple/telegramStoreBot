@@ -1249,6 +1249,9 @@ public class TelegramBotUpdateService {
         } else if (order.getStatus() == OrderStatus.COMPLETED
                 && order.getDeliveryContent() != null && !order.getDeliveryContent().isBlank()) {
             sb.append("\n<b>🎁 发货内容：</b>\n<pre>").append(esc(order.getDeliveryContent())).append("</pre>");
+            if (order.getDeliveryMessage() != null && !order.getDeliveryMessage().isBlank()) {
+                sb.append(MessageConstants.TG_DELIVERY_MESSAGE_TITLE).append(esc(order.getDeliveryMessage()));
+            }
         }
 
         render(chatId, editMessageId, sb.toString(), orderDetailKeyboard(order));

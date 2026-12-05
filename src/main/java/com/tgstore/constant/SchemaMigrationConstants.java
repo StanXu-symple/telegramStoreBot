@@ -88,4 +88,29 @@ public final class SchemaMigrationConstants {
     /** 为历史 category 表补加 icon 列的 DDL */
     public static final String SQL_ALTER_CATEGORY_ICON =
             "ALTER TABLE category ADD COLUMN icon TEXT";
+
+    /** 卡密备注列名 */
+    public static final String COL_NOTE = "note";
+
+    /** 为历史 card_key 表补加 note 列的 DDL */
+    public static final String SQL_ALTER_CARD_KEY_NOTE =
+            "ALTER TABLE card_key ADD COLUMN note TEXT";
+
+    /** 商品扩展自动出卡顺序列名 */
+    public static final String COL_CARD_DISPATCH_MODE = "card_dispatch_mode";
+
+    /** 为历史 product_detail 表补加 card_dispatch_mode 列的 DDL */
+    public static final String SQL_ALTER_PRODUCT_DETAIL_DISPATCH_MODE =
+            "ALTER TABLE product_detail ADD COLUMN card_dispatch_mode TEXT NOT NULL DEFAULT 'FIFO'";
+
+    /** 发货留言列名（product_detail 与 store_order 共用列名） */
+    public static final String COL_DELIVERY_MESSAGE = "delivery_message";
+
+    /** 为历史 product_detail 表补加 delivery_message 列的 DDL */
+    public static final String SQL_ALTER_PRODUCT_DETAIL_DELIVERY_MESSAGE =
+            "ALTER TABLE product_detail ADD COLUMN delivery_message TEXT";
+
+    /** 为历史 store_order 表补加 delivery_message 列的 DDL */
+    public static final String SQL_ALTER_STORE_ORDER_DELIVERY_MESSAGE =
+            "ALTER TABLE store_order ADD COLUMN delivery_message TEXT";
 }

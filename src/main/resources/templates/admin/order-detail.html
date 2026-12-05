@@ -87,6 +87,10 @@
                     <div class="card" th:if="${order.deliveryContent != null and !order.deliveryContent.isEmpty()}">
                         <div class="card-title">已发货内容</div>
                         <div class="code-block" th:text="${order.deliveryContent}"></div>
+                        <div th:if="${order.deliveryMessage != null and !order.deliveryMessage.isEmpty()}" style="margin-top: 12px;">
+                            <label>发货留言快照</label>
+                            <div class="alert alert-info" style="margin-bottom: 0; white-space: pre-line;" th:text="${order.deliveryMessage}"></div>
+                        </div>
                     </div>
 
                     <div class="card" th:if="${order.status.name() == 'PENDING_PAYMENT' or order.status.name() == 'PENDING_REVIEW'}">

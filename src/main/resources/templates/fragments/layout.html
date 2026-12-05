@@ -7,7 +7,8 @@
     <nav class="sidebar-nav">
         <a th:href="@{/admin}" class="nav-link" th:classappend="${currentUri == '/admin'} ? ' active'">仪表盘</a>
         <a th:href="@{/admin/categories}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/categories')} ? ' active'">商品分类</a>
-        <a th:href="@{/admin/products}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/products')} ? ' active'">商品与卡密</a>
+        <a th:href="@{/admin/products}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/products')} ? ' active'">商品管理</a>
+        <a th:href="@{/admin/cards}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/cards')} ? ' active'">卡密管理</a>
         <a th:href="@{/admin/orders}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/orders')} ? ' active'">订单管理</a>
         <a th:href="@{/admin/tickets}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/tickets')} ? ' active'">工单客服</a>
         <a th:href="@{/admin/announcements}" class="nav-link" th:classappend="${currentUri.startsWith('/admin/announcements')} ? ' active'">公告管理</a>

@@ -43,6 +43,12 @@ public final class MessageConstants {
     /** 商品详情 Typora 文本过长异常 */
     public static final String ERR_PRODUCT_DESCRIPTION_TOO_LONG = "商品详情内容过长，请控制在 50000 字符以内";
 
+    /** 商品发货留言过长异常 */
+    public static final String ERR_PRODUCT_DELIVERY_MESSAGE_TOO_LONG = "发货留言内容过长，请控制在 5000 字符以内";
+
+    /** 商品导入自动出卡顺序枚举非法提示前缀 */
+    public static final String ERR_IMPORT_DISPATCH_MODE_INVALID_PREFIX = "备份文件中包含不支持的自动出卡顺序：";
+
     /** 公告正文 Markdown 文本过长异常 */
     public static final String ERR_ANNOUNCEMENT_CONTENT_TOO_LONG = "公告正文内容过长，请控制在 50000 字符以内";
 
@@ -126,7 +132,31 @@ public final class MessageConstants {
     public static final String ERR_CARD_NOT_FOUND = "卡密不存在";
 
     /** 已售出或预占卡密禁止删除 */
-    public static final String ERR_CARD_CANNOT_DELETE = "仅支持删除未售出/未预占的卡密";
+    public static final String ERR_CARD_CANNOT_DELETE = "仅支持删除可用或已锁定的未售卡密，预占中或已售出卡密不可删除";
+
+    /** 卡密内容为空异常 */
+    public static final String ERR_CARD_CONTENT_REQUIRED = "请输入有效的卡密内容";
+
+    /** 卡密单条内容过长异常 */
+    public static final String ERR_CARD_CONTENT_TOO_LONG = "单条卡密内容长度不能超过 4000 个字符";
+
+    /** 卡密备注过长异常 */
+    public static final String ERR_CARD_NOTE_TOO_LONG = "卡密备注长度不能超过 300 个字符";
+
+    /** 已售出或预占卡密禁止编辑 */
+    public static final String ERR_CARD_CANNOT_EDIT = "仅支持修改可用或已锁定的未售卡密";
+
+    /** 仅可用状态卡密支持锁定 */
+    public static final String ERR_CARD_CANNOT_LOCK = "仅「可用」状态的卡密可执行锁定冻结";
+
+    /** 仅已锁定状态卡密支持解锁 */
+    public static final String ERR_CARD_CANNOT_UNLOCK = "仅「已锁定」状态的卡密可执行解锁恢复";
+
+    /** 批量操作未勾选卡密提示 */
+    public static final String ERR_CARD_BATCH_EMPTY = "请至少勾选一条要操作的卡密记录";
+
+    /** 批量操作类型为空提示 */
+    public static final String ERR_CARD_BATCH_ACTION_REQUIRED = "请选择有效的批量操作类型";
 
     /** 用户不存在异常前缀 */
     public static final String ERR_USER_NOT_FOUND = "用户不存在: ";
@@ -345,8 +375,32 @@ public final class MessageConstants {
     /** 卡密导入成功模板 */
     public static final String FLASH_CARDS_IMPORTED_FMT = "成功导入 %d 条卡密";
 
+    /** 卡密导入成功（含过滤重复统计）模板 */
+    public static final String FLASH_CARDS_IMPORTED_DEDUP_FMT = "成功导入 %d 条卡密（已自动过滤重复卡密 %d 条）";
+
+    /** 卡密修改保存成功 */
+    public static final String FLASH_CARD_UPDATED = "卡密信息已更新";
+
+    /** 卡密锁定成功 */
+    public static final String FLASH_CARD_LOCKED = "卡密已锁定冻结，暂停对外出售";
+
+    /** 卡密解锁成功 */
+    public static final String FLASH_CARD_UNLOCKED = "卡密已解锁，恢复可售状态";
+
     /** 卡密删除成功 */
     public static final String FLASH_CARD_DELETED = "卡密已删除";
+
+    /** 卡密批量锁定完成提示模板 */
+    public static final String FLASH_CARD_BATCH_LOCKED_FMT = "批量锁定完成：成功锁定 %d 条可用卡密（跳过非可用状态 %d 条）";
+
+    /** 卡密批量解锁完成提示模板 */
+    public static final String FLASH_CARD_BATCH_UNLOCKED_FMT = "批量解锁完成：成功解锁 %d 条已锁定卡密（跳过非锁定状态 %d 条）";
+
+    /** 卡密批量删除完成提示模板 */
+    public static final String FLASH_CARD_BATCH_DELETED_FMT = "批量删除完成：成功删除 %d 条未售卡密（保护跳过已预占/已售出 %d 条）";
+
+    /** Telegram 发货通知中的发货留言标题 */
+    public static final String TG_DELIVERY_MESSAGE_TITLE = "\n\n<b>📌 发货留言：</b>\n";
 
     /** 确认收款成功 */
     public static final String FLASH_ORDER_CONFIRMED = "已确认收款并触发后续发货/入账流程";
