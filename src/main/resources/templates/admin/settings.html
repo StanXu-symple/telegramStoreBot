@@ -38,6 +38,12 @@
                         <span>🏪 商城与展示</span>
                     </button>
                     <button type="button" class="settings-tab-btn" role="tab"
+                            data-tab-target="support"
+                            th:classappend="${activeTab == 'support'} ? ' is-active'"
+                            th:attr="aria-selected=${activeTab == 'support'}">
+                        <span>🎧 售后与客服</span>
+                    </button>
+                    <button type="button" class="settings-tab-btn" role="tab"
                             data-tab-target="bot"
                             th:classappend="${activeTab == 'bot'} ? ' is-active'"
                             th:attr="aria-selected=${activeTab == 'bot'}">
@@ -134,15 +140,190 @@
                                           th:text="${settings['bot.help_message']}"></textarea>
                             </div>
                             <div class="form-group">
-                                <label for="settingSupportContact">客服联系方式</label>
-                                <textarea id="settingSupportContact" name="supportContact"
-                                          th:text="${settings['bot.support_contact']}"></textarea>
+                                <label>售后与客服联系方式</label>
+                                <div class="switch-card" style="margin-bottom: 0;">
+                                    <div style="font-size: 13px; color: #374151; line-height: 1.6;">
+                                        客服与售后渠道已升级为独立多渠道管理（支持 <strong>QQ、微信、Telegram</strong> 账号与二维码并存生效，且机器人端仅暴露 Telegram 联系方式）。
+                                    </div>
+                                    <div style="margin-top: 8px;">
+                                        <a th:href="@{/admin/settings(tab='support')}" class="btn btn-sm btn-secondary">前往「🎧 售后与客服」配置 →</a>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         <div class="form-footer-bar">
                             <span class="muted">所有展示文案与分类列数均支持热更新，无需重启容器。</span>
                             <button type="submit" class="btn">保存商城与展示配置</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ==================== Tab 1B：售后与客服 ==================== -->
+                <section class="settings-tab-panel" role="tabpanel" data-tab-panel="support"
+                         th:hidden="${activeTab != 'support'}">
+                    <div class="settings-section-head">
+                        <div>
+                            <h2>多渠道售后与客服联系方式（QQ / 微信 / Telegram）</h2>
+                            <p>每种渠道均支持同时或单独配置「联系账号」与「二维码图片」，保存后立即生效；Telegram 机器人侧严格隔离，仅暴露下方配置的 Telegram 联系方式</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>双端展示与隔离规则：</strong>
+                        Web 前台商城（「关于与售后」、「订单提卡详情页」、「商品详情页」、「售后工单」及「找回密码指引」）将同时展示所有已开启且配置了账号或二维码的渠道；Telegram 机器人内仅展示已开启的 <strong>Telegram 客服</strong> 渠道，绝不暴露 QQ 与微信信息。
+                    </div>
+
+                    <form th:action="@{/admin/settings/support}" method="post" enctype="multipart/form-data">
+                        <div class="support-channels-grid">
+                            <!-- 渠道 1：QQ 客服 -->
+                            <div class="support-channel-card">
+                                <div class="support-channel-head">
+                                    <div>
+                                        <h3>🐧 QQ 售后客服</h3>
+                                        <span class="badge badge-gray">仅 Web 商城展示</span>
+                                    </div>
+                                    <label class="checkbox-row" style="margin: 0;">
+                                        <input id="qqEnabled" type="checkbox" name="qqEnabled" value="true"
+                                               th:checked="${settings['support.qq.enabled'] != 'false'}">
+                                        <span>启用渠道</span>
+                                    </label>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="qqAccount">QQ 联系账号（QQ 号 / 售后群号）</label>
+                                    <input id="qqAccount" type="text" name="qqAccount" maxlength="120"
+                                           th:value="${settings['support.qq.account']}"
+                                           placeholder="例如：123456789（留空则仅展示二维码）">
+                                </div>
+
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="qqQrFile">QQ 二维码图片（PNG / JPG / WEBP / GIF，≤ 2MB）</label>
+                                    <input id="qqQrFile" type="file" name="qqQrFile"
+                                           accept="image/png,image/jpeg,image/webp,image/gif"
+                                           data-qr-file-input="qq">
+                                    <div class="form-hint">可与上方账号同时配置生效；重新选择图片保存即可替换旧二维码</div>
+
+                                    <div class="support-qr-box" data-qr-preview-box="qq"
+                                         th:hidden="${#strings.isEmpty(settings['support.qq.qrcode'])}">
+                                        <img data-qr-preview-img="qq"
+                                             th:src="${!#strings.isEmpty(settings['support.qq.qrcode'])} ? @{/admin/settings/support/qrcode/qq(v=${settings['support.qq.qrcode']})} : ''"
+                                             alt="QQ 客服二维码预览" class="support-qr-img">
+                                        <div class="support-qr-meta">
+                                            <span class="support-qr-status" data-qr-status-text="qq"
+                                                  th:text="${!#strings.isEmpty(settings['support.qq.qrcode'])} ? '当前已生效二维码' : '待保存的新二维码预览'"></span>
+                                            <label th:if="${!#strings.isEmpty(settings['support.qq.qrcode'])}" class="checkbox-row support-clear-row">
+                                                <input type="checkbox" name="clearQqQr" value="true">
+                                                <span>保存时移除当前二维码</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 渠道 2：微信客服 -->
+                            <div class="support-channel-card">
+                                <div class="support-channel-head">
+                                    <div>
+                                        <h3>💬 微信售后客服</h3>
+                                        <span class="badge badge-gray">仅 Web 商城展示</span>
+                                    </div>
+                                    <label class="checkbox-row" style="margin: 0;">
+                                        <input id="wechatEnabled" type="checkbox" name="wechatEnabled" value="true"
+                                               th:checked="${settings['support.wechat.enabled'] != 'false'}">
+                                        <span>启用渠道</span>
+                                    </label>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="wechatAccount">微信联系账号（微信号）</label>
+                                    <input id="wechatAccount" type="text" name="wechatAccount" maxlength="120"
+                                           th:value="${settings['support.wechat.account']}"
+                                           placeholder="例如：wx_support_888（留空则仅展示二维码）">
+                                </div>
+
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="wechatQrFile">微信二维码图片（PNG / JPG / WEBP / GIF，≤ 2MB）</label>
+                                    <input id="wechatQrFile" type="file" name="wechatQrFile"
+                                           accept="image/png,image/jpeg,image/webp,image/gif"
+                                           data-qr-file-input="wechat">
+                                    <div class="form-hint">可与上方账号同时配置生效；重新选择图片保存即可替换旧二维码</div>
+
+                                    <div class="support-qr-box" data-qr-preview-box="wechat"
+                                         th:hidden="${#strings.isEmpty(settings['support.wechat.qrcode'])}">
+                                        <img data-qr-preview-img="wechat"
+                                             th:src="${!#strings.isEmpty(settings['support.wechat.qrcode'])} ? @{/admin/settings/support/qrcode/wechat(v=${settings['support.wechat.qrcode']})} : ''"
+                                             alt="微信客服二维码预览" class="support-qr-img">
+                                        <div class="support-qr-meta">
+                                            <span class="support-qr-status" data-qr-status-text="wechat"
+                                                  th:text="${!#strings.isEmpty(settings['support.wechat.qrcode'])} ? '当前已生效二维码' : '待保存的新二维码预览'"></span>
+                                            <label th:if="${!#strings.isEmpty(settings['support.wechat.qrcode'])}" class="checkbox-row support-clear-row">
+                                                <input type="checkbox" name="clearWechatQr" value="true">
+                                                <span>保存时移除当前二维码</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 渠道 3：Telegram 客服 -->
+                            <div class="support-channel-card support-channel-card--tg">
+                                <div class="support-channel-head">
+                                    <div>
+                                        <h3>✈️ Telegram 售后客服</h3>
+                                        <span class="badge badge-blue">Web 商城 + TG 机器人共用</span>
+                                    </div>
+                                    <label class="checkbox-row" style="margin: 0;">
+                                        <input id="telegramEnabled" type="checkbox" name="telegramEnabled" value="true"
+                                               th:checked="${settings['support.telegram.enabled'] != 'false'}">
+                                        <span>启用渠道</span>
+                                    </label>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="telegramAccount">Telegram 客服账号或链接</label>
+                                    <input id="telegramAccount" type="text" name="telegramAccount" maxlength="120"
+                                           th:value="${settings['support.telegram.account']}"
+                                           placeholder="例如：@your_support 或 https://t.me/your_support">
+                                </div>
+
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="telegramQrFile">Telegram 二维码图片（PNG / JPG / WEBP / GIF，≤ 2MB）</label>
+                                    <input id="telegramQrFile" type="file" name="telegramQrFile"
+                                           accept="image/png,image/jpeg,image/webp,image/gif"
+                                           data-qr-file-input="telegram">
+                                    <div class="form-hint">Web 端直接展示扫码，TG 机器人「帮助与客服」菜单提供按钮一键发送该二维码</div>
+
+                                    <div class="support-qr-box" data-qr-preview-box="telegram"
+                                         th:hidden="${#strings.isEmpty(settings['support.telegram.qrcode'])}">
+                                        <img data-qr-preview-img="telegram"
+                                             th:src="${!#strings.isEmpty(settings['support.telegram.qrcode'])} ? @{/admin/settings/support/qrcode/telegram(v=${settings['support.telegram.qrcode']})} : ''"
+                                             alt="Telegram 客服二维码预览" class="support-qr-img">
+                                        <div class="support-qr-meta">
+                                            <span class="support-qr-status" data-qr-status-text="telegram"
+                                                  th:text="${!#strings.isEmpty(settings['support.telegram.qrcode'])} ? '当前已生效二维码' : '待保存的新二维码预览'"></span>
+                                            <label th:if="${!#strings.isEmpty(settings['support.telegram.qrcode'])}" class="checkbox-row support-clear-row">
+                                                <input type="checkbox" name="clearTelegramQr" value="true">
+                                                <span>保存时移除当前二维码</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-grid" style="margin-top: 18px;">
+                            <div class="form-group full">
+                                <label for="supportWebNote">Web 商城售后补充说明（可选，仅在 Web 商城展示）</label>
+                                <textarea id="supportWebNote" name="supportWebNote" maxlength="500"
+                                          placeholder="例如：客服在线时间每日 09:00 - 23:00，咨询卡密售后请附上订单编号以便第一时间为您核查处理。"
+                                          th:text="${settings['support.web.note']}"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-footer-bar">
+                            <span class="muted">勾选「启用渠道」并填写账号或上传二维码（或两者同时配置）后，保存即刻在对应终端生效。</span>
+                            <button type="submit" class="btn">保存售后与客服配置</button>
                         </div>
                     </form>
                 </section>

@@ -983,4 +983,63 @@ public final class MessageConstants {
 
     /** 加密摘要算法不可用提示 */
     public static final String ERR_CRYPTO_UNAVAILABLE = "加密摘要算法不可用";
+
+    // ==================== 多渠道售后客服与二维码配置提示文案 ====================
+
+    /** 后台售后与客服配置保存成功提示 */
+    public static final String FLASH_SUPPORT_SETTINGS_SAVED = "售后与客服联系方式配置已保存并实时生效";
+
+    /** 客服二维码图片超出大小限制提示 */
+    public static final String ERR_SUPPORT_QRCODE_TOO_LARGE = "上传失败：单张客服二维码图片大小不能超过 2MB";
+
+    /** 客服二维码图片格式不合法提示 */
+    public static final String ERR_SUPPORT_QRCODE_FORMAT_INVALID = "上传失败：仅支持上传 PNG、JPG、WEBP 或 GIF 格式的真实图片文件";
+
+    /** 客服二维码磁盘写入失败提示 */
+    public static final String ERR_SUPPORT_QRCODE_SAVE_FAILED = "客服二维码图片保存失败，请检查数据目录写入权限";
+
+    /** 客服账号长度超限提示 */
+    public static final String ERR_SUPPORT_ACCOUNT_TOO_LONG = "客服账号长度不能超过 120 个字符";
+
+    /** 售后补充说明长度超限提示 */
+    public static final String ERR_SUPPORT_NOTE_TOO_LONG = "Web 售后补充说明长度不能超过 500 个字符";
+
+    /** Telegram 机器人内联按钮：直达联系 Telegram 客服 */
+    public static final String BTN_TG_SUPPORT_DIRECT = "✈️ 联系 Telegram 客服";
+
+    /** Telegram 机器人内联按钮：查看 Telegram 客服二维码 */
+    public static final String BTN_TG_SUPPORT_QRCODE = "📱 查看 Telegram 客服二维码";
+
+    /** Telegram 帮助页客服区块标题（仅暴露 Telegram 联系方式） */
+    public static final String TG_SUPPORT_SECTION_TITLE = "\n\n<b>✈️ Telegram 客服：</b>";
+
+    /** Telegram 帮助页客服账号展示行模板 */
+    public static final String TG_SUPPORT_ACCOUNT_LINE_FMT = "\n账号：<code>%s</code>";
+
+    /** Telegram 帮助页已配二维码提示行 */
+    public static final String TG_SUPPORT_QR_READY_LINE = "\n二维码：点击下方按钮获取二维码扫码联系";
+
+    /** Telegram 发送客服二维码图片时的说明标题 */
+    public static final String TG_SUPPORT_QR_CAPTION_TITLE = "<b>✈️ Telegram 官方客服二维码</b>";
+
+    /** Telegram 客服二维码未配置或已关闭时的回调提示 */
+    public static final String TG_SUPPORT_QR_NOT_CONFIGURED = "当前未开启或未上传 Telegram 客服二维码";
+
+    /** Telegram 欢迎语中未配置客服账号时的自然兜底称呼 */
+    public static final String TG_SUPPORT_FALLBACK_WORD = "客服";
+
+    /** Telegram /paysupport 追加的 Telegram 客服账号模板 */
+    public static final String TG_PAYSUPPORT_TG_SUFFIX_FMT = "\n\n✈️ Telegram 客服：<code>%s</code>";
+
+    /** Telegram /paysupport 仅配置了二维码时的追加提示 */
+    public static final String TG_PAYSUPPORT_TG_QR_HINT = "\n\n✈️ 请点击下方按钮获取 Telegram 客服二维码联系处理。";
+
+    /** Web 商城兼容文本摘要分隔符 */
+    public static final String WEB_SUPPORT_SUMMARY_SEP = " / ";
+
+    /** Web 商城仅配置二维码时的摘要文案后缀 */
+    public static final String WEB_SUPPORT_QR_ONLY_DESC = "扫码联系";
+
+    /** Web 商城未配置任何人工渠道时的兜底说明 */
+    public static final String WEB_SUPPORT_UNCONFIGURED_FALLBACK = "请通过「个人中心 · 售后工单」提交咨询，客服将尽快为您处理";
 }

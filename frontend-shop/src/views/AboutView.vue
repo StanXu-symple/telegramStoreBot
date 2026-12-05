@@ -40,8 +40,11 @@
 
       <aside class="gt-checkout-aside">
         <div class="gt-panel">
-          <h2 class="gt-panel-title">🎧 联系客服</h2>
-          <p style="color: var(--ink-2); white-space: pre-line; margin: 0 0 16px;">{{ shopState.supportContact }}</p>
+          <span class="gt-eyebrow">AFTER-SALES CONCIERGE</span>
+          <h2 class="gt-panel-title">🎧 联系售后客服</h2>
+          <div style="margin-bottom: 16px;">
+            <SupportChannelsPanel />
+          </div>
 
           <div v-if="shopState.announceChannel" style="margin-bottom: 14px; font-size: 13.5px; color: var(--ink-2);">
             <strong>官方公告频道：</strong>
@@ -49,19 +52,19 @@
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 10px;">
+            <RouterLink to="/me/tickets" class="gt-btn-gold gt-sheen" style="width: 100%;">
+              💬 提交在线售后工单
+            </RouterLink>
             <a
               v-if="shopState.botLink"
               :href="shopState.botLink"
               target="_blank"
               rel="noopener"
-              class="gt-btn-gold gt-sheen"
+              class="gt-btn-outline"
               style="width: 100%;"
             >
               🤖 打开 Telegram 机器人商城
             </a>
-            <RouterLink to="/me/tickets" class="gt-btn-outline" style="width: 100%;">
-              💬 提交在线售后工单
-            </RouterLink>
           </div>
         </div>
       </aside>
@@ -72,4 +75,5 @@
 <script setup>
 // 关于我们与售后服务说明视图组件
 import { shopState } from '../stores/shopState'
+import SupportChannelsPanel from '../components/SupportChannelsPanel.vue'
 </script>

@@ -277,6 +277,9 @@ public final class AdminViewConstants {
     /** 设置页主 Tab：人机验证防刷（Turnstile / PoW） */
     public static final String SETTINGS_TAB_CAPTCHA = "captcha";
 
+    /** 设置页主 Tab：售后与客服（QQ / 微信 / Telegram） */
+    public static final String SETTINGS_TAB_SUPPORT = "support";
+
     /** SMTP 授权码掩码展示属性键 */
     public static final String ATTR_SMTP_PASSWORD_MASKED = "smtpPasswordMasked";
 

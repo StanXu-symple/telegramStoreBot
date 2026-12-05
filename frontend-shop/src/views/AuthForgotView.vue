@@ -71,18 +71,18 @@
               当前站点暂未启用自助邮件找回服务。如您忘记登录密码，请联系在线客服核实注册邮箱协助重置。
             </p>
           </div>
-          <p style="font-size: 13.5px; color: var(--ink-2); white-space: pre-line; margin: 0 0 18px;">
-            {{ shopState.supportContact }}
-          </p>
+          <div style="margin-bottom: 18px;">
+            <SupportChannelsPanel />
+          </div>
           <a
             v-if="shopState.botLink"
             :href="shopState.botLink"
             target="_blank"
             rel="noopener"
-            class="gt-btn-gold gt-sheen"
+            class="gt-btn-outline"
             style="width: 100%; height: 46px;"
           >
-            🤖 联系 Telegram 客服处理
+            🤖 前往 Telegram 机器人商城
           </a>
         </div>
       </div>
@@ -102,6 +102,7 @@ import { useRouter } from 'vue-router'
 import { shopApi } from '../api/shop'
 import { shopState, showToast } from '../stores/shopState'
 import HumanVerifyBox from '../components/HumanVerifyBox.vue'
+import SupportChannelsPanel from '../components/SupportChannelsPanel.vue'
 
 const router = useRouter()
 

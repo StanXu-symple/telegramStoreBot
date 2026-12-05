@@ -188,6 +188,12 @@ public final class ApiPathConstants {
     /** 人机验证防刷配置保存子路径 */
     public static final String SETTINGS_CAPTCHA_SUB = "/captcha";
 
+    /** 售后与客服多渠道配置保存子路径 */
+    public static final String SETTINGS_SUPPORT_SUB = "/support";
+
+    /** 管理后台预览客服二维码图片子路径 */
+    public static final String SETTINGS_SUPPORT_QRCODE_SUB = "/support/qrcode/{channel}";
+
     /** 礼品卡管理完整路径 */
     public static final String ADMIN_GIFT_CARDS = "/admin/gift-cards";
 
@@ -258,6 +264,12 @@ public final class ApiPathConstants {
 
     /** 商城公开公告列表子路径 */
     public static final String SHOP_ANNOUNCEMENTS_SUB = "/announcements";
+
+    /** 商城公开获取已生效售后客服二维码图片子路径 */
+    public static final String SHOP_SUPPORT_QRCODE_SUB = "/support/qrcode/{channel}";
+
+    /** 商城售后客服二维码访问 URL 模板（带文件版本查询参数防旧缓存） */
+    public static final String SHOP_SUPPORT_QRCODE_URL_FMT = SHOP_API_BASE + "/support/qrcode/%s?v=%s";
 
     // ==================== Web 前台会员认证与个人中心子路径 ====================
 

@@ -34,6 +34,7 @@
   --pay-card-bg: linear-gradient(135deg, #ffffff 0%, #fcfaf3 55%, #f7efd8 100%);
   --order-lookup-bg: linear-gradient(180deg, #fcfaf4 0%, #f8f1df 100%);
   --confirm-box-bg: linear-gradient(180deg, rgba(254, 243, 226, 0.86) 0%, rgba(253, 234, 204, 0.65) 100%);
+  --qr-pad-bg: #ffffff;
 
   --success: #15803d;
   --success-soft: rgba(21, 128, 61, 0.12);
@@ -704,6 +705,68 @@ html.dark .gt-hero {
   min-height: 68px; padding: 8px 10px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--surface);
 }
+
+/* 多渠道售后客服卡片（QQ / 微信 / Telegram 账号与二维码同显，兼容亮暗双主题） */
+.gt-support-list { display: flex; flex-direction: column; gap: 12px; }
+.gt-support-card {
+  padding: 14px 16px; border-radius: 14px;
+  border: 1px solid var(--border-strong); background: var(--pay-card-bg);
+  transition: border-color 0.2s ease, transform 0.2s var(--ease);
+}
+.gt-support-card:hover { border-color: var(--gold-border); }
+.gt-support-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;
+}
+.gt-support-head-left { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14.5px; color: var(--ink); }
+.gt-support-badge-icon {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: var(--gold-soft); border: 1px solid var(--gold-border); color: var(--gold-strong);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.gt-support-badge-icon svg { width: 16px; height: 16px; }
+.gt-support-account-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+}
+.gt-support-account-val {
+  font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; color: var(--ink); word-break: break-all;
+}
+.gt-support-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gt-support-qr-row {
+  display: flex; align-items: center; gap: 14px; margin-top: 10px;
+  padding: 10px 12px; border-radius: 11px; background: var(--surface); border: 1px dashed var(--gold-border);
+}
+.gt-support-qr-row--solo { margin-top: 0; }
+.gt-qr-frame {
+  width: 78px; height: 78px; padding: 5px; border-radius: 9px;
+  background: var(--qr-pad-bg); border: 1px solid var(--gold-border);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s ease;
+}
+.gt-qr-frame:hover { transform: scale(1.03); box-shadow: var(--shadow-sm); }
+.gt-qr-frame img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 4px; }
+.gt-support-qr-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.gt-support-qr-hint { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+
+.gt-support-compact-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.gt-support-chip {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 13px; color: var(--ink);
+}
+.gt-support-chip-label { font-weight: 700; color: var(--gold-strong); display: inline-flex; align-items: center; gap: 5px; }
+.gt-support-chip-label svg { width: 14px; height: 14px; }
+.gt-support-chip-code { font-family: var(--font-mono); font-weight: 600; color: var(--ink); word-break: break-all; }
+
+.gt-qr-modal-box {
+  display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 0 6px;
+}
+.gt-qr-modal-pad {
+  width: 228px; height: 228px; padding: 12px; border-radius: 16px;
+  background: var(--qr-pad-bg); border: 1.5px solid var(--gold-border); box-shadow: var(--shadow);
+  display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px;
+}
+.gt-qr-modal-pad img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
 @media (max-width: 960px) {
   .gt-nav { display: none; }

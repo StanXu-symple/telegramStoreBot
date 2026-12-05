@@ -34,6 +34,9 @@ public final class SettingKeyConstants {
     /** Web 商城人机验证防刷配置分类 */
     public static final String CATEGORY_CAPTCHA = "CAPTCHA";
 
+    /** 售后与客服多渠道联系方式配置分类 */
+    public static final String CATEGORY_SUPPORT = "SUPPORT";
+
     // ==================== 商城基础配置键 ====================
 
     /** 商城名称（机器人与管理后台） */
@@ -310,6 +313,68 @@ public final class SettingKeyConstants {
 
     /** 最小物理耗时配置说明 */
     public static final String DESC_CAPTCHA_MIN_ELAPSED_MS = "人机验证最小物理交互耗时（毫秒）";
+
+    // ==================== 多渠道售后客服配置键 ====================
+
+    /** 是否启用 QQ 售后联系方式（仅在 Web 前台商城展示） */
+    public static final String SUPPORT_QQ_ENABLED = "support.qq.enabled";
+
+    /** QQ 售后联系账号（如 QQ 号或群号，仅在 Web 前台商城展示） */
+    public static final String SUPPORT_QQ_ACCOUNT = "support.qq.account";
+
+    /** QQ 售后二维码存储文件名（仅在 Web 前台商城展示） */
+    public static final String SUPPORT_QQ_QRCODE = "support.qq.qrcode";
+
+    /** 是否启用微信售后联系方式（仅在 Web 前台商城展示） */
+    public static final String SUPPORT_WECHAT_ENABLED = "support.wechat.enabled";
+
+    /** 微信售后联系账号（如微信号，仅在 Web 前台商城展示） */
+    public static final String SUPPORT_WECHAT_ACCOUNT = "support.wechat.account";
+
+    /** 微信售后二维码存储文件名（仅在 Web 前台商城展示） */
+    public static final String SUPPORT_WECHAT_QRCODE = "support.wechat.qrcode";
+
+    /** 是否启用 Telegram 售后联系方式（Web 前台商城与 Telegram 机器人同步展示） */
+    public static final String SUPPORT_TELEGRAM_ENABLED = "support.telegram.enabled";
+
+    /** Telegram 售后联系账号或直链（如 @handle 或 https://t.me/handle） */
+    public static final String SUPPORT_TELEGRAM_ACCOUNT = "support.telegram.account";
+
+    /** Telegram 售后二维码存储文件名 */
+    public static final String SUPPORT_TELEGRAM_QRCODE = "support.telegram.qrcode";
+
+    /** Web 前台商城售后补充说明（如客服在线时间、质保须知，仅在 Web 商城展示） */
+    public static final String SUPPORT_WEB_NOTE = "support.web.note";
+
+    /** QQ 渠道启用开关说明 */
+    public static final String DESC_SUPPORT_QQ_ENABLED = "是否启用 QQ 售后联系方式";
+
+    /** QQ 账号说明 */
+    public static final String DESC_SUPPORT_QQ_ACCOUNT = "QQ 售后联系账号";
+
+    /** QQ 二维码说明 */
+    public static final String DESC_SUPPORT_QQ_QRCODE = "QQ 售后二维码图片文件名";
+
+    /** 微信渠道启用开关说明 */
+    public static final String DESC_SUPPORT_WECHAT_ENABLED = "是否启用微信售后联系方式";
+
+    /** 微信账号说明 */
+    public static final String DESC_SUPPORT_WECHAT_ACCOUNT = "微信售后联系账号";
+
+    /** 微信二维码说明 */
+    public static final String DESC_SUPPORT_WECHAT_QRCODE = "微信售后二维码图片文件名";
+
+    /** Telegram 渠道启用开关说明 */
+    public static final String DESC_SUPPORT_TELEGRAM_ENABLED = "是否启用 Telegram 售后联系方式";
+
+    /** Telegram 账号说明 */
+    public static final String DESC_SUPPORT_TELEGRAM_ACCOUNT = "Telegram 售后联系账号";
+
+    /** Telegram 二维码说明 */
+    public static final String DESC_SUPPORT_TELEGRAM_QRCODE = "Telegram 售后二维码图片文件名";
+
+    /** Web 售后补充说明描述 */
+    public static final String DESC_SUPPORT_WEB_NOTE = "Web 前台商城售后补充说明";
 
     // ==================== 默认配置值 ====================
 

@@ -289,6 +289,33 @@ public final class ShopViewConstants {
     /** Telegram 机器人深链前缀 */
     public static final String TELEGRAM_ME_PREFIX = "https://t.me/";
 
+    /** Telegram HTTP 深链前缀（自动升级至 HTTPS） */
+    public static final String TELEGRAM_HTTP_ME_PREFIX = "http://t.me/";
+
+    /** Telegram 裸域名深链前缀 */
+    public static final String TELEGRAM_BARE_ME_PREFIX = "t.me/";
+
+    /** HTTPS 协议前缀 */
+    public static final String HTTPS_SCHEME_PREFIX = "https://";
+
+    /** Telegram 账号用户名前缀符 */
+    public static final String TELEGRAM_HANDLE_PREFIX = "@";
+
+    /** 合法 Telegram 用户名格式正则（不含空格与特殊符号） */
+    public static final String TELEGRAM_HANDLE_REGEX = "^@?[A-Za-z0-9_]{3,64}$";
+
+    /** 售后二维码图片响应 Cache-Control 值 */
+    public static final String CACHE_CONTROL_QRCODE = "public, max-age=86400";
+
+    /** HTTP Cache-Control 响应头名称 */
+    public static final String HEADER_CACHE_CONTROL = "Cache-Control";
+
+    /** 售后客服账号最大允许长度 */
+    public static final int SUPPORT_ACCOUNT_MAX_LENGTH = 120;
+
+    /** Web 售后补充说明最大允许长度 */
+    public static final int SUPPORT_NOTE_MAX_LENGTH = 500;
+
     // ==================== 1.586:1 实体金属会员卡视觉预设 ====================
 
     /** 金属卡面色系 CSS 类名序列（按分类/商品稳定哈希映射） */

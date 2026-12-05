@@ -19,6 +19,7 @@ import com.tgstore.model.enums.MembershipLevel;
 import com.tgstore.model.enums.OrderStatus;
 import com.tgstore.model.enums.PaymentMethod;
 import com.tgstore.model.enums.StubScenario;
+import com.tgstore.model.enums.SupportChannel;
 import com.tgstore.model.enums.TicketStatus;
 import com.tgstore.model.enums.UsdtNetwork;
 import com.tgstore.model.enums.UserStatus;
@@ -32,6 +33,7 @@ import com.tgstore.service.PaymentStubService;
 import com.tgstore.service.ProductService;
 import com.tgstore.service.ReferralService;
 import com.tgstore.service.ResellerApiService;
+import com.tgstore.service.SupportContactService;
 import com.tgstore.service.SystemSettingService;
 import com.tgstore.service.TelegramTextUtil;
 import com.tgstore.service.TgUserService;
@@ -52,6 +54,7 @@ import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Telegram 商城机器人交互核心调度服务。
@@ -82,6 +85,7 @@ public class TelegramBotUpdateService {
     private final ResellerApiService resellerApiService;
     private final AnnouncementService announcementService;
     private final WebAccountService webAccountService;
+    private final SupportContactService supportContactService;
 
     public TelegramBotUpdateService(TelegramApiClient apiClient,
                                     TgUserService tgUserService,
@@ -97,7 +101,8 @@ public class TelegramBotUpdateService {
                                     TicketService ticketService,
                                     ResellerApiService resellerApiService,
                                     AnnouncementService announcementService,
-                                    WebAccountService webAccountService) {
+                                    WebAccountService webAccountService,
+                                    SupportContactService supportContactService) {
         this.apiClient = apiClient;
         this.tgUserService = tgUserService;
         this.productService = productService;
@@ -113,6 +118,7 @@ public class TelegramBotUpdateService {
         this.resellerApiService = resellerApiService;
         this.announcementService = announcementService;
         this.webAccountService = webAccountService;
+        this.supportContactService = supportContactService;
     }
 
     /**
@@ -168,8 +174,7 @@ public class TelegramBotUpdateService {
                 case TelegramCommandConstants.CMD_RECHARGE -> sendRechargeAmounts(chatId, null, user);
                 case TelegramCommandConstants.CMD_LANGUAGE -> sendLanguageChooser(chatId, null, user);
                 case TelegramCommandConstants.CMD_HELP -> startTicketFlow(chatId, user);
-                case TelegramCommandConstants.CMD_PAYSUPPORT ->
-                        apiClient.sendMessage(chatId, MessageConstants.TG_PAYSUPPORT_MESSAGE, mainMenuKeyboard(user));
+                case TelegramCommandConstants.CMD_PAYSUPPORT -> sendPaySupport(chatId, user);
                 case TelegramCommandConstants.CMD_CANCEL -> {
                     // 仅在确实有进行中的流程时回复；无流程时按 Jk 行为静默忽略
                     if (hadPending) {
@@ -389,6 +394,8 @@ public class TelegramBotUpdateService {
             } else if (TelegramCallbackConstants.MENU_HELP.equals(data)) {
                 apiClient.answerCallbackQuery(cb.id(), null, false);
                 sendHelp(chatId, messageId, user);
+            } else if (TelegramCallbackConstants.MENU_SUPPORT_TG_QR.equals(data)) {
+                sendTelegramSupportQrPhoto(cb, chatId);
             } else if (TelegramCallbackConstants.MENU_INVITE.equals(data)) {
                 apiClient.answerCallbackQuery(cb.id(), null, false);
                 sendInvite(chatId, messageId, user);
@@ -625,7 +632,7 @@ public class TelegramBotUpdateService {
     }
 
     /**
-     * 发送 /start 欢迎语（对齐 Jk Digital 欢迎文案，{name} 与 {support} 占位替换）。
+     * 发送 /start 欢迎语（{name} 与 {support} 占位替换，机器人端仅暴露已启用的 Telegram 客服账号）。
      *
      * @param chatId 会话 ID
      * @param user   当前用户
@@ -633,9 +640,13 @@ public class TelegramBotUpdateService {
     private void sendWelcome(Long chatId, TgUser user) {
         String template = settingService.get(SettingKeyConstants.BOT_WELCOME_MESSAGE,
                 SettingKeyConstants.DEFAULT_WELCOME_MESSAGE);
-        String support = settingService.get(SettingKeyConstants.BOT_SUPPORT_CONTACT, SettingKeyConstants.EMPTY);
-        String text = template.replace("{name}", user.getDisplayName() == null ? "" : user.getDisplayName())
-                .replace("{support}", support);
+        // 严格遵守机器人侧渠道隔离规则：仅读取 Telegram 渠道联系方式，绝不透出 QQ 或微信
+        SupportContactService.TelegramSupportView tgSupport = supportContactService.getTelegramBotSupport();
+        String supportText = (tgSupport.active() && !tgSupport.account().isBlank())
+                ? tgSupport.account()
+                : MessageConstants.TG_SUPPORT_FALLBACK_WORD;
+        String text = template.replace("{name}", user.getDisplayName() == null ? SettingKeyConstants.EMPTY : user.getDisplayName())
+                .replace("{support}", supportText);
         apiClient.sendMessage(chatId, esc(text), null);
     }
 
@@ -831,21 +842,86 @@ public class TelegramBotUpdateService {
         render(chatId, editMessageId, MessageConstants.TG_LANGUAGE_TITLE, new InlineKeyboardMarkup(rows));
     }
 
+    /**
+     * 发送「帮助与客服」菜单：仅展示已启用的 Telegram 客服账号/直链与二维码按钮，绝不暴露 QQ 或微信。
+     */
     private void sendHelp(Long chatId, Long editMessageId, TgUser user) {
         String help = settingService.get(SettingKeyConstants.BOT_HELP_MESSAGE, SettingKeyConstants.DEFAULT_HELP_MESSAGE);
-        String support = settingService.get(SettingKeyConstants.BOT_SUPPORT_CONTACT, SettingKeyConstants.EMPTY);
+        SupportContactService.TelegramSupportView tgSupport = supportContactService.getTelegramBotSupport();
         StringBuilder sb = new StringBuilder("<b>💬 帮助与客服</b>\n\n").append(esc(help));
-        if (!support.isBlank()) {
-            sb.append("\n\n<b>联系客服：</b>\n").append(esc(support));
+        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
+
+        if (tgSupport.active()) {
+            sb.append(MessageConstants.TG_SUPPORT_SECTION_TITLE);
+            if (!tgSupport.account().isBlank()) {
+                sb.append(String.format(MessageConstants.TG_SUPPORT_ACCOUNT_LINE_FMT, esc(tgSupport.account())));
+            }
+            if (tgSupport.hasQrCode()) {
+                sb.append(MessageConstants.TG_SUPPORT_QR_READY_LINE);
+            }
+            if (!tgSupport.actionUrl().isBlank()) {
+                rows.add(List.of(InlineKeyboardButton.link(
+                        MessageConstants.BTN_TG_SUPPORT_DIRECT, tgSupport.actionUrl())));
+            }
+            if (tgSupport.hasQrCode()) {
+                rows.add(List.of(InlineKeyboardButton.callback(
+                        MessageConstants.BTN_TG_SUPPORT_QRCODE, TelegramCallbackConstants.MENU_SUPPORT_TG_QR)));
+            }
         }
-        List<List<InlineKeyboardButton>> rows = List.of(
-                List.of(InlineKeyboardButton.callback(
-                        MessageConstants.BTN_TICKET_NEW, TelegramCallbackConstants.MENU_TICKET_NEW)),
-                List.of(InlineKeyboardButton.callback(
-                        MessageConstants.BTN_MY_TICKETS, TelegramCallbackConstants.MENU_TICKETS)),
-                List.of(InlineKeyboardButton.callback(MessageConstants.BTN_BACK_HOME, TelegramCallbackConstants.MENU_HOME))
-        );
+
+        rows.add(List.of(InlineKeyboardButton.callback(
+                MessageConstants.BTN_TICKET_NEW, TelegramCallbackConstants.MENU_TICKET_NEW)));
+        rows.add(List.of(InlineKeyboardButton.callback(
+                MessageConstants.BTN_MY_TICKETS, TelegramCallbackConstants.MENU_TICKETS)));
+        rows.add(List.of(InlineKeyboardButton.callback(
+                MessageConstants.BTN_BACK_HOME, TelegramCallbackConstants.MENU_HOME)));
         render(chatId, editMessageId, sb.toString(), new InlineKeyboardMarkup(rows));
+    }
+
+    /**
+     * 响应 /paysupport 指令：在固定支付支持提示后仅附加已启用的 Telegram 客服信息。
+     */
+    private void sendPaySupport(Long chatId, TgUser user) {
+        SupportContactService.TelegramSupportView tgSupport = supportContactService.getTelegramBotSupport();
+        StringBuilder sb = new StringBuilder(MessageConstants.TG_PAYSUPPORT_MESSAGE);
+        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
+        if (tgSupport.active()) {
+            if (!tgSupport.account().isBlank()) {
+                sb.append(String.format(MessageConstants.TG_PAYSUPPORT_TG_SUFFIX_FMT, esc(tgSupport.account())));
+            } else if (tgSupport.hasQrCode()) {
+                sb.append(MessageConstants.TG_PAYSUPPORT_TG_QR_HINT);
+            }
+            if (!tgSupport.actionUrl().isBlank()) {
+                rows.add(List.of(InlineKeyboardButton.link(
+                        MessageConstants.BTN_TG_SUPPORT_DIRECT, tgSupport.actionUrl())));
+            }
+            if (tgSupport.hasQrCode()) {
+                rows.add(List.of(InlineKeyboardButton.callback(
+                        MessageConstants.BTN_TG_SUPPORT_QRCODE, TelegramCallbackConstants.MENU_SUPPORT_TG_QR)));
+            }
+        }
+        rows.addAll(mainMenuKeyboard(user).inlineKeyboard());
+        apiClient.sendMessage(chatId, sb.toString(), new InlineKeyboardMarkup(rows));
+    }
+
+    /**
+     * 响应「查看 Telegram 客服二维码」按钮回调，将后台上传的 Telegram 二维码图片直接发至当前会话。
+     */
+    private void sendTelegramSupportQrPhoto(CallbackQuery cb, Long chatId) {
+        Optional<SupportContactService.QrCodeBinary> qrOpt =
+                supportContactService.loadActiveQrCodeForPublic(SupportChannel.TELEGRAM.getCode());
+        if (qrOpt.isEmpty()) {
+            apiClient.answerCallbackQuery(cb.id(), MessageConstants.TG_SUPPORT_QR_NOT_CONFIGURED, true);
+            return;
+        }
+        apiClient.answerCallbackQuery(cb.id(), null, false);
+        SupportContactService.TelegramSupportView tgSupport = supportContactService.getTelegramBotSupport();
+        StringBuilder caption = new StringBuilder(MessageConstants.TG_SUPPORT_QR_CAPTION_TITLE);
+        if (!tgSupport.account().isBlank()) {
+            caption.append(String.format(MessageConstants.TG_SUPPORT_ACCOUNT_LINE_FMT, esc(tgSupport.account())));
+        }
+        SupportContactService.QrCodeBinary qr = qrOpt.get();
+        apiClient.sendPhoto(chatId, qr.bytes(), qr.filename(), qr.contentType(), caption.toString());
     }
 
     /** 进入工单提问第一步：询问“这是关于什么的？” */

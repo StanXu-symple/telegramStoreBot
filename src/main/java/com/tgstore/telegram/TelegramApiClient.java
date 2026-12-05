@@ -10,9 +10,14 @@ import com.tgstore.telegram.TelegramDtos.TelegramApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
 import java.net.InetSocketAddress;
@@ -79,6 +84,42 @@ public class TelegramApiClient implements TelegramNotifier {
             body.put(TelegramApiConstants.FIELD_REPLY_MARKUP, replyMarkup);
         }
         return postMethod(TelegramApiConstants.METHOD_SEND_MESSAGE, body);
+    }
+
+    /**
+     * 通过 multipart/form-data 向指定会话发送二进制图片消息（用于推送 Telegram 客服二维码图片）。
+     *
+     * @param chatId      会话 ID
+     * @param photoBytes  图片字节数组
+     * @param filename    图片文件名（如 telegram-xxx.png）
+     * @param contentType 图片 MIME 类型
+     * @param htmlCaption 可选 HTML 格式图片标题说明
+     * @return Telegram API 响应
+     */
+    public TelegramApiResponse sendPhoto(Long chatId,
+                                         byte[] photoBytes,
+                                         String filename,
+                                         String contentType,
+                                         String htmlCaption) {
+        throttleOutgoing();
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        form.add(TelegramApiConstants.FIELD_CHAT_ID, String.valueOf(chatId));
+
+        HttpHeaders fileHeaders = new HttpHeaders();
+        fileHeaders.setContentType(MediaType.parseMediaType(contentType));
+        ByteArrayResource resource = new ByteArrayResource(photoBytes) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        };
+        form.add(TelegramApiConstants.FIELD_PHOTO, new HttpEntity<>(resource, fileHeaders));
+
+        if (htmlCaption != null && !htmlCaption.isBlank()) {
+            form.add(TelegramApiConstants.FIELD_CAPTION, htmlCaption);
+            form.add(TelegramApiConstants.FIELD_PARSE_MODE, TelegramApiConstants.PARSE_MODE_HTML);
+        }
+        return postMultipartMethod(TelegramApiConstants.METHOD_SEND_PHOTO, form);
     }
 
     /**
@@ -239,6 +280,47 @@ public class TelegramApiClient implements TelegramNotifier {
             return response;
         } catch (Exception e) {
             // 只记录异常类名，不把原始异常文本（含内部类名与可能的上游细节）返回给管理后台（见 L1）
+            log.error("调用 Telegram API '{}' 失败: {}", method, e.getClass().getSimpleName());
+            return new TelegramApiResponse(false, MessageConstants.ERR_TELEGRAM_REQUEST_FAILED,
+                    TelegramApiConstants.HTTP_INTERNAL_ERROR, null);
+        }
+    }
+
+    private TelegramApiResponse postMultipartMethod(String method, MultiValueMap<String, Object> form) {
+        final String token;
+        try {
+            token = settingService.getSecret(SettingKeyConstants.BOT_TOKEN);
+        } catch (IllegalStateException e) {
+            log.error("调用 Telegram API '{}' 失败：{} 解密失败（可能密钥已更换或数据损坏），请在后台重新填写该密钥",
+                    method, SettingKeyConstants.BOT_TOKEN);
+            return new TelegramApiResponse(false, MessageConstants.ERR_TELEGRAM_REQUEST_FAILED,
+                    TelegramApiConstants.HTTP_INTERNAL_ERROR, null);
+        }
+        if (token.isBlank()) {
+            log.debug("跳过 Telegram API 调用 '{}'：Bot Token 尚未配置", method);
+            return new TelegramApiResponse(false, MessageConstants.ERR_BOT_TOKEN_NOT_CONFIGURED,
+                    TelegramApiConstants.HTTP_BAD_REQUEST, null);
+        }
+
+        // 日志中严禁打印包含明文 Bot Token 的完整请求 URL
+        String url = apiBaseUrl + TelegramApiConstants.BOT_PATH_PREFIX + token + "/" + method;
+        try {
+            RestClient client = buildRestClient();
+            TelegramApiResponse response = client.post()
+                    .uri(url)
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(form)
+                    .retrieve()
+                    .body(TelegramApiResponse.class);
+            if (response == null) {
+                return new TelegramApiResponse(false, MessageConstants.ERR_TELEGRAM_EMPTY_RESPONSE,
+                        TelegramApiConstants.HTTP_INTERNAL_ERROR, null);
+            }
+            if (!response.ok()) {
+                log.warn("Telegram API '{}' 返回错误 {}: {}", method, response.errorCode(), response.description());
+            }
+            return response;
+        } catch (Exception e) {
             log.error("调用 Telegram API '{}' 失败: {}", method, e.getClass().getSimpleName());
             return new TelegramApiResponse(false, MessageConstants.ERR_TELEGRAM_REQUEST_FAILED,
                     TelegramApiConstants.HTTP_INTERNAL_ERROR, null);

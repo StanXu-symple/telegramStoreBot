@@ -25,6 +25,11 @@ app:
 spring:
   application:
     name: telegram-store-bot
+  servlet:
+    multipart:
+      # 允许管理后台上传三端客服二维码图片，业务层进一步限制单张图片不超过 2MB
+      max-file-size: 5MB
+      max-request-size: 10MB
   datasource:
     driver-class-name: org.sqlite.JDBC
     url: jdbc:sqlite:${app.data-dir}/sqlite/store.db?journal_mode=WAL&busy_timeout=5000&foreign_keys=ON&synchronous=NORMAL

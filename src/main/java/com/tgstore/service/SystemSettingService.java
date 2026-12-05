@@ -227,6 +227,28 @@ public class SystemSettingService {
         defaults.put(SettingKeyConstants.CAPTCHA_MIN_ELAPSED_MS,
                 new SettingDefault(SettingKeyConstants.DEFAULT_CAPTCHA_MIN_ELAPSED_MS_STR, SettingKeyConstants.CATEGORY_CAPTCHA, SettingKeyConstants.DESC_CAPTCHA_MIN_ELAPSED_MS));
 
+        // 售后与客服多渠道默认配置：默认开启渠道开关，管理员填入对应账号或上传二维码后即刻生效
+        defaults.put(SettingKeyConstants.SUPPORT_QQ_ENABLED,
+                new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_QQ_ENABLED));
+        defaults.put(SettingKeyConstants.SUPPORT_QQ_ACCOUNT,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_QQ_ACCOUNT));
+        defaults.put(SettingKeyConstants.SUPPORT_QQ_QRCODE,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_QQ_QRCODE));
+        defaults.put(SettingKeyConstants.SUPPORT_WECHAT_ENABLED,
+                new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_WECHAT_ENABLED));
+        defaults.put(SettingKeyConstants.SUPPORT_WECHAT_ACCOUNT,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_WECHAT_ACCOUNT));
+        defaults.put(SettingKeyConstants.SUPPORT_WECHAT_QRCODE,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_WECHAT_QRCODE));
+        defaults.put(SettingKeyConstants.SUPPORT_TELEGRAM_ENABLED,
+                new SettingDefault(SettingKeyConstants.VALUE_TRUE, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_TELEGRAM_ENABLED));
+        defaults.put(SettingKeyConstants.SUPPORT_TELEGRAM_ACCOUNT,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_TELEGRAM_ACCOUNT));
+        defaults.put(SettingKeyConstants.SUPPORT_TELEGRAM_QRCODE,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_TELEGRAM_QRCODE));
+        defaults.put(SettingKeyConstants.SUPPORT_WEB_NOTE,
+                new SettingDefault(SettingKeyConstants.EMPTY, SettingKeyConstants.CATEGORY_SUPPORT, SettingKeyConstants.DESC_SUPPORT_WEB_NOTE));
+
         LocalDateTime now = LocalDateTime.now();
         for (Map.Entry<String, SettingDefault> entry : defaults.entrySet()) {
             if (!settingRepository.existsById(entry.getKey())) {

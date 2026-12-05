@@ -24,6 +24,9 @@ public final class TelegramApiConstants {
     /** 发送消息方法 */
     public static final String METHOD_SEND_MESSAGE = "sendMessage";
 
+    /** 发送图片方法（支持 multipart/form-data 上传二维码） */
+    public static final String METHOD_SEND_PHOTO = "sendPhoto";
+
     /** 编辑文本消息方法 */
     public static final String METHOD_EDIT_MESSAGE_TEXT = "editMessageText";
 
@@ -52,6 +55,12 @@ public final class TelegramApiConstants {
 
     /** 文本内容字段 */
     public static final String FIELD_TEXT = "text";
+
+    /** 图片文件字段 */
+    public static final String FIELD_PHOTO = "photo";
+
+    /** 图片附带说明文字字段 */
+    public static final String FIELD_CAPTION = "caption";
 
     /** 文本解析模式字段 */
     public static final String FIELD_PARSE_MODE = "parse_mode";

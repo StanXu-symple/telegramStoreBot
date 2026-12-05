@@ -86,7 +86,7 @@
         <div class="gt-perk-card">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
           <h3>售后真人直达</h3>
-          <p>支持 Telegram 客服直联，账号质保、使用指导与售后核查全程专人负责。</p>
+          <p>支持 QQ、微信、Telegram 多渠道客服与工单直联，账号质保、使用指导与售后核查全程专人负责。</p>
         </div>
         <div class="gt-perk-card">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>

@@ -5,20 +5,27 @@ import com.tgstore.constant.ApiPathConstants;
 import com.tgstore.constant.MessageConstants;
 import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.constant.TelegramApiConstants;
+import com.tgstore.model.enums.SupportChannel;
 import com.tgstore.service.AdminAccountService;
+import com.tgstore.service.SupportContactService;
 import com.tgstore.service.SystemSettingService;
 import com.tgstore.service.WebMailService;
 import com.tgstore.telegram.TelegramApiClient;
 import com.tgstore.telegram.TelegramDtos.TelegramApiResponse;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -34,6 +41,7 @@ public class AdminSettingsController {
     /** 合法主 Tab 标识白名单 */
     private static final Set<String> VALID_TABS = Set.of(
             AdminViewConstants.SETTINGS_TAB_STORE,
+            AdminViewConstants.SETTINGS_TAB_SUPPORT,
             AdminViewConstants.SETTINGS_TAB_BOT,
             AdminViewConstants.SETTINGS_TAB_PAYMENTS,
             AdminViewConstants.SETTINGS_TAB_MEMBERSHIP,
@@ -51,15 +59,18 @@ public class AdminSettingsController {
     );
 
     private final SystemSettingService settingService;
+    private final SupportContactService supportContactService;
     private final TelegramApiClient telegramApiClient;
     private final AdminAccountService adminAccountService;
     private final WebMailService webMailService;
 
     public AdminSettingsController(SystemSettingService settingService,
+                                   SupportContactService supportContactService,
                                    TelegramApiClient telegramApiClient,
                                    AdminAccountService adminAccountService,
                                    WebMailService webMailService) {
         this.settingService = settingService;
+        this.supportContactService = supportContactService;
         this.telegramApiClient = telegramApiClient;
         this.adminAccountService = adminAccountService;
         this.webMailService = webMailService;
@@ -102,7 +113,7 @@ public class AdminSettingsController {
                                     @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String announceChannel,
                                     @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String welcomeMessage,
                                     @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String helpMessage,
-                                    @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String supportContact,
+                                    @RequestParam(required = false) String supportContact,
                                     RedirectAttributes redirectAttributes) {
         Map<String, String> values = new LinkedHashMap<>();
         values.put(SettingKeyConstants.STORE_NAME, keepIfBlank(SettingKeyConstants.STORE_NAME, storeName));
@@ -116,7 +127,9 @@ public class AdminSettingsController {
         values.put(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL, announceChannel);
         values.put(SettingKeyConstants.BOT_WELCOME_MESSAGE, welcomeMessage);
         values.put(SettingKeyConstants.BOT_HELP_MESSAGE, helpMessage);
-        values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
+        if (supportContact != null) {
+            values.put(SettingKeyConstants.BOT_SUPPORT_CONTACT, supportContact);
+        }
 
         settingService.updateSettings(values, SettingKeyConstants.CATEGORY_STORE);
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
@@ -124,6 +137,60 @@ public class AdminSettingsController {
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
                 AdminViewConstants.SETTINGS_TAB_STORE);
         return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 保存多渠道售后与客服联系方式配置（QQ / 微信 / Telegram 各自支持账号与二维码同时生效；机器人端仅暴露 Telegram）。
+     */
+    @PostMapping(ApiPathConstants.SETTINGS_SUPPORT_SUB)
+    public String saveSupportSettings(
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean qqEnabled,
+            @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String qqAccount,
+            @RequestParam(required = false) MultipartFile qqQrFile,
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean clearQqQr,
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean wechatEnabled,
+            @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String wechatAccount,
+            @RequestParam(required = false) MultipartFile wechatQrFile,
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean clearWechatQr,
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean telegramEnabled,
+            @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String telegramAccount,
+            @RequestParam(required = false) MultipartFile telegramQrFile,
+            @RequestParam(defaultValue = AdminViewConstants.DEFAULT_FALSE) boolean clearTelegramQr,
+            @RequestParam(defaultValue = SettingKeyConstants.EMPTY) String supportWebNote,
+            RedirectAttributes redirectAttributes) {
+        Map<SupportChannel, SupportContactService.ChannelSubmission> submissions = new EnumMap<>(SupportChannel.class);
+        submissions.put(SupportChannel.QQ,
+                new SupportContactService.ChannelSubmission(qqEnabled, qqAccount, qqQrFile, clearQqQr));
+        submissions.put(SupportChannel.WECHAT,
+                new SupportContactService.ChannelSubmission(wechatEnabled, wechatAccount, wechatQrFile, clearWechatQr));
+        submissions.put(SupportChannel.TELEGRAM,
+                new SupportContactService.ChannelSubmission(telegramEnabled, telegramAccount, telegramQrFile, clearTelegramQr));
+
+        try {
+            supportContactService.saveSupportSettings(submissions, supportWebNote);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    MessageConstants.FLASH_SUPPORT_SETTINGS_SAVED);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, ex.getMessage());
+        }
+        redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,
+                AdminViewConstants.SETTINGS_TAB_SUPPORT);
+        return ApiPathConstants.REDIRECT_SETTINGS;
+    }
+
+    /**
+     * 预览管理后台当前已上传的客服二维码图片。
+     *
+     * @param channel 渠道编码（qq / wechat / telegram）
+     * @return 二维码图片二进制流或 404
+     */
+    @GetMapping(ApiPathConstants.SETTINGS_SUPPORT_QRCODE_SUB)
+    public ResponseEntity<byte[]> previewSupportQrCode(@PathVariable String channel) {
+        return supportContactService.loadQrCodeForAdmin(channel)
+                .map(qr -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(qr.contentType()))
+                        .body(qr.bytes()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /**

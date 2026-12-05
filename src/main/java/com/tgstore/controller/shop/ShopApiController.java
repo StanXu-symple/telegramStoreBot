@@ -36,6 +36,7 @@ import com.tgstore.service.PaymentStubService;
 import com.tgstore.service.ProductService;
 import com.tgstore.service.ReferralService;
 import com.tgstore.service.ResellerApiService;
+import com.tgstore.service.SupportContactService;
 import com.tgstore.service.SystemSettingService;
 import com.tgstore.service.TgUserService;
 import com.tgstore.service.TicketService;
@@ -47,6 +48,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -98,6 +100,7 @@ public class ShopApiController {
     private final ResellerApiService resellerApiService;
     private final TicketService ticketService;
     private final LanguageService languageService;
+    private final SupportContactService supportContactService;
 
     public ShopApiController(ProductService productService,
                              OrderService orderService,
@@ -113,7 +116,8 @@ public class ShopApiController {
                              GiftCardService giftCardService,
                              ResellerApiService resellerApiService,
                              TicketService ticketService,
-                             LanguageService languageService) {
+                             LanguageService languageService,
+                             SupportContactService supportContactService) {
         this.productService = productService;
         this.orderService = orderService;
         this.announcementService = announcementService;
@@ -129,6 +133,7 @@ public class ShopApiController {
         this.resellerApiService = resellerApiService;
         this.ticketService = ticketService;
         this.languageService = languageService;
+        this.supportContactService = supportContactService;
     }
 
     // ==================== 1. 公开预览接口（游客免登可读） ====================
@@ -145,7 +150,10 @@ public class ShopApiController {
         String storeCurrency = settingService.get(SettingKeyConstants.STORE_CURRENCY, SettingKeyConstants.DEFAULT_CURRENCY);
         String currencySymbol = webStoreService.resolveCurrencySymbol(storeCurrency);
         String botLink = resolveBotLink();
-        String supportContact = settingService.get(SettingKeyConstants.BOT_SUPPORT_CONTACT, SettingKeyConstants.DEFAULT_SUPPORT_CONTACT);
+        String supportContact = supportContactService.buildWebSupportSummary();
+        String supportNote = supportContactService.getWebSupportNote();
+        List<SupportContactService.WebSupportChannelView> supportChannels =
+                supportContactService.listActiveWebChannels();
         String announceChannel = settingService.getRaw(SettingKeyConstants.BOT_ANNOUNCE_CHANNEL).trim();
         String helpMessage = settingService.get(SettingKeyConstants.BOT_HELP_MESSAGE, SettingKeyConstants.DEFAULT_HELP_MESSAGE);
         List<Announcement> visible = announcementService.listVisibleAnnouncements();
@@ -162,6 +170,8 @@ public class ShopApiController {
                 currencySymbol,
                 botLink,
                 supportContact,
+                supportNote,
+                supportChannels,
                 announceChannel,
                 helpMessage,
                 cartCount,
@@ -184,6 +194,22 @@ public class ShopApiController {
     @GetMapping(ApiPathConstants.SHOP_CAPTCHA_CHALLENGE_SUB)
     public WebCaptchaService.PowChallengeDto captchaChallenge(HttpServletRequest request) {
         return webCaptchaService.createPowChallenge(LoginAttemptService.resolveClientIp(request));
+    }
+
+    /**
+     * 公开获取已启用售后客服渠道的二维码图片（仅限渠道开启且文件存在时返回，关闭后立即返回 404）。
+     *
+     * @param channel 渠道编码（qq / wechat / telegram）
+     * @return 二维码图片二进制流或 404
+     */
+    @GetMapping(ApiPathConstants.SHOP_SUPPORT_QRCODE_SUB)
+    public ResponseEntity<byte[]> supportQrCode(@PathVariable String channel) {
+        return supportContactService.loadActiveQrCodeForPublic(channel)
+                .map(qr -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(qr.contentType()))
+                        .header(ShopViewConstants.HEADER_CACHE_CONTROL, ShopViewConstants.CACHE_CONTROL_QRCODE)
+                        .body(qr.bytes()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /**
@@ -1471,6 +1497,8 @@ public class ShopApiController {
             String currencySymbol,
             String botLink,
             String supportContact,
+            String supportNote,
+            List<SupportContactService.WebSupportChannelView> supportChannels,
             String announceChannel,
             String helpMessage,
             int cartCount,

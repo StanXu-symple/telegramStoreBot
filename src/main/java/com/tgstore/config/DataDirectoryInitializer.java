@@ -30,6 +30,8 @@ public class DataDirectoryInitializer implements ApplicationContextInitializer<C
             Path basePath = Paths.get(dataDir).toAbsolutePath().normalize();
             Files.createDirectories(basePath.resolve(DataDirConstants.SUBDIR_SQLITE));
             Files.createDirectories(basePath.resolve(DataDirConstants.SUBDIR_LOGS));
+            Files.createDirectories(basePath.resolve(DataDirConstants.SUBDIR_UPLOADS)
+                    .resolve(DataDirConstants.SUBDIR_SUPPORT_QRCODES));
         } catch (IOException e) {
             throw new IllegalStateException(MessageConstants.ERR_DATA_DIR_INIT_FAILED + dataDir, e);
         }

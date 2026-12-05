@@ -11,6 +11,8 @@ export const shopState = reactive({
   currencySymbol: '$',
   botLink: '',
   supportContact: '',
+  supportNote: '',
+  supportChannels: [],
   announceChannel: '',
   helpMessage: '',
   cartCount: 0,
@@ -97,6 +99,8 @@ export async function loadBootstrap() {
       shopState.currencySymbol = data.currencySymbol || '$'
       shopState.botLink = data.botLink || ''
       shopState.supportContact = data.supportContact || ''
+      shopState.supportNote = data.supportNote || ''
+      shopState.supportChannels = Array.isArray(data.supportChannels) ? data.supportChannels : []
       shopState.announceChannel = data.announceChannel || ''
       shopState.helpMessage = data.helpMessage || ''
       shopState.cartCount = data.cartCount || 0

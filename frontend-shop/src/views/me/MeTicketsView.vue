@@ -13,6 +13,18 @@
 
     <div v-if="errorMsg" class="gt-alert gt-alert-error">{{ errorMsg }}</div>
 
+    <!-- 即时多渠道人工售后联系方式（后台配置开启后同步生效） -->
+    <div
+      v-if="shopState.supportChannels.length > 0 || shopState.supportNote"
+      class="gt-panel"
+    >
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+        <h3 class="gt-panel-title" style="margin: 0;">🎧 官方即时售后渠道</h3>
+        <span style="font-size: 12.5px; color: var(--ink-3);">除在线工单外，您也可复制账号或扫码直联客服</span>
+      </div>
+      <SupportChannelsPanel variant="compact" />
+    </div>
+
     <!-- 新建工单表单 -->
     <div class="gt-panel">
       <h3 class="gt-panel-title">发起新工单</h3>
@@ -123,8 +135,9 @@
 // 个人中心「售后工单」子视图
 import { ref, onMounted } from 'vue'
 import { shopApi } from '../../api/shop'
-import { showToast } from '../../stores/shopState'
+import { shopState, showToast } from '../../stores/shopState'
 import HumanVerifyBox from '../../components/HumanVerifyBox.vue'
+import SupportChannelsPanel from '../../components/SupportChannelsPanel.vue'
 
 const tickets = ref([])
 const activeDetail = ref(null)

@@ -242,6 +242,21 @@
             </button>
           </div>
         </div>
+
+        <!-- 卡密与订单专属多渠道售后面板 -->
+        <div class="gt-panel" style="margin-bottom: 0;">
+          <span class="gt-eyebrow">AFTER-SALES SUPPORT</span>
+          <h2 class="gt-panel-title">🎧 卡密售后与客服</h2>
+          <p style="margin: 0 0 14px; font-size: 13px; color: var(--ink-3);">
+            如遇卡密核销疑问、代发催办或质保服务，请复制订单号联系以下任一官方客服渠道，或提交在线工单：
+          </p>
+          <SupportChannelsPanel />
+          <div style="margin-top: 14px;">
+            <RouterLink to="/me/tickets" class="gt-btn-outline" style="width: 100%;">
+              💬 提交在线售后工单
+            </RouterLink>
+          </div>
+        </div>
       </aside>
     </div>
   </div>
@@ -253,6 +268,7 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { shopApi } from '../api/shop'
 import { shopState, showToast, copyToClipboard, loadBootstrap } from '../stores/shopState'
+import SupportChannelsPanel from '../components/SupportChannelsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()

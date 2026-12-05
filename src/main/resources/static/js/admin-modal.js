@@ -499,5 +499,26 @@
         autoOpenModals.forEach(function (modal) {
             openModal(modal);
         });
+
+        // 售后客服二维码文件选择实时本地预览（无需等待提交即可核对图片是否选对）
+        var qrFileInputs = document.querySelectorAll('[data-qr-file-input]');
+        qrFileInputs.forEach(function (fileInput) {
+            fileInput.addEventListener('change', function () {
+                var channel = readAttr(fileInput, 'data-qr-file-input');
+                var previewBox = document.querySelector('[data-qr-preview-box="' + channel + '"]');
+                var previewImg = document.querySelector('[data-qr-preview-img="' + channel + '"]');
+                var statusText = document.querySelector('[data-qr-status-text="' + channel + '"]');
+                if (!previewBox || !previewImg) {
+                    return;
+                }
+                if (fileInput.files && fileInput.files[0]) {
+                    previewImg.src = URL.createObjectURL(fileInput.files[0]);
+                    previewBox.hidden = false;
+                    if (statusText) {
+                        statusText.textContent = '已选择新图片（点击底部保存生效）';
+                    }
+                }
+            });
+        });
     });
 })();

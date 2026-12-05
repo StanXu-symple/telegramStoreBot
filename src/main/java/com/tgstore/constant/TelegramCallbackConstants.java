@@ -61,6 +61,9 @@ public final class TelegramCallbackConstants {
     /** 新建工单（进入提问第一步） */
     public static final String MENU_TICKET_NEW = "menu:ticket:new";
 
+    /** 查看 Telegram 客服二维码 */
+    public static final String MENU_SUPPORT_TG_QR = "menu:support:tgqr";
+
     // ==================== 业务实体回调前缀 ====================
 
     /** 收藏切换前缀（fav:{productId}：收藏后再次点击取消收藏） */

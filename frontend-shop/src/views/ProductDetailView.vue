@@ -162,8 +162,8 @@
               <p>登录会员账号下单后，付款完成即在当前订单页解锁卡密，也可随时进入「个人中心 · 我的订单」查看。</p>
             </div>
             <div class="gt-step-item">
-              <h3>📩 联系客服</h3>
-              <p>{{ shopState.supportContact }}</p>
+              <h3>📩 联系售后客服</h3>
+              <SupportChannelsPanel variant="compact" />
             </div>
           </div>
         </div>
@@ -191,6 +191,7 @@ import { shopApi } from '../api/shop'
 import { shopState, showToast } from '../stores/shopState'
 import BankCard from '../components/BankCard.vue'
 import ProductBrick from '../components/ProductBrick.vue'
+import SupportChannelsPanel from '../components/SupportChannelsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
