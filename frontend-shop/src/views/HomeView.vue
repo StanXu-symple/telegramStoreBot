@@ -190,9 +190,6 @@
         </div>
       </div>
     </section>
-
-    <!-- 置顶购物提示模态框 -->
-    <NoticeModal :notice="pinnedNotice" />
   </div>
 </template>
 
@@ -203,7 +200,6 @@ import { shopApi } from '../api/shop'
 import { shopState } from '../stores/shopState'
 import BankCard from '../components/BankCard.vue'
 import ProductBrick from '../components/ProductBrick.vue'
-import NoticeModal from '../components/NoticeModal.vue'
 
 const loading = ref(true)
 const selectedCategoryId = ref(null)
@@ -212,7 +208,6 @@ const totalProductCount = ref(0)
 const heroCards = ref([])
 const productCards = ref([])
 const announcements = ref([])
-const pinnedNotice = ref(null)
 
 async function fetchHome(catId = null, isInitial = false) {
   loading.value = true
@@ -221,11 +216,10 @@ async function fetchHome(catId = null, isInitial = false) {
     categories.value = data.categories || []
     totalProductCount.value = data.totalProductCount || 0
     productCards.value = data.productCards || []
-    // 仅首屏初始化时写入扇形主卡、动态列表与置顶公告，避免切换分类胶囊时替换引用重复唤起公告弹窗
+    // 仅首屏初始化时写入扇形主卡与动态列表
     if (isInitial) {
       heroCards.value = data.heroCards || []
       announcements.value = data.announcements || []
-      pinnedNotice.value = data.pinnedNotice || null
     }
   } finally {
     loading.value = false

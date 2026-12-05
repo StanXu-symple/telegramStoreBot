@@ -25,14 +25,22 @@
   </div>
 </template>
 
+<script>
+// 模块级单例集合：跨组件实例与全站路由切换持久记录本次访问已展示/关闭过的公告 ID
+const sessionHandledNoticeIds = new Set()
+</script>
+
 <script setup>
-// 首页置顶购物提示弹窗组件（支持 Markdown 富排版渲染及今日/永久不再提示本地记忆）
+/**
+ * 全站首次访问购物提示弹窗组件（由 App.vue 全局唯一挂载）。
+ * 规则：
+ * 1. 用户从任意路由首次进入站点时检测并弹出一次置顶公告，不再绑定或锁定在首页；
+ * 2. 关闭后同步写入模块级内存集合与 sessionStorage，确保切换导航（如全部商品 <-> 首页）及同会话内绝不重复弹出；
+ * 3. 支持「今日不再提示」与「不再提示」跨会话 localStorage 记忆。
+ */
 import { computed, ref, watch } from 'vue'
 import { copyToClipboard } from '../stores/shopState'
 import { renderTyporaMarkdown } from '../utils/typoraMarkdown'
-
-// 记录本次页面生命周期内已手动关闭的公告 ID，防止分类筛选或路由往返时同一条公告反复弹出
-const dismissedNoticeIds = new Set()
 
 const props = defineProps({
   notice: { type: Object, default: null }
@@ -50,25 +58,37 @@ function checkShouldShow(n) {
     visible.value = false
     return
   }
-  if (dismissedNoticeIds.has(n.id)) {
+  if (sessionHandledNoticeIds.has(n.id)) {
     visible.value = false
     return
   }
   const today = new Date().toISOString().slice(0, 10)
   try {
+    if (sessionStorage.getItem(`tg_shop_notice_session_${n.id}`) === '1') {
+      sessionHandledNoticeIds.add(n.id)
+      visible.value = false
+      return
+    }
     if (localStorage.getItem(`tg_shop_notice_forever_${n.id}`) === '1') {
+      sessionHandledNoticeIds.add(n.id)
       visible.value = false
       return
     }
     if (localStorage.getItem(`tg_shop_notice_today_${n.id}`) === today) {
+      sessionHandledNoticeIds.add(n.id)
       visible.value = false
       return
     }
   } catch (e) {}
+
+  // 一旦首次进站判定弹出，立即标记本次访问会话已触发，避免后续任何状态刷新再次唤醒
+  sessionHandledNoticeIds.add(n.id)
+  try {
+    sessionStorage.setItem(`tg_shop_notice_session_${n.id}`, '1')
+  } catch (e) {}
   visible.value = true
 }
 
-// 仅按公告主键 ID 变化触发判断，避免父组件重拉接口生成新对象引用时重复弹出
 watch(() => props.notice?.id, () => checkShouldShow(props.notice), { immediate: true })
 
 function handleMarkdownClick(event) {
@@ -84,7 +104,10 @@ function handleMarkdownClick(event) {
 
 function close() {
   if (props.notice?.id) {
-    dismissedNoticeIds.add(props.notice.id)
+    sessionHandledNoticeIds.add(props.notice.id)
+    try {
+      sessionStorage.setItem(`tg_shop_notice_session_${props.notice.id}`, '1')
+    } catch (e) {}
   }
   visible.value = false
 }
