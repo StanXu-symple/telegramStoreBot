@@ -31,6 +31,9 @@ public final class MessageConstants {
     /** 商品名称为空异常 */
     public static final String ERR_PRODUCT_NAME_REQUIRED = "商品名称不能为空";
 
+    /** 商品简称过长异常 */
+    public static final String ERR_PRODUCT_SHORT_NAME_TOO_LONG = "商品简称长度不能超过 60 个字符";
+
     /** 商品未选择有效分类异常 */
     public static final String ERR_PRODUCT_CATEGORY_INVALID = "请选择有效分类";
 

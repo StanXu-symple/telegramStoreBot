@@ -337,6 +337,9 @@ public final class AdminViewConstants {
     /** 商品图标允许存储的最大字符长度（兼容复合 Emoji / ZWJ 序列并防止误粘贴长文本） */
     public static final int MAX_PRODUCT_ICON_LENGTH = 16;
 
+    /** 商品简称允许存储的最大字符长度 */
+    public static final int MAX_PRODUCT_SHORT_NAME_LENGTH = 60;
+
     // ==================== 系统设置页 Tab 标识与属性键 ====================
 
     /** 设置页当前激活的主 Tab 属性键 */

@@ -113,4 +113,11 @@ public final class SchemaMigrationConstants {
     /** 为历史 store_order 表补加 delivery_message 列的 DDL */
     public static final String SQL_ALTER_STORE_ORDER_DELIVERY_MESSAGE =
             "ALTER TABLE store_order ADD COLUMN delivery_message TEXT";
+
+    /** 商品简称列名 */
+    public static final String COL_SHORT_NAME = "short_name";
+
+    /** 为历史 product 表补加 short_name 列的 DDL */
+    public static final String SQL_ALTER_PRODUCT_SHORT_NAME =
+            "ALTER TABLE product ADD COLUMN short_name TEXT";
 }

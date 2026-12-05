@@ -28,6 +28,10 @@ public class Product {
     @Column(name = "name", nullable = false)
     private String name;
 
+    /** 商品简称（用于 Web 前台商城 1.586:1 金属卡面主标题展示，为空时回退使用商品名称） */
+    @Column(name = "short_name")
+    private String shortName;
+
     /** 商品展示图标（Emoji 字符，为空时默认展示 📦） */
     @Column(name = "icon")
     private String icon;
@@ -85,6 +89,26 @@ public class Product {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getShortName() {
+        return shortName;
+    }
+
+    public void setShortName(String shortName) {
+        this.shortName = shortName;
+    }
+
+    /**
+     * 获取商城金属卡面主标题优先展示的简称文本：已填写简称时返回简称，为空时回退返回完整商品名称。
+     *
+     * @return 非空的卡面主标题展示名称
+     */
+    public String getEffectiveShortName() {
+        if (shortName != null && !shortName.isBlank()) {
+            return shortName.trim();
+        }
+        return name == null ? "" : name.trim();
     }
 
     public String getIcon() {

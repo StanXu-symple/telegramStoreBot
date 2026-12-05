@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS product (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     category_id   INTEGER NOT NULL,
     name          TEXT NOT NULL,
+    -- 商品简称（用于前台商城金属卡面 gt-bank-headline 展示，为空时回退展示商品名称；历史库由 SqliteSchemaMigrator 启动前置补列）
+    short_name    TEXT,
     -- 商品图标（Emoji 字符，为空时默认展示 📦；历史库由 SqliteSchemaMigrator 启动前置补列）
     icon          TEXT,
     description   TEXT,

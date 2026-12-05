@@ -147,7 +147,7 @@ public class AdminCatalogController {
     /**
      * 展示商品查询筛选栏、商品表格、实时库存与新增/编辑弹框数据。
      *
-     * @param keyword          可选关键词（匹配商品名称、说明、发货留言或扩展规格）
+     * @param keyword          可选关键词（匹配商品名称、简称、说明、发货留言或扩展规格）
      * @param categoryId       可选所属分类 ID
      * @param deliveryType     可选发货方式（兼容参数）
      * @param cardDispatchMode 可选自动出卡顺序筛选（旧卡先发 / 随机发卡 / 新卡先发）
@@ -215,12 +215,13 @@ public class AdminCatalogController {
     }
 
     /**
-     * 新增或更新商品信息（后台商品统一仅支持卡密自动发货，同步保存「发货设置」中的出卡顺序、发货形态与发货留言）。
+     * 新增或更新商品信息（后台商品统一仅支持卡密自动发货，同步保存商品简称与「发货设置」中的出卡顺序、发货形态、发货留言）。
      */
     @PostMapping(ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
     public String saveProduct(@RequestParam(required = false) Long id,
                               @RequestParam Long categoryId,
                               @RequestParam String name,
+                              @RequestParam(required = false) String shortName,
                               @RequestParam(required = false) String icon,
                               @RequestParam(required = false) String description,
                               @RequestParam BigDecimal price,
@@ -237,7 +238,7 @@ public class AdminCatalogController {
                               RedirectAttributes redirectAttributes) {
         try {
             // 强制收敛为卡密自动发货（AUTO_CARD），库存完全由卡密管理池实时统计
-            Product saved = productService.saveProduct(id, categoryId, name, icon, description, price,
+            Product saved = productService.saveProduct(id, categoryId, name, shortName, icon, description, price,
                     DeliveryType.AUTO_CARD, 0, minQuantity, maxQuantity, sortOrder, enabled);
             productService.saveProductDetail(saved.getId(), productForm, warranty, duration,
                     cardDispatchMode, deliveryMessage);

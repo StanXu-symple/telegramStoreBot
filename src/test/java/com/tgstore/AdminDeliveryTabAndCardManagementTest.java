@@ -69,6 +69,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -145,25 +146,28 @@ class AdminDeliveryTabAndCardManagementTest {
     void productsModalIncludesDeliveryTabEnforcesAutoCardOnlyAndPersistsDeliverySettings() throws Exception {
         Category cat = productService.saveCategory(null, "游戏点卡", "🎮", "官方直充兑换码", 1, true);
 
-        // 1. 商品页渲染「基本信息 / 发货设置 / 商品详情」三 Tab，且不包含人工发货或供应商代发选项
+        // 1. 商品页渲染「基本信息 / 发货设置 / 商品详情」三 Tab 及商品简称输入框，且不包含人工发货或供应商代发选项
         mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-tab-target=\"basic\"")))
                 .andExpect(content().string(containsString("data-tab-target=\"delivery\"")))
                 .andExpect(content().string(containsString("data-tab-target=\"detail\"")))
+                .andExpect(content().string(containsString("id=\"prodFieldShortName\"")))
                 .andExpect(content().string(containsString("仅支持卡密发货")))
                 .andExpect(content().string(containsString("id=\"prodFieldCardDispatchMode\"")))
                 .andExpect(content().string(containsString("id=\"prodFieldDeliveryMessage\"")))
                 .andExpect(content().string(not(containsString("人工发货（后台手动填写内容）"))))
                 .andExpect(content().string(not(containsString("供应商代发（供应商完成订单"))));
 
-        // 2. 即使请求参数传入 MANUAL，保存商品接口也强制收敛为 AUTO_CARD，并保存出卡顺序与发货留言
+        // 2. 即使请求参数传入 MANUAL，保存商品接口也强制收敛为 AUTO_CARD，并保存商品简称、出卡顺序与发货留言
         mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
                         .with(csrf())
                         .param("categoryId", String.valueOf(cat.getId()))
-                        .param("name", "Steam $20 充值码")
+                        .param("name", "Steam $20 美区官方钱包充值兑换码")
+                        .param("shortName", "Steam $20")
                         .param("icon", "🎮")
                         .param("price", "19.80")
+                        .param("sortOrder", "1")
                         .param("deliveryType", DeliveryType.MANUAL.name())
                         .param("productForm", ProductForm.CDK.name())
                         .param("cardDispatchMode", CardDispatchMode.LIFO.name())
@@ -174,7 +178,9 @@ class AdminDeliveryTabAndCardManagementTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB));
 
-        Product saved = productRepository.findByName("Steam $20 充值码").orElseThrow();
+        Product saved = productRepository.findByName("Steam $20 美区官方钱包充值兑换码").orElseThrow();
+        assertThat(saved.getShortName()).isEqualTo("Steam $20");
+        assertThat(saved.getEffectiveShortName()).isEqualTo("Steam $20");
         assertThat(saved.getDeliveryType()).isEqualTo(DeliveryType.AUTO_CARD);
         assertThat(saved.getManualStock()).isZero();
 
@@ -185,12 +191,41 @@ class AdminDeliveryTabAndCardManagementTest {
         assertThat(detail.getDeliveryMessage()).doesNotContain("\r")
                 .contains("redeemwalletcode", "<tag>");
 
-        // 3. 支持按出卡顺序与发货留言关键词筛选，并支持 productTab=delivery 直链激活「发货设置」Tab
+        // 新增一个未填写商品简称的商品，验证商城 gt-bank-headline 优先展示商品简称、为空时回退完整商品名称
+        Product fallbackProd = productService.saveProduct(
+                null, cat.getId(), "游戏点卡 PlayStation Plus 12个月港服会员", "   ", "🎮", "无简称商品",
+                new BigDecimal("49.90"), DeliveryType.AUTO_CARD, 0, 1, 5, 2, true);
+        assertThat(fallbackProd.getShortName()).isNull();
+        assertThat(fallbackProd.getEffectiveShortName()).isEqualTo("游戏点卡 PlayStation Plus 12个月港服会员");
+
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_HOME_SUB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.heroCards[0].title").value("Steam $20"))
+                .andExpect(jsonPath("$.heroCards[1].title").value("游戏点卡 PlayStation Plus 12个月港服会员"))
+                .andExpect(jsonPath("$.productCards[0].shortName").value("Steam $20"))
+                .andExpect(jsonPath("$.productCards[0].cardHeadline").value("Steam $20"))
+                .andExpect(jsonPath("$.productCards[1].shortName").doesNotExist())
+                .andExpect(jsonPath("$.productCards[1].cardHeadline").value("游戏点卡 PlayStation Plus 12个月港服会员"));
+
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + "/products/" + saved.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.productCard.name").value("Steam $20 美区官方钱包充值兑换码"))
+                .andExpect(jsonPath("$.productCard.shortName").value("Steam $20"))
+                .andExpect(jsonPath("$.productCard.cardHeadline").value("Steam $20"));
+
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + "/products/" + fallbackProd.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.productCard.shortName").doesNotExist())
+                .andExpect(jsonPath("$.productCard.cardHeadline").value("游戏点卡 PlayStation Plus 12个月港服会员"));
+
+        // 3. 支持按出卡顺序、商品简称与发货留言关键词筛选，并支持 productTab=delivery 直链激活「发货设置」Tab
         mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB)
                         .param("cardDispatchMode", CardDispatchMode.LIFO.name())
                         .param("keyword", "redeemwalletcode"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Steam $20 充值码")))
+                .andExpect(content().string(containsString("Steam $20 美区官方钱包充值兑换码")))
+                .andExpect(content().string(containsString("简称: Steam $20")))
+                .andExpect(content().string(containsString("data-short-name=\"Steam $20\"")))
                 .andExpect(content().string(containsString("新卡先发")))
                 .andExpect(content().string(containsString("含发货留言")))
                 .andExpect(content().string(containsString("data-product-delivery-shortcut=\"true\"")));
@@ -280,7 +315,7 @@ class AdminDeliveryTabAndCardManagementTest {
         ), SettingKeyConstants.CATEGORY_PAYMENT);
 
         Category cat = productService.saveCategory(null, "流媒体专区", "🎬", "会员卡密", 1, true);
-        Product netflix = productService.saveProduct(null, cat.getId(), "Netflix 月卡", "🎬", "4K UHD",
+        Product netflix = productService.saveProduct(null, cat.getId(), "Netflix 1个月4K独享月卡", "NF 4K月卡", "🎬", "4K UHD",
                 new BigDecimal("15.00"), DeliveryType.AUTO_CARD, 0, 1, 10, 1, true);
         productService.saveProductDetail(netflix.getId(), ProductForm.ACCOUNT, "30天", "1个月",
                 CardDispatchMode.RANDOM, "请使用独立 Profile 观看");
@@ -449,6 +484,8 @@ class AdminDeliveryTabAndCardManagementTest {
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection());
 
+        Product restoredProduct = productService.getProduct(netflix.getId());
+        assertThat(restoredProduct.getShortName()).isEqualTo("NF 4K月卡");
         ProductDetail restoredDetail = productService.getProductDetail(netflix.getId());
         assertThat(restoredDetail.getEffectiveCardDispatchMode()).isEqualTo(CardDispatchMode.RANDOM);
         assertThat(restoredDetail.getDeliveryMessage()).isEqualTo("请使用独立 Profile 观看");

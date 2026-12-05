@@ -273,14 +273,16 @@ class LegacySchemaUpgradeIntegrationTest {
         assertThat(legacyCategory.getIcon()).isNull();
         assertThat(legacyCategory.getEffectiveIcon()).isEqualTo(ProductIconPreset.DEFAULT_CATEGORY_ICON);
 
-        // 验证 product.icon 列已补齐且历史商品回退展示默认图标 📦
+        // 验证 product.icon 与 product.short_name 列均已补齐，且历史商品回退展示默认图标 📦 与完整商品名称
         List<String> productColumns = jdbcTemplate.query(
                 "PRAGMA table_info(product)",
                 (rs, rowNum) -> rs.getString("name"));
-        assertThat(productColumns).contains("icon");
+        assertThat(productColumns).contains("icon", "short_name");
         Product legacyProduct = productRepository.findByName("历史既有商品").orElseThrow();
         assertThat(legacyProduct.getIcon()).isNull();
         assertThat(legacyProduct.getEffectiveIcon()).isEqualTo(ProductIconPreset.DEFAULT_ICON);
+        assertThat(legacyProduct.getShortName()).isNull();
+        assertThat(legacyProduct.getEffectiveShortName()).isEqualTo("历史既有商品");
 
         // 验证 card_key.note、product_detail 发货设置列与 store_order.delivery_message 列均已自动补齐
         List<String> cardColumns = jdbcTemplate.query(

@@ -5,7 +5,7 @@
         :icon="card.icon"
         :brand="card.cardBrand"
         :monogram="card.cardMonogram"
-        :headline="card.cardHeadline"
+        :headline="card.shortName || card.cardHeadline || card.name"
         :subtitle="card.cardSubtitle"
         :serial="card.cardSerial"
         :finish-class="card.finishClass"

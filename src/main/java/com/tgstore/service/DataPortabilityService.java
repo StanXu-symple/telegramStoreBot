@@ -82,12 +82,13 @@ public class DataPortabilityService {
 
     private static final String SQL_UPSERT_PRODUCT = """
             INSERT INTO product (
-                id, category_id, name, icon, description, price, delivery_type,
+                id, category_id, name, short_name, icon, description, price, delivery_type,
                 manual_stock, min_quantity, max_quantity, sort_order, enabled, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 category_id = excluded.category_id,
                 name = excluded.name,
+                short_name = excluded.short_name,
                 icon = excluded.icon,
                 description = excluded.description,
                 price = excluded.price,
@@ -327,6 +328,7 @@ public class DataPortabilityService {
                     p.getId(),
                     p.getCategoryId(),
                     p.getName(),
+                    p.getShortName(),
                     p.getIcon(),
                     p.getDescription(),
                     p.getPrice(),
@@ -377,6 +379,9 @@ public class DataPortabilityService {
             requiredCategoryIds.add(item.categoryId());
             if (item.name() == null || item.name().isBlank()) {
                 throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_NAME_REQUIRED);
+            }
+            if (item.shortName() != null && item.shortName().trim().length() > AdminViewConstants.MAX_PRODUCT_SHORT_NAME_LENGTH) {
+                throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_SHORT_NAME_TOO_LONG);
             }
             if (item.price() == null || item.price().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_PRICE_INVALID);
@@ -431,6 +436,8 @@ public class DataPortabilityService {
 
         for (ProductBackupItem item : items) {
             DeliveryType deliveryType = parseProductDeliveryType(item.deliveryType());
+            String normalizedShortName = (item.shortName() == null || item.shortName().isBlank())
+                    ? null : item.shortName().trim();
             String normalizedIcon = (item.icon() == null || item.icon().isBlank()) ? null : item.icon().trim();
             String exactDesc = item.description() == null ? SettingKeyConstants.EMPTY : item.description();
             int manualStock = (item.manualStock() == null || item.manualStock() < 0) ? 0 : item.manualStock();
@@ -446,6 +453,7 @@ public class DataPortabilityService {
                     item.id(),
                     item.categoryId(),
                     item.name(),
+                    normalizedShortName,
                     normalizedIcon,
                     exactDesc,
                     item.price(),
@@ -858,6 +866,7 @@ public class DataPortabilityService {
             Long id,
             Long categoryId,
             String name,
+            String shortName,
             String icon,
             String description,
             @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal price,

@@ -329,20 +329,7 @@ public class ProductService {
     }
 
     /**
-     * 新增或更新商品信息（兼容未传图标的调用：新建默认空图标，编辑保留原图标）。
-     *
-     * @param id           商品 ID（为空表示新增）
-     * @param categoryId   所属分类 ID
-     * @param name         商品名称
-     * @param description  商品描述
-     * @param price        商品单价
-     * @param deliveryType 发货方式（自动卡密 / 人工发货 / 供应商代发）
-     * @param manualStock  人工发货库存
-     * @param minQuantity  单次最小购买量
-     * @param maxQuantity  单次最大购买量
-     * @param sortOrder    排序权重
-     * @param enabled      是否上架
-     * @return 保存后的商品实体
+     * 新增或更新商品信息（兼容未传简称与图标的调用：新建默认空，编辑保留既有简称与图标）。
      */
     @Transactional
     public Product saveProduct(Long id,
@@ -356,21 +343,45 @@ public class ProductService {
                                Integer maxQuantity,
                                Integer sortOrder,
                                boolean enabled) {
-        String preservedIcon = id != null ? getProduct(id).getIcon() : null;
-        return saveProduct(id, categoryId, name, preservedIcon, description, price, deliveryType,
+        Product existing = id != null ? getProduct(id) : null;
+        String preservedShortName = existing != null ? existing.getShortName() : null;
+        String preservedIcon = existing != null ? existing.getIcon() : null;
+        return saveProduct(id, categoryId, name, preservedShortName, preservedIcon, description, price, deliveryType,
                 manualStock, minQuantity, maxQuantity, sortOrder, enabled);
     }
 
     /**
-     * 新增或更新商品信息（支持指定多元化商品图标）。
+     * 新增或更新商品信息（兼容未传商品简称的调用：新建默认空，编辑保留既有简称）。
+     */
+    @Transactional
+    public Product saveProduct(Long id,
+                               Long categoryId,
+                               String name,
+                               String icon,
+                               String description,
+                               BigDecimal price,
+                               DeliveryType deliveryType,
+                               Integer manualStock,
+                               Integer minQuantity,
+                               Integer maxQuantity,
+                               Integer sortOrder,
+                               boolean enabled) {
+        String preservedShortName = id != null ? getProduct(id).getShortName() : null;
+        return saveProduct(id, categoryId, name, preservedShortName, icon, description, price, deliveryType,
+                manualStock, minQuantity, maxQuantity, sortOrder, enabled);
+    }
+
+    /**
+     * 新增或更新商品信息（支持指定商品简称与多元化商品图标）。
      *
      * @param id           商品 ID（为空表示新增）
      * @param categoryId   所属分类 ID
-     * @param name         商品名称
+     * @param name         商品完整名称
+     * @param shortName    商品简称（可选，用于前台商城金属卡面主标题展示，空白表示使用商品名称）
      * @param icon         商品图标（可选 Emoji，空白表示使用默认图标 📦）
      * @param description  商品描述
      * @param price        商品单价
-     * @param deliveryType 发货方式（自动卡密 / 人工发货 / 供应商代发）
+     * @param deliveryType 发货方式
      * @param manualStock  人工发货库存
      * @param minQuantity  单次最小购买量
      * @param maxQuantity  单次最大购买量
@@ -382,6 +393,7 @@ public class ProductService {
     public Product saveProduct(Long id,
                                Long categoryId,
                                String name,
+                               String shortName,
                                String icon,
                                String description,
                                BigDecimal price,
@@ -400,6 +412,7 @@ public class ProductService {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_PRICE_INVALID);
         }
+        String normalizedShortName = normalizeShortName(shortName);
         String normalizedIcon = normalizeIcon(icon, MessageConstants.ERR_PRODUCT_ICON_TOO_LONG);
         // 供应商代发与人工发货共用人工库存计数；其余情况一律按卡密自动发货处理
         DeliveryType actualType = (deliveryType == DeliveryType.MANUAL || deliveryType == DeliveryType.SUPPLIER)
@@ -416,6 +429,7 @@ public class ProductService {
         String normalizedDesc = normalizeDescription(description);
         product.setCategoryId(categoryId);
         product.setName(name.trim());
+        product.setShortName(normalizedShortName);
         product.setIcon(normalizedIcon);
         product.setDescription(normalizedDesc);
         product.setPrice(price);
@@ -921,6 +935,20 @@ public class ProductService {
     }
 
     /**
+     * 规范化并校验商品简称输入：空白返回 null（前台自动回退使用商品名称），超长抛出提示异常。
+     */
+    private String normalizeShortName(String shortName) {
+        if (shortName == null || shortName.isBlank()) {
+            return null;
+        }
+        String trimmed = shortName.trim();
+        if (trimmed.length() > AdminViewConstants.MAX_PRODUCT_SHORT_NAME_LENGTH) {
+            throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_SHORT_NAME_TOO_LONG);
+        }
+        return trimmed;
+    }
+
+    /**
      * 规范化并校验商品/分类图标输入：空白返回 null（前端与机器人端回退默认图标），超长则抛出指定提示异常。
      */
     private String normalizeIcon(String icon, String errorMessage) {
@@ -1002,6 +1030,7 @@ public class ProductService {
      */
     private boolean matchesProductKeyword(Product product, ProductDetail detail, String normalizedKeyword) {
         if (containsIgnoreCase(product.getName(), normalizedKeyword)
+                || containsIgnoreCase(product.getShortName(), normalizedKeyword)
                 || containsIgnoreCase(product.getDescription(), normalizedKeyword)) {
             return true;
         }

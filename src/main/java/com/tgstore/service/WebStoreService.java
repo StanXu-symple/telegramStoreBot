@@ -959,7 +959,7 @@ public class WebStoreService {
         String catName = category.getName() == null ? SettingKeyConstants.EMPTY : category.getName().trim();
         String cardBrand = catName.toUpperCase(Locale.ROOT);
         String cardMonogram = extractMonogram(catName);
-        String cardHeadline = buildCardHeadline(product.getName(), catName);
+        String cardHeadline = buildCardHeadline(product);
         String cardSubtitle = buildCardSubtitle(product, detail);
         String cardSerial = ShopViewConstants.CARD_SERIAL_MASK_PREFIX
                 + String.format(ShopViewConstants.CARD_SERIAL_NUMBER_FMT, product.getId() % 10000);
@@ -1012,24 +1012,12 @@ public class WebStoreService {
         return ShopViewConstants.DEFAULT_CARD_MONOGRAM;
     }
 
-    private String buildCardHeadline(String productName, String categoryName) {
-        if (productName == null || productName.isBlank()) {
-            return categoryName;
-        }
-        String cleaned = productName.trim();
-        // 若商品名前缀刚好重复分类名（忽略空格与大小写），提炼后面的核心型号词展示在卡面正中
-        if (categoryName != null && !categoryName.isBlank()
-                && cleaned.length() > categoryName.length() + 1
-                && cleaned.toLowerCase(Locale.ROOT).startsWith(categoryName.toLowerCase(Locale.ROOT))) {
-            String rest = cleaned.substring(categoryName.length()).trim();
-            if (!rest.isEmpty()) {
-                cleaned = rest;
-            }
-        }
-        if (cleaned.length() > ShopViewConstants.CARD_HEADLINE_MAX_LEN) {
-            return cleaned.substring(0, ShopViewConstants.CARD_HEADLINE_MAX_LEN) + ShopViewConstants.ELLIPSIS;
-        }
-        return cleaned;
+    /**
+     * 计算商城 1.586:1 实体金属卡正中主标题（gt-bank-headline）：
+     * 优先展示商品简称；若商品简称为空则直接回退展示商品名称。
+     */
+    private String buildCardHeadline(Product product) {
+        return product.getEffectiveShortName();
     }
 
     private String buildCardSubtitle(Product product, ProductDetail detail) {

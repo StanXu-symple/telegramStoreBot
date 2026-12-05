@@ -494,6 +494,7 @@
         var submitBtn = document.getElementById('productSubmitBtn');
         var productIconPicker = document.getElementById('productIconPicker');
         var productForm = document.getElementById('productModalForm');
+        var shortNameEl = document.getElementById('prodFieldShortName');
         var deliveryTypeEl = document.getElementById('prodFieldDeliveryType');
         var dispatchModeEl = document.getElementById('prodFieldCardDispatchMode');
         var deliveryMsgEl = document.getElementById('prodFieldDeliveryMessage');
@@ -508,6 +509,9 @@
             document.getElementById('prodFieldId').value = id;
             document.getElementById('prodFieldCategoryId').value = readAttr(trigger, 'data-category-id');
             document.getElementById('prodFieldName').value = readAttr(trigger, 'data-name');
+            if (shortNameEl) {
+                shortNameEl.value = readAttr(trigger, 'data-short-name');
+            }
             var editIcon = readAttr(trigger, 'data-icon');
             document.getElementById('prodFieldIcon').value = editIcon;
             document.getElementById('prodFieldPrice').value = readAttr(trigger, 'data-price');
@@ -550,6 +554,9 @@
             var selectedCat = readAttr(trigger, 'data-default-category-id');
             document.getElementById('prodFieldCategoryId').value = selectedCat || '';
             document.getElementById('prodFieldName').value = '';
+            if (shortNameEl) {
+                shortNameEl.value = '';
+            }
             document.getElementById('prodFieldIcon').value = '';
             document.getElementById('prodFieldPrice').value = '';
             if (deliveryTypeEl) {

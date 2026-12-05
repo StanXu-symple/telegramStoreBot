@@ -63,6 +63,7 @@ public class SqliteSchemaMigrator implements BeanPostProcessor {
             migrateStoreOrderTestOrderColumn(connection);
             migrateCategoryIconColumn(connection);
             migrateProductIconColumn(connection);
+            migrateProductShortNameColumn(connection);
             migrateCardKeyNoteColumn(connection);
             migrateProductDetailDeliveryColumns(connection);
             migrateStoreOrderDeliveryMessageColumn(connection);
@@ -172,6 +173,25 @@ public class SqliteSchemaMigrator implements BeanPostProcessor {
             log.info("已为历史数据库补加 {}.{} 列",
                     SchemaMigrationConstants.TABLE_PRODUCT,
                     SchemaMigrationConstants.COL_ICON);
+        }
+    }
+
+    /**
+     * 幂等迁移：为历史 {@code product} 表补加 {@code short_name} 列，用于存储前台金属卡面展示的商品简称。
+     *
+     * @param connection SQLite JDBC 连接
+     * @throws SQLException 执行 DDL 失败时抛出
+     */
+    private void migrateProductShortNameColumn(Connection connection) throws SQLException {
+        Set<String> columns = loadExistingColumns(connection, SchemaMigrationConstants.TABLE_PRODUCT);
+        if (columns.isEmpty() || columns.contains(SchemaMigrationConstants.COL_SHORT_NAME)) {
+            return;
+        }
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute(SchemaMigrationConstants.SQL_ALTER_PRODUCT_SHORT_NAME);
+            log.info("已为历史数据库补加 {}.{} 列",
+                    SchemaMigrationConstants.TABLE_PRODUCT,
+                    SchemaMigrationConstants.COL_SHORT_NAME);
         }
     }
 
