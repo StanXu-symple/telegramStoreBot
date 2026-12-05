@@ -693,4 +693,104 @@ class AdminStandardPagesIntegrationTest {
         assertThat(tgHtml).contains("&lt;script&gt;alert(1)&lt;/script&gt;");
         assertThat(tgHtml).doesNotContain("<script>");
     }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void announcementsModalSplitsBasicAndMarkdownTabsAndSyncsAcrossShopAndTelegramBroadcast() throws Exception {
+        String mdContent = """
+                ## 限时补货通知
+                - **ChatGPT Plus 独享月卡**：现货 50 张
+                - ==全场秒发==，支持余额抵扣
+                - [x] 已开启自动发卡
+
+                > [!IMPORTANT]
+                > 遇到问题请提交工单。<img src=x onerror=alert(1)>
+                """;
+
+        // 1. 通过公告保存接口提交 Markdown 正文（含 CRLF 换行）
+        mockMvc.perform(post(ApiPathConstants.ADMIN_ANNOUNCEMENTS + ApiPathConstants.ANNOUNCEMENT_SAVE_SUB)
+                        .with(csrf())
+                        .param("type", AnnouncementType.RESTOCK.name())
+                        .param("title", "周末大批补货 <VIP>")
+                        .param("content", mdContent.replace("\n", "\r\n")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_ANNOUNCEMENTS));
+
+        Announcement savedAnn = announcementService.listAllAnnouncements().get(0);
+        assertThat(savedAnn.getContent()).doesNotContain("\r");
+        assertThat(savedAnn.getContent()).contains("## 限时补货通知", "==全场秒发==");
+
+        // 2. 管理端公告页包含「基本信息 / 公告正文」双 Tab、Markdown 预览工作台及去语法摘要
+        mockMvc.perform(get(ApiPathConstants.ADMIN_ANNOUNCEMENTS))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-tab-group=\"announcementModal\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"basic\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"detail\"")))
+                .andExpect(content().string(containsString("id=\"annTyporaWorkbench\"")))
+                .andExpect(content().string(containsString("id=\"annContentPreview\"")))
+                .andExpect(content().string(containsString("限时补货通知 · ChatGPT Plus 独享月卡：现货 50 张")));
+
+        // 3. 携带 editId 与 annTab=detail 直链访问时自动激活「公告正文」Tab
+        mockMvc.perform(get(ApiPathConstants.ADMIN_ANNOUNCEMENTS)
+                        .param("editId", String.valueOf(savedAnn.getId()))
+                        .param("annTab", AdminViewConstants.PRODUCT_TAB_DETAIL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-auto-open=\"true\"")))
+                .andExpect(content().string(containsString("已填写")));
+
+        // 4. Web 前台商城公告接口与全局初始化接口同时返回 Markdown 原文 content 与纯文本摘要 summary
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_ANNOUNCEMENTS_SUB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.announcements[0].content", containsString("## 限时补货通知")))
+                .andExpect(jsonPath("$.announcements[0].summary", containsString("限时补货通知 · ChatGPT Plus 独享月卡：现货 50 张")));
+
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + ApiPathConstants.SHOP_BOOTSTRAP_SUB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinnedNotice.content", containsString("==全场秒发==")))
+                .andExpect(jsonPath("$.pinnedNotice.summary", containsString("限时补货通知")));
+
+        // 5. Telegram 端查看公告详情及后台一键广播均安全渲染 HTML 并彻底转义危险标签
+        reset(telegramApiClient);
+        when(telegramApiClient.editMessageText(eq(880033L), eq(66L), any(), any()))
+                .thenReturn(new TelegramDtos.TelegramApiResponse(true, null, null, null));
+
+        TelegramDtos.Update newsCallback = new TelegramDtos.Update(
+                9003L,
+                null,
+                new TelegramDtos.CallbackQuery(
+                        "cb-news-md",
+                        new TelegramDtos.TgApiUser(880033L, "news_reader", "News", "Reader"),
+                        new TelegramDtos.Message(
+                                66L,
+                                null,
+                                new TelegramDtos.Chat(880033L, "private"),
+                                null,
+                                null,
+                                null
+                        ),
+                        "news:" + savedAnn.getId()
+                )
+        );
+        telegramBotUpdateService.handleUpdate(newsCallback);
+
+        ArgumentCaptor<String> detailCaptor = ArgumentCaptor.forClass(String.class);
+        verify(telegramApiClient).editMessageText(eq(880033L), eq(66L), detailCaptor.capture(), any());
+        String tgDetail = detailCaptor.getValue();
+        assertThat(tgDetail).contains("<b>周末大批补货 &lt;VIP&gt;</b>");
+        assertThat(tgDetail).contains("<b>限时补货通知</b>");
+        assertThat(tgDetail).contains("<u>全场秒发</u>");
+        assertThat(tgDetail).contains("✅ 已开启自动发卡");
+        assertThat(tgDetail).contains("&lt;img src=x onerror=alert(1)&gt;");
+        assertThat(tgDetail).doesNotContain("<img");
+
+        reset(telegramApiClient);
+        int sent = announcementService.broadcast(savedAnn);
+        assertThat(sent).isGreaterThanOrEqualTo(1);
+        ArgumentCaptor<String> broadcastCaptor = ArgumentCaptor.forClass(String.class);
+        verify(telegramApiClient, atLeastOnce()).notifyUser(eq(880033L), broadcastCaptor.capture());
+        String broadcastHtml = broadcastCaptor.getValue();
+        assertThat(broadcastHtml).contains("<b>周末大批补货 &lt;VIP&gt;</b>");
+        assertThat(broadcastHtml).contains("<b>ChatGPT Plus 独享月卡</b>");
+        assertThat(broadcastHtml).doesNotContain("<img");
+    }
 }

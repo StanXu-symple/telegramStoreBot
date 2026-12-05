@@ -184,7 +184,7 @@
               <span>{{ ann.dateShort }}</span>
             </div>
             <h3 class="gt-news-title">{{ ann.title }}</h3>
-            <p class="gt-news-excerpt">{{ ann.content }}</p>
+            <p class="gt-news-excerpt">{{ ann.summary || ann.content }}</p>
             <span class="gt-news-more">阅读详情 &gt;</span>
           </RouterLink>
         </div>

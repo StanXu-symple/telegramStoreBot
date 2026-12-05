@@ -777,7 +777,9 @@ public class TelegramBotUpdateService {
         if (announcement.getCreatedAt() != null) {
             sb.append(announcement.getCreatedAt().format(TIME_FMT));
         }
-        sb.append("\n\n").append(esc(announcement.getContent()));
+        String renderedContent = TelegramTextUtil.renderMarkdownToTelegramHtml(
+                announcement.getContent(), OrderConstants.TG_ANNOUNCEMENT_MAX_LENGTH);
+        sb.append("\n\n").append(renderedContent);
         List<List<InlineKeyboardButton>> rows = List.of(
                 List.of(InlineKeyboardButton.callback(MessageConstants.BTN_NEWS, TelegramCallbackConstants.MENU_NEWS)),
                 List.of(InlineKeyboardButton.callback(MessageConstants.BTN_BACK_HOME, TelegramCallbackConstants.MENU_HOME))

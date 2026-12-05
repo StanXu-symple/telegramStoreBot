@@ -44,6 +44,7 @@ public class AdminAnnouncementController {
      * @param type          可选公告类型筛选
      * @param publishStatus 可选推送状态筛选（PUBLISHED / UNPUBLISHED）
      * @param editId        可选待编辑公告 ID（兼容直链进入后自动弹出编辑弹框）
+     * @param annTab        可选公告弹框默认激活 Tab（basic 基本信息 / detail 公告正文）
      * @param model         视图模型
      * @return 公告页模板名
      */
@@ -52,12 +53,18 @@ public class AdminAnnouncementController {
                                     @RequestParam(required = false) AnnouncementType type,
                                     @RequestParam(required = false) String publishStatus,
                                     @RequestParam(required = false) Long editId,
+                                    @RequestParam(required = false) String annTab,
                                     Model model) {
         List<Announcement> allAnnouncements = announcementService.listAllAnnouncements();
         List<Announcement> filteredAnnouncements = announcementService.searchAnnouncements(keyword, type, publishStatus);
         Announcement editing = editId != null ? announcementService.getById(editId) : null;
+        String activeAnnTab = AdminViewConstants.PRODUCT_TAB_DETAIL.equalsIgnoreCase(annTab)
+                ? AdminViewConstants.PRODUCT_TAB_DETAIL
+                : AdminViewConstants.PRODUCT_TAB_BASIC;
 
         model.addAttribute(AdminViewConstants.ATTR_ANNOUNCEMENTS, filteredAnnouncements);
+        model.addAttribute(AdminViewConstants.ATTR_ANNOUNCEMENT_SUMMARY_MAP,
+                announcementService.getAnnouncementSummaryMap(filteredAnnouncements));
         model.addAttribute(AdminViewConstants.ATTR_TOTAL_COUNT, allAnnouncements.size());
         model.addAttribute(AdminViewConstants.ATTR_ANNOUNCEMENT_TYPES, AnnouncementType.values());
         model.addAttribute(AdminViewConstants.ATTR_KEYWORD, keyword == null ? SettingKeyConstants.EMPTY : keyword.trim());
@@ -66,6 +73,7 @@ public class AdminAnnouncementController {
                 publishStatus == null ? SettingKeyConstants.EMPTY : publishStatus.trim().toUpperCase(Locale.ROOT));
         model.addAttribute(AdminViewConstants.ATTR_EDITING, editing != null ? editing : new Announcement());
         model.addAttribute(AdminViewConstants.ATTR_OPEN_EDIT_MODAL, editing != null);
+        model.addAttribute(AdminViewConstants.ATTR_ACTIVE_ANNOUNCEMENT_TAB, activeAnnTab);
         return AdminViewConstants.VIEW_ANNOUNCEMENTS;
     }
 

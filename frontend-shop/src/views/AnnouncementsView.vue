@@ -26,14 +26,18 @@
       </button>
     </div>
 
-    <div v-if="items.length > 0" style="display: flex; flex-direction: column; gap: 16px; margin-top: 8px;">
-      <article v-for="ann in items" :key="ann.id" class="gt-panel" style="margin-bottom: 0;">
+    <div v-if="items.length > 0" style="display: flex; flex-direction: column; gap: 18px; margin-top: 8px;">
+      <article v-for="ann in items" :key="ann.id" :id="`ann-${ann.id}`" class="gt-panel" style="margin-bottom: 0;">
         <div class="gt-news-meta">
           <span class="gt-pill-badge">{{ ann.typeLabel }}</span>
           <span>{{ ann.createdAt }}</span>
         </div>
-        <h2 class="gt-serif" style="margin: 0 0 10px; font-size: 20px;">{{ ann.title }}</h2>
-        <div style="white-space: pre-line; color: var(--ink-2); line-height: 1.75;">{{ ann.content }}</div>
+        <h2 class="gt-serif" style="margin: 0 0 14px; font-size: 21px;">{{ ann.title }}</h2>
+        <div
+          class="gt-typora gt-typora--announcement"
+          @click="handleMarkdownClick"
+          v-html="renderTyporaMarkdown(ann.content)"
+        ></div>
       </article>
     </div>
 
@@ -44,9 +48,11 @@
 </template>
 
 <script setup>
-// 商城公告动态列表视图组件
+// 商城公告动态列表视图组件（支持 Markdown / Typora 富排版正文渲染与代码块一键复制）
 import { ref, onMounted } from 'vue'
 import { shopApi } from '../api/shop'
+import { copyToClipboard } from '../stores/shopState'
+import { renderTyporaMarkdown } from '../utils/typoraMarkdown'
 
 const loading = ref(true)
 const selectedType = ref('')
@@ -67,6 +73,27 @@ async function fetchAnnouncements(type = '') {
 function selectType(code) {
   selectedType.value = code
   fetchAnnouncements(code)
+}
+
+function handleMarkdownClick(event) {
+  const copyBtn = event.target.closest('[data-md-copy]')
+  if (copyBtn) {
+    const block = copyBtn.closest('.gt-md-codeblock')
+    const codeEl = block ? block.querySelector('code') : null
+    if (codeEl && codeEl.textContent) {
+      copyToClipboard(codeEl.textContent, '代码内容已复制')
+    }
+    return
+  }
+  const anchorLink = event.target.closest('[data-md-anchor]')
+  if (anchorLink) {
+    event.preventDefault()
+    const targetId = anchorLink.getAttribute('data-md-anchor')
+    const headingEl = targetId ? document.getElementById(targetId) : null
+    if (headingEl) {
+      headingEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 }
 
 onMounted(() => fetchAnnouncements(''))

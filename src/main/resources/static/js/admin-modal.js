@@ -243,7 +243,7 @@
     }
 
     /**
-     * 标准商品详情 Typora 模板文案（供管理员在「商品详情」Tab 一键初始化结构化介绍）。
+     * 标准商品详情 Typora 模板文案（供管理员在商品「商品详情」Tab 一键初始化结构化介绍）。
      */
     var DEFAULT_PRODUCT_TYPORA_TEMPLATE = [
         '## ✨ 商品核心权益',
@@ -268,13 +268,42 @@
     ].join('\n');
 
     /**
-     * 刷新商品弹框「商品详情」Tab 的 Typora 解析预览、字数统计及顶部徽标状态。
+     * 标准商城公告 Markdown 模板文案（供管理员在公告「公告正文」Tab 一键初始化上新/闪购动态）。
      */
-    function refreshProductMarkdownPreview() {
-        var textarea = document.getElementById('prodFieldDescription');
-        var previewEl = document.getElementById('prodDetailPreview');
-        var statsEl = document.getElementById('typoraStatsText');
-        var badgeEl = document.getElementById('prodDetailStatusBadge');
+    var DEFAULT_ANNOUNCEMENT_MARKDOWN_TEMPLATE = [
+        '## 🔥 动态核心亮点',
+        '- **热门会员大批补货**：库存充足，支持钱包余额与多链即时结算',
+        '- ==限时特惠福利同步开启==，自动发卡商品付款即刻提取',
+        '',
+        '## 📋 本期上新与调价清单',
+        '| 商品名称 | 规格说明 | 当前状态 |',
+        '| :--- | :--- | :---: |',
+        '| ChatGPT Plus 独享卡 | 1 个月 · 全额质保 | 现货秒发 |',
+        '| Claude Pro 会员号 | 独立账号 · 稳定直连 | 已补货 |',
+        '',
+        '> [!TIP]',
+        '> 登录商城「个人中心 · 我的订单」可随时回查历史卡密；如有疑问请提交工单或联系在线客服。'
+    ].join('\n');
+
+    /**
+     * 刷新指定 Markdown / Typora 工作台容器内的实时解析预览、字数统计与关联 Tab 徽标。
+     *
+     * @param {HTMLElement|null} workbenchEl .typora-workbench 容器元素
+     */
+    function refreshWorkbenchPreview(workbenchEl) {
+        if (!workbenchEl) {
+            return;
+        }
+        var textarea = workbenchEl.querySelector('.typora-textarea');
+        var previewEl = workbenchEl.querySelector('.typora-preview-body');
+        var statsEl = workbenchEl.querySelector('[data-md-stats]') || document.getElementById('typoraStatsText');
+        var kind = readAttr(workbenchEl, 'data-workbench-kind') || 'product';
+        var badgeId = readAttr(workbenchEl, 'data-badge-id')
+            || (kind === 'announcement' ? 'annDetailStatusBadge' : 'prodDetailStatusBadge');
+        var emptyBadgeText = readAttr(workbenchEl, 'data-empty-badge-text')
+            || (kind === 'announcement' ? 'Markdown 必填' : 'Typora 格式');
+        var badgeEl = badgeId ? document.getElementById(badgeId) : null;
+
         if (!textarea || !previewEl) {
             return;
         }
@@ -282,7 +311,7 @@
         var hasContent = raw.trim().length > 0;
 
         if (badgeEl) {
-            badgeEl.textContent = hasContent ? '已填写' : 'Typora 格式';
+            badgeEl.textContent = hasContent ? '已填写' : emptyBadgeText;
             badgeEl.className = hasContent ? 'tab-badge-filled' : 'tab-badge-muted';
         }
 
@@ -293,6 +322,13 @@
             }
             if (hasContent) {
                 previewEl.innerHTML = window.TyporaMarkdown.render(raw, { classPrefix: 'md' });
+            } else if (kind === 'announcement') {
+                previewEl.innerHTML =
+                    '<div class="typora-empty-preview">' +
+                        '<div class="typora-empty-title">公告 Markdown 实时预览区</div>' +
+                        '<p>在左侧编写或粘贴 Markdown 格式公告正文，此处将实时渲染标题、价格表格、重点高亮与提示框效果。</p>' +
+                        '<p class="muted">保存后将在前台「公告动态」页、首页置顶购物提示弹窗及 Telegram 广播消息中同步生效。</p>' +
+                    '</div>';
             } else {
                 previewEl.innerHTML =
                     '<div class="typora-empty-preview">' +
@@ -307,34 +343,40 @@
     }
 
     /**
-     * 切换商品详情 Typora 工作台的视图模式（split 分栏预览 / edit 仅编辑 / preview 仅预览）。
+     * 切换指定 Markdown 工作台的视图模式（split 分栏预览 / edit 仅编辑 / preview 仅预览）。
      */
-    function setTyporaEditorViewMode(mode) {
-        var workbench = document.getElementById('typoraWorkbench');
-        if (!workbench || !mode) {
+    function setWorkbenchViewMode(workbenchEl, mode) {
+        if (!workbenchEl || !mode) {
             return;
         }
-        workbench.setAttribute('data-editor-mode', mode);
-        var modeBtns = workbench.querySelectorAll('[data-md-view]');
+        workbenchEl.setAttribute('data-editor-mode', mode);
+        var modeBtns = workbenchEl.querySelectorAll('[data-md-view]');
         modeBtns.forEach(function (btn) {
             btn.classList.toggle('is-active', readAttr(btn, 'data-md-view') === mode);
         });
-        refreshProductMarkdownPreview();
+        refreshWorkbenchPreview(workbenchEl);
     }
 
     /**
-     * 在商品详情文本框当前光标或选区处包裹/插入指定 Typora 语法片段，并刷新实时预览。
+     * 在指定工作台的 Markdown 文本框当前光标或选区处包裹/插入指定语法片段，并刷新实时预览。
      */
-    function applyTyporaToolbarAction(action) {
-        var textarea = document.getElementById('prodFieldDescription');
-        if (!textarea || !action) {
+    function applyWorkbenchToolbarAction(workbenchEl, action) {
+        if (!workbenchEl || !action) {
+            return;
+        }
+        var textarea = workbenchEl.querySelector('.typora-textarea');
+        if (!textarea) {
             return;
         }
         // 若当前处于纯预览视图，点击工具栏自动切回分栏预览以便编辑
-        var workbench = document.getElementById('typoraWorkbench');
-        if (workbench && readAttr(workbench, 'data-editor-mode') === 'preview') {
-            setTyporaEditorViewMode('split');
+        if (readAttr(workbenchEl, 'data-editor-mode') === 'preview') {
+            setWorkbenchViewMode(workbenchEl, 'split');
         }
+
+        var kind = readAttr(workbenchEl, 'data-workbench-kind') || 'product';
+        var templateText = kind === 'announcement'
+            ? DEFAULT_ANNOUNCEMENT_MARKDOWN_TEMPLATE
+            : DEFAULT_PRODUCT_TYPORA_TEMPLATE;
 
         var start = textarea.selectionStart || 0;
         var end = textarea.selectionEnd || 0;
@@ -345,12 +387,12 @@
 
         if (action === 'template') {
             if (!val.trim()) {
-                textarea.value = DEFAULT_PRODUCT_TYPORA_TEMPLATE;
+                textarea.value = templateText;
             } else {
-                textarea.value = val.replace(/\s*$/, '\n\n') + DEFAULT_PRODUCT_TYPORA_TEMPLATE;
+                textarea.value = val.replace(/\s*$/, '\n\n') + templateText;
             }
             textarea.focus();
-            refreshProductMarkdownPreview();
+            refreshWorkbenchPreview(workbenchEl);
             return;
         }
 
@@ -390,7 +432,7 @@
             case 'code':
                 prefix = '`';
                 suffix = '`';
-                fallback = '兑换指令或格式';
+                fallback = '代码或关键词';
                 break;
             case 'ul':
                 prefix = lineLead + '- ';
@@ -398,26 +440,26 @@
                 break;
             case 'task':
                 prefix = lineLead + '- [x] ';
-                fallback = '支持权益项';
+                fallback = '已完成/支持项';
                 break;
             case 'callout':
                 prefix = lineLead + '> [!TIP]\n> ';
-                fallback = '在此填写温馨提示或售后注意事项';
+                fallback = '在此填写温馨提示或重要注意事项';
                 break;
             case 'table':
-                prefix = lineLead + '| 规格项目 | 参数说明 |\n| :--- | :--- |\n| ';
-                suffix = ' | 详细参数 |\n';
-                fallback = '账号类型';
+                prefix = lineLead + '| 项目 | 详细说明 |\n| :--- | :--- |\n| ';
+                suffix = ' | 内容详情 |\n';
+                fallback = '名称或规格';
                 break;
             case 'codeblock':
                 prefix = lineLead + '```text\n';
                 suffix = '\n```\n';
-                fallback = '示例格式或激活步骤';
+                fallback = '示例内容或说明';
                 break;
             case 'link':
                 prefix = '[';
                 suffix = '](https://example.com)';
-                fallback = '官方说明链接';
+                fallback = '链接说明文字';
                 break;
             case 'hr':
                 prefix = lineLead + '\n---\n';
@@ -434,7 +476,7 @@
         var selStart = start + prefix.length;
         var selEnd = selStart + body.length;
         textarea.setSelectionRange(selStart, selEnd);
-        refreshProductMarkdownPreview();
+        refreshWorkbenchPreview(workbenchEl);
     }
 
     /**
@@ -505,25 +547,32 @@
         if (productForm) {
             activateTab(productForm, initialTab, false);
         }
-        setTyporaEditorViewMode('split');
+        var prodWorkbench = document.getElementById('typoraWorkbench');
+        setWorkbenchViewMode(prodWorkbench, 'split');
         syncProductDeliveryHint();
-        refreshProductMarkdownPreview();
+        refreshWorkbenchPreview(prodWorkbench);
         openModal(modal);
     }
 
     /**
-     * 打开公告新建/编辑弹框并回填类型、标题与正文。
+     * 打开公告新建/编辑弹框并回填类型、标题与 Markdown 正文预览。
+     *
+     * @param {HTMLElement} trigger      触发按钮
+     * @param {string} [overrideTabName] 可选强制打开的目标 Tab（basic / detail）
      */
-    function handleAnnouncementModalTrigger(trigger) {
+    function handleAnnouncementModalTrigger(trigger, overrideTabName) {
         var modal = document.getElementById('announcementModal');
         if (!modal) {
             return;
         }
         var mode = readAttr(trigger, 'data-mode') || 'create';
         var id = readAttr(trigger, 'data-id');
+        var initialTab = overrideTabName || readAttr(trigger, 'data-initial-tab') || 'basic';
 
         var titleEl = document.getElementById('announcementModalTitle');
         var submitBtn = document.getElementById('announcementSubmitBtn');
+        var annForm = document.getElementById('announcementModalForm');
+        var annWorkbench = document.getElementById('annTyporaWorkbench');
 
         if (mode === 'edit' && id) {
             titleEl.textContent = '编辑公告 #' + id;
@@ -541,6 +590,11 @@
             document.getElementById('annFieldContent').value = '';
         }
 
+        if (annForm) {
+            activateTab(annForm, initialTab, false);
+        }
+        setWorkbenchViewMode(annWorkbench, 'split');
+        refreshWorkbenchPreview(annWorkbench);
         openModal(modal);
     }
 
@@ -615,19 +669,19 @@
                 return;
             }
 
-            // 商品详情 Typora 快捷工具栏按钮
+            // 通用 Markdown / Typora 快捷工具栏按钮（兼容商品详情与公告正文工作台）
             var mdActionBtn = event.target.closest('[data-md-action]');
             if (mdActionBtn) {
                 event.preventDefault();
-                applyTyporaToolbarAction(readAttr(mdActionBtn, 'data-md-action'));
+                applyWorkbenchToolbarAction(mdActionBtn.closest('.typora-workbench'), readAttr(mdActionBtn, 'data-md-action'));
                 return;
             }
 
-            // 商品详情 Typora 视图切换按钮（分栏预览 / 仅编辑 / 预览效果）
+            // 通用 Markdown / Typora 视图切换按钮（分栏预览 / 仅编辑 / 预览效果）
             var mdViewBtn = event.target.closest('[data-md-view]');
             if (mdViewBtn) {
                 event.preventDefault();
-                setTyporaEditorViewMode(readAttr(mdViewBtn, 'data-md-view'));
+                setWorkbenchViewMode(mdViewBtn.closest('.typora-workbench'), readAttr(mdViewBtn, 'data-md-view'));
                 return;
             }
 
@@ -635,6 +689,18 @@
             if (announcementTrigger) {
                 event.preventDefault();
                 handleAnnouncementModalTrigger(announcementTrigger);
+                return;
+            }
+
+            // 公告列表行「公告正文」快捷按钮：复用同行编辑数据源并直接定位至「公告正文」Tab
+            var announcementDetailShortcut = event.target.closest('[data-announcement-detail-shortcut]');
+            if (announcementDetailShortcut) {
+                event.preventDefault();
+                var annRow = announcementDetailShortcut.closest('tr');
+                var annEditTrigger = annRow ? annRow.querySelector('[data-announcement-modal-trigger][data-mode="edit"]') : null;
+                if (annEditTrigger) {
+                    handleAnnouncementModalTrigger(annEditTrigger, 'detail');
+                }
                 return;
             }
 
@@ -681,15 +747,18 @@
                 return;
             }
 
-            // 通用分 Tab 切换（支持设置页主 Tab、支付子 Tab 与商品弹框双 Tab 独立切换）
+            // 通用分 Tab 切换（支持设置页主 Tab、支付子 Tab、商品弹框双 Tab 与公告弹框双 Tab 独立切换）
             var tabTrigger = event.target.closest('[data-tab-target]');
             if (tabTrigger) {
                 event.preventDefault();
                 var tabGroup = tabTrigger.closest('[data-tab-group]');
                 var nextTab = readAttr(tabTrigger, 'data-tab-target');
                 activateTab(tabGroup, nextTab, true);
-                if (tabGroup && readAttr(tabGroup, 'data-tab-group') === 'productModal' && nextTab === 'detail') {
-                    refreshProductMarkdownPreview();
+                if (tabGroup && nextTab === 'detail') {
+                    var innerWorkbench = tabGroup.querySelector('.typora-workbench');
+                    if (innerWorkbench) {
+                        refreshWorkbenchPreview(innerWorkbench);
+                    }
                 }
             }
         });
@@ -738,48 +807,61 @@
             syncProductDeliveryHint();
         }
 
-        // 监听商品详情 Typora 文本框输入与快捷键（实时解析预览 + Tab 缩进 + Ctrl/Cmd+B/I）
-        var prodDescInput = document.getElementById('prodFieldDescription');
-        if (prodDescInput) {
-            prodDescInput.addEventListener('input', refreshProductMarkdownPreview);
-            prodDescInput.addEventListener('keydown', function (e) {
+        // 监听所有 Markdown / Typora 工作台输入框输入与快捷键（实时解析预览 + Tab 缩进 + Ctrl/Cmd+B/I）
+        var workbenches = document.querySelectorAll('.typora-workbench');
+        workbenches.forEach(function (wb) {
+            var mdInput = wb.querySelector('.typora-textarea');
+            if (!mdInput) {
+                return;
+            }
+            mdInput.addEventListener('input', function () {
+                refreshWorkbenchPreview(wb);
+            });
+            mdInput.addEventListener('keydown', function (e) {
                 if (e.key === 'Tab') {
                     e.preventDefault();
-                    var s = prodDescInput.selectionStart || 0;
-                    var endPos = prodDescInput.selectionEnd || 0;
-                    var v = prodDescInput.value || '';
-                    prodDescInput.value = v.substring(0, s) + '  ' + v.substring(endPos);
-                    prodDescInput.setSelectionRange(s + 2, s + 2);
-                    refreshProductMarkdownPreview();
+                    var s = mdInput.selectionStart || 0;
+                    var endPos = mdInput.selectionEnd || 0;
+                    var v = mdInput.value || '';
+                    mdInput.value = v.substring(0, s) + '  ' + v.substring(endPos);
+                    mdInput.setSelectionRange(s + 2, s + 2);
+                    refreshWorkbenchPreview(wb);
                 } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
                     e.preventDefault();
-                    applyTyporaToolbarAction('bold');
+                    applyWorkbenchToolbarAction(wb, 'bold');
                 } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
                     e.preventDefault();
-                    applyTyporaToolbarAction('italic');
+                    applyWorkbenchToolbarAction(wb, 'italic');
                 }
             });
-            refreshProductMarkdownPreview();
-        }
+            refreshWorkbenchPreview(wb);
+        });
 
-        // 跨 Tab 必填校验守护：当管理员停留在「商品详情」Tab 点击保存而「基本信息」有必填项未填时，自动切回「基本信息」展示校验提示
-        var productSubmitBtn = document.getElementById('productSubmitBtn');
-        var productModalForm = document.getElementById('productModalForm');
-        if (productSubmitBtn && productModalForm) {
-            productSubmitBtn.addEventListener('click', function () {
-                var basicPanel = productModalForm.querySelector('[data-tab-panel="basic"]');
-                if (!basicPanel || !basicPanel.hidden) {
-                    return;
-                }
-                var controls = basicPanel.querySelectorAll('input, select, textarea');
-                for (var idx = 0; idx < controls.length; idx++) {
-                    if (typeof controls[idx].checkValidity === 'function' && !controls[idx].checkValidity()) {
-                        activateTab(productModalForm, 'basic', false);
-                        break;
+        // 跨 Tab 必填校验守护：支持商品弹框与公告弹框在任意 Tab 或纯预览视图下点击保存时，自动定位到首个未通过校验的字段所在面板
+        var modalTabForms = document.querySelectorAll('form.modal-form[data-tab-group]');
+        modalTabForms.forEach(function (tabForm) {
+            var submitBtn = tabForm.querySelector('button[type="submit"]');
+            if (!submitBtn) {
+                return;
+            }
+            submitBtn.addEventListener('click', function () {
+                var panels = tabForm.querySelectorAll('[data-tab-panel]');
+                for (var p = 0; p < panels.length; p++) {
+                    var panel = panels[p];
+                    var controls = panel.querySelectorAll('input, select, textarea');
+                    for (var idx = 0; idx < controls.length; idx++) {
+                        if (typeof controls[idx].checkValidity === 'function' && !controls[idx].checkValidity()) {
+                            activateTab(tabForm, readAttr(panel, 'data-tab-panel'), false);
+                            var parentWb = controls[idx].closest('.typora-workbench');
+                            if (parentWb && readAttr(parentWb, 'data-editor-mode') === 'preview') {
+                                setWorkbenchViewMode(parentWb, 'split');
+                            }
+                            return;
+                        }
                     }
                 }
             });
-        }
+        });
 
         // 兼容通过 ?editId=xxx 直链进入页面：自动弹出编辑弹框
         var autoOpenModals = document.querySelectorAll('.modal-backdrop[data-auto-open="true"]');

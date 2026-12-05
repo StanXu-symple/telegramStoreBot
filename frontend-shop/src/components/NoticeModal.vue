@@ -1,6 +1,6 @@
 <template>
   <div v-if="visible && notice" class="gt-modal-backdrop" role="dialog" aria-modal="true" @click.self="close">
-    <div class="gt-modal-dialog">
+    <div class="gt-modal-dialog gt-modal-dialog--notice">
       <button type="button" class="gt-modal-close" aria-label="关闭" @click="close">&times;</button>
       <div class="gt-modal-head">
         <span class="gt-modal-icon">📢</span>
@@ -9,7 +9,11 @@
           <h3 class="gt-serif gt-gold-text" style="margin: 0; font-size: 20px;">{{ notice.title }}</h3>
         </div>
       </div>
-      <div class="gt-modal-body">{{ notice.content }}</div>
+      <div
+        class="gt-modal-body gt-typora gt-typora--modal"
+        @click="handleMarkdownClick"
+        v-html="renderedNoticeHtml"
+      ></div>
       <div class="gt-modal-foot">
         <div class="gt-modal-links">
           <button type="button" class="gt-text-btn" @click="muteToday">今日不再提示</button>
@@ -22,14 +26,21 @@
 </template>
 
 <script setup>
-// 首页置顶购物提示弹窗组件（支持今日不再提示与永久不再提示本地记忆）
-import { ref, watch } from 'vue'
+// 首页置顶购物提示弹窗组件（支持 Markdown 富排版渲染及今日/永久不再提示本地记忆）
+import { computed, ref, watch } from 'vue'
+import { copyToClipboard } from '../stores/shopState'
+import { renderTyporaMarkdown } from '../utils/typoraMarkdown'
 
 const props = defineProps({
   notice: { type: Object, default: null }
 })
 
 const visible = ref(false)
+
+const renderedNoticeHtml = computed(() => {
+  if (!props.notice || !props.notice.content) return ''
+  return renderTyporaMarkdown(props.notice.content)
+})
 
 function checkShouldShow(n) {
   if (!n || !n.id) {
@@ -45,6 +56,17 @@ function checkShouldShow(n) {
 }
 
 watch(() => props.notice, (val) => checkShouldShow(val), { immediate: true })
+
+function handleMarkdownClick(event) {
+  const copyBtn = event.target.closest('[data-md-copy]')
+  if (copyBtn) {
+    const block = copyBtn.closest('.gt-md-codeblock')
+    const codeEl = block ? block.querySelector('code') : null
+    if (codeEl && codeEl.textContent) {
+      copyToClipboard(codeEl.textContent, '代码内容已复制')
+    }
+  }
+}
 
 function close() {
   visible.value = false

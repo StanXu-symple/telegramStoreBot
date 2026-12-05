@@ -248,6 +248,18 @@ public final class AdminViewConstants {
     /** 商品详情 Typora 文本允许存储的最大字符数 */
     public static final int PRODUCT_DESCRIPTION_MAX_LENGTH = 50_000;
 
+    /** 公告 ID 到纯文本摘要映射属性键（过滤 Markdown 语法后供后台表格预览） */
+    public static final String ATTR_ANNOUNCEMENT_SUMMARY_MAP = "announcementSummaryMap";
+
+    /** 公告新建/编辑弹框当前激活 Tab 属性键 */
+    public static final String ATTR_ACTIVE_ANNOUNCEMENT_TAB = "activeAnnouncementTab";
+
+    /** 后台公告列表摘要展示最大字符长度 */
+    public static final int ANNOUNCEMENT_SUMMARY_MAX_LENGTH = 140;
+
+    /** 公告正文 Markdown 文本允许存储的最大字符数 */
+    public static final int ANNOUNCEMENT_CONTENT_MAX_LENGTH = 50_000;
+
     /** 是否通过直链 editId 参数自动弹出编辑弹框标记属性键 */
     public static final String ATTR_OPEN_EDIT_MODAL = "openEditModal";
 

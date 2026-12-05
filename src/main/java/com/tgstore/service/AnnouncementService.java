@@ -2,6 +2,7 @@ package com.tgstore.service;
 
 import com.tgstore.constant.AdminViewConstants;
 import com.tgstore.constant.MessageConstants;
+import com.tgstore.constant.OrderConstants;
 import com.tgstore.model.entity.Announcement;
 import com.tgstore.model.enums.AnnouncementType;
 import com.tgstore.repository.AnnouncementRepository;
@@ -11,8 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * 商城公告服务。
@@ -48,25 +51,23 @@ public class AnnouncementService {
      */
     @Transactional
     public Announcement createAnnouncement(AnnouncementType type, String title, String content) {
-        if (title == null || title.isBlank() || content == null || content.isBlank()) {
-            throw new IllegalArgumentException(MessageConstants.ERR_ANNOUNCEMENT_REQUIRED);
-        }
+        String normalizedContent = normalizeAndValidateAnnouncement(title, content);
         Announcement announcement = new Announcement();
         announcement.setType(type == null ? AnnouncementType.GENERAL : type);
         announcement.setTitle(title.trim());
-        announcement.setContent(content.trim());
+        announcement.setContent(normalizedContent);
         announcement.setEnabled(true);
         announcement.setCreatedAt(LocalDateTime.now());
         return announcementRepository.save(announcement);
     }
 
     /**
-     * 新增或编辑公告（id 为空时创建新公告，非空时更新既有公告的类型、标题与正文）。
+     * 新增或编辑公告（id 为空时创建新公告，非空时更新既有公告的类型、标题与 Markdown 正文）。
      *
      * @param id      可选公告主键 ID
      * @param type    公告类型
      * @param title   公告标题
-     * @param content 公告正文
+     * @param content 公告正文（支持 Markdown / Typora 格式）
      * @return 保存后的公告
      */
     @Transactional
@@ -74,15 +75,33 @@ public class AnnouncementService {
         if (id == null) {
             return createAnnouncement(type, title, content);
         }
-        if (title == null || title.isBlank() || content == null || content.isBlank()) {
-            throw new IllegalArgumentException(MessageConstants.ERR_ANNOUNCEMENT_REQUIRED);
-        }
+        String normalizedContent = normalizeAndValidateAnnouncement(title, content);
         Announcement announcement = announcementRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ERR_ANNOUNCEMENT_NOT_FOUND + id));
         announcement.setType(type == null ? AnnouncementType.GENERAL : type);
         announcement.setTitle(title.trim());
-        announcement.setContent(content.trim());
+        announcement.setContent(normalizedContent);
         return announcementRepository.save(announcement);
+    }
+
+    /**
+     * 批量提取公告列表的无 Markdown 语法纯文本摘要映射（供管理后台列表干净预览）。
+     *
+     * @param announcements 公告列表
+     * @return 公告 ID -> 纯文本摘要映射
+     */
+    public Map<Long, String> getAnnouncementSummaryMap(List<Announcement> announcements) {
+        if (announcements == null || announcements.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> summaryMap = new HashMap<>();
+        for (Announcement announcement : announcements) {
+            if (announcement.getId() != null) {
+                summaryMap.put(announcement.getId(), TelegramTextUtil.extractPlainSummary(
+                        announcement.getContent(), AdminViewConstants.ANNOUNCEMENT_SUMMARY_MAX_LENGTH));
+            }
+        }
+        return summaryMap;
     }
 
     /**
@@ -177,7 +196,12 @@ public class AnnouncementService {
         if (announcement == null) {
             return 0;
         }
-        String message = "📰 " + announcement.getTitle() + "\n\n" + announcement.getContent();
+        // 将公告标题与 Markdown 正文安全转换为受控 Telegram HTML，防止特殊符号导致推送报错或 HTML 注入
+        String renderedBody = TelegramTextUtil.renderMarkdownToTelegramHtml(
+                announcement.getContent(), OrderConstants.TG_ANNOUNCEMENT_MAX_LENGTH);
+        String message = MessageConstants.TG_ANNOUNCEMENT_BROADCAST_PREFIX
+                + "<b>" + TelegramTextUtil.escapeHtml(announcement.getTitle()) + "</b>\n\n"
+                + renderedBody;
         int sent = 0;
         for (var user : tgUserRepository.findAll()) {
             // 跳过无正数 Telegram 私聊 ID 的 Web 游客档案及主动关闭通知的用户
@@ -195,5 +219,18 @@ public class AnnouncementService {
         announcement.setPublishedAt(LocalDateTime.now());
         announcementRepository.save(announcement);
         return sent;
+    }
+
+    private String normalizeAndValidateAnnouncement(String title, String content) {
+        if (title == null || title.isBlank() || content == null || content.isBlank()) {
+            throw new IllegalArgumentException(MessageConstants.ERR_ANNOUNCEMENT_REQUIRED);
+        }
+        String normalized = content.replace("\r\n", OrderConstants.NEWLINE)
+                .replace('\r', '\n')
+                .trim();
+        if (normalized.length() > AdminViewConstants.ANNOUNCEMENT_CONTENT_MAX_LENGTH) {
+            throw new IllegalArgumentException(MessageConstants.ERR_ANNOUNCEMENT_CONTENT_TOO_LONG);
+        }
+        return normalized;
     }
 }

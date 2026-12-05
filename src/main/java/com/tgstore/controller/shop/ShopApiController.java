@@ -38,6 +38,7 @@ import com.tgstore.service.ReferralService;
 import com.tgstore.service.ResellerApiService;
 import com.tgstore.service.SupportContactService;
 import com.tgstore.service.SystemSettingService;
+import com.tgstore.service.TelegramTextUtil;
 import com.tgstore.service.TgUserService;
 import com.tgstore.service.TicketService;
 import com.tgstore.service.WebAccountService;
@@ -1356,12 +1357,15 @@ public class ShopApiController {
 
     private AnnouncementDto toAnnouncementDto(Announcement a) {
         LocalDateTime ts = a.getCreatedAt();
+        String plainSummary = TelegramTextUtil.extractPlainSummary(
+                a.getContent(), ShopViewConstants.ANNOUNCEMENT_EXCERPT_MAX_LEN);
         return new AnnouncementDto(
                 a.getId(),
                 a.getType().name(),
                 a.getType().getLabel(),
                 a.getTitle(),
                 a.getContent(),
+                plainSummary,
                 ts != null ? ts.format(DATE_SHORT_FMT) : SettingKeyConstants.EMPTY,
                 ts != null ? ts.format(DATE_TIME_FMT) : SettingKeyConstants.EMPTY
         );
@@ -1552,9 +1556,16 @@ public class ShopApiController {
     ) {
     }
 
-    /** 公告展示 DTO */
+    /** 公告展示 DTO（content 为 Markdown 原文，summary 为去除语法符号后的纯文本摘要） */
     public record AnnouncementDto(
-            Long id, String type, String typeLabel, String title, String content, String dateShort, String createdAt
+            Long id,
+            String type,
+            String typeLabel,
+            String title,
+            String content,
+            String summary,
+            String dateShort,
+            String createdAt
     ) {
     }
 

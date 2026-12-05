@@ -477,6 +477,14 @@ html.dark .gt-hero {
   word-break: break-word;
   margin-bottom: 24px;
 }
+.gt-typora--announcement { margin-bottom: 0; }
+.gt-modal-body.gt-typora--modal {
+  white-space: normal;
+  margin-bottom: 0;
+  font-size: 14px;
+  line-height: 1.74;
+}
+.gt-modal-dialog--notice { max-width: 580px; }
 .gt-typora > *:first-child { margin-top: 0 !important; }
 .gt-typora > *:last-child { margin-bottom: 0 !important; }
 .gt-typora strong { color: var(--ink); font-weight: 700; }

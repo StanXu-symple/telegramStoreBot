@@ -67,6 +67,9 @@ public final class OrderConstants {
     /** Telegram 端商品详情单条消息展示的商品介绍最大字符长度 */
     public static final int TG_PRODUCT_DESC_MAX_LENGTH = 1600;
 
+    /** Telegram 端公告详情与广播推送单条消息展示的正文最大字符长度 */
+    public static final int TG_ANNOUNCEMENT_MAX_LENGTH = 2400;
+
     /** 订单超时关闭定时任务执行间隔（毫秒） */
     public static final long EXPIRE_SCAN_FIXED_DELAY_MS = 60_000L;
 

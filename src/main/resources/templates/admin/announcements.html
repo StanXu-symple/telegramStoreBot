@@ -13,7 +13,7 @@
         <header class="topbar">
             <div class="topbar-title-group">
                 <h1>公告管理</h1>
-                <span class="muted">对应机器人「最新动态」：新品上架、补货、降价、闪购与通用公告，可一键广播推送至全部用户</span>
+                <span class="muted">分「基本信息」与「公告正文（Markdown 格式）」双标签维护商城动态，支持实时预览与一键广播推送</span>
             </div>
         </header>
         <main class="content">
@@ -81,16 +81,24 @@
                             <td colspan="7" class="empty-state"
                                 th:text="${totalCount == 0} ? '暂无公告，请点击右上角「+ 新建公告」创建' : '未找到符合查询条件的公告'">暂无公告</td>
                         </tr>
-                        <tr th:each="a : ${announcements}">
+                        <tr th:each="a : ${announcements}"
+                            th:with="summary=${announcementSummaryMap[a.id]}">
                             <td class="text-mono" th:text="${a.id}"></td>
                             <td class="text-nowrap">
                                 <span class="badge"
                                       th:classappend="${a.type.name() == 'NEW'} ? ' badge-green' : (${a.type.name() == 'RESTOCK'} ? ' badge-blue' : (${a.type.name() == 'PRICE_DROP'} ? ' badge-yellow' : (${a.type.name() == 'FLASH_SALE'} ? ' badge-red' : ' badge-gray')))"
                                       th:text="${a.type.label}"></span>
                             </td>
-                            <td><strong th:text="${a.title}"></strong></td>
                             <td>
-                                <div class="cell-content-preview" th:title="${a.content}" th:text="${a.content}"></div>
+                                <strong th:text="${a.title}"></strong>
+                                <div class="meta-tags">
+                                    <span class="meta-tag meta-tag-md">Markdown</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="cell-content-preview"
+                                     th:title="${summary != null and !#strings.isEmpty(summary) ? summary : a.content}"
+                                     th:text="${summary != null and !#strings.isEmpty(summary) ? summary : a.content}"></div>
                             </td>
                             <td class="text-mono" th:text="${#temporals.format(a.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
                             <td class="text-nowrap">
@@ -109,6 +117,8 @@
                                                      data-type=${a.type.name()},
                                                      data-title=${a.title},
                                                      data-content=${a.content}">编辑</button>
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-announcement-detail-shortcut="true">公告正文</button>
                                     <button type="button" class="btn btn-sm btn-success"
                                             th:attr="data-confirm-action=@{/admin/announcements/{id}/publish(id=${a.id})},
                                                      data-confirm-title='确认广播推送公告',
@@ -132,36 +142,117 @@
     </div>
 </div>
 
-<!-- 新建 / 编辑公告弹框 -->
+<!-- 新建 / 编辑公告弹框（分「基本信息」与「公告正文 Markdown 实时预览」双 Tab 页） -->
 <div id="announcementModal" class="modal-backdrop" role="dialog" aria-modal="true"
      aria-labelledby="announcementModalTitle" aria-hidden="true"
      th:attr="data-auto-open=${openEditModal}" hidden>
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-xl">
         <div class="modal-header">
             <h3 id="announcementModalTitle" class="modal-title"
                 th:text="${editing.id != null} ? '编辑公告 #' + ${editing.id} : '新建公告'">新建公告</h3>
             <button type="button" class="modal-close" data-modal-close aria-label="关闭">&times;</button>
         </div>
-        <form th:action="@{/admin/announcements/save}" method="post" class="modal-form">
+        <form id="announcementModalForm" th:action="@{/admin/announcements/save}" method="post" class="modal-form"
+              data-tab-group="announcementModal">
+            <!-- 弹框顶部双 Tab 导航栏：基本信息 / 公告正文 -->
+            <div class="modal-tab-nav" role="tablist" aria-label="公告信息与正文标签页">
+                <button type="button" class="modal-tab-btn" role="tab" data-tab-target="basic"
+                        th:classappend="${activeAnnouncementTab == null or activeAnnouncementTab == 'basic'} ? ' is-active'"
+                        th:attr="aria-selected=${activeAnnouncementTab == null or activeAnnouncementTab == 'basic'}">
+                    <span>📋 基本信息</span>
+                </button>
+                <button type="button" class="modal-tab-btn" role="tab" data-tab-target="detail"
+                        th:classappend="${activeAnnouncementTab == 'detail'} ? ' is-active'"
+                        th:attr="aria-selected=${activeAnnouncementTab == 'detail'}">
+                    <span>📝 公告正文</span>
+                    <span id="annDetailStatusBadge"
+                          th:class="${!#strings.isEmpty(editing.content)} ? 'tab-badge-filled' : 'tab-badge-muted'"
+                          th:text="${!#strings.isEmpty(editing.content)} ? '已填写' : 'Markdown 必填'">Markdown 必填</span>
+                </button>
+            </div>
+
             <div class="modal-body">
                 <input id="annFieldId" type="hidden" name="id" th:value="${editing.id}">
-                <div class="form-group">
-                    <label for="annFieldType">公告类型</label>
-                    <select id="annFieldType" name="type">
-                        <option th:each="t : ${announcementTypes}" th:value="${t.name()}" th:text="${t.label}"
-                                th:selected="${editing.type != null and editing.type == t}"></option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="annFieldTitle">公告标题</label>
-                    <input id="annFieldTitle" type="text" name="title" th:value="${editing.title}" required
-                           placeholder="例如：ChatGPT Plus 补货 / 闪购：Muse 1B tokens $0.20">
-                </div>
-                <div class="form-group">
-                    <label for="annFieldContent">公告正文</label>
-                    <textarea id="annFieldContent" name="content" rows="6" th:text="${editing.content}" required
-                              placeholder="公告内容，支持换行；广播时将原样推送给用户"></textarea>
-                </div>
+
+                <!-- ==================== Tab 1：基本信息 ==================== -->
+                <section class="modal-tab-panel" role="tabpanel" data-tab-panel="basic"
+                         th:hidden="${activeAnnouncementTab == 'detail'}">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="annFieldType">公告类型</label>
+                            <select id="annFieldType" name="type">
+                                <option th:each="t : ${announcementTypes}" th:value="${t.name()}" th:text="${t.label}"
+                                        th:selected="${editing.type != null and editing.type == t}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="annFieldTitle">公告标题</label>
+                            <input id="annFieldTitle" type="text" name="title" th:value="${editing.title}" required
+                                   placeholder="例如：ChatGPT Plus 补货 / 闪购：Muse 1B tokens $0.20">
+                        </div>
+                        <div class="form-group full modal-tab-switch-hint">
+                            <span class="muted">公告正文全面支持 Markdown / Typora 语法（标题、表格、==高亮==、任务清单、提示框），前台公告页、首页置顶弹窗与 Telegram 广播均自动美化渲染。</span>
+                            <button type="button" class="btn btn-sm btn-secondary" data-tab-target="detail">前往「公告正文」编写 Markdown 与预览 →</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== Tab 2：公告正文（Markdown 编辑与实时预览） ==================== -->
+                <section class="modal-tab-panel" role="tabpanel" data-tab-panel="detail"
+                         th:hidden="${activeAnnouncementTab == null or activeAnnouncementTab != 'detail'}">
+                    <div id="annTyporaWorkbench" class="typora-workbench"
+                         data-editor-mode="split"
+                         data-workbench-kind="announcement"
+                         data-badge-id="annDetailStatusBadge"
+                         data-empty-badge-text="Markdown 必填">
+                        <div class="typora-toolbar">
+                            <div class="typora-tool-group" role="toolbar" aria-label="公告 Markdown 快捷排版工具栏">
+                                <button type="button" class="typora-tool-btn" data-md-action="h2" title="插入二级标题 (##)">H2</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="h3" title="插入三级标题 (###)">H3</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="bold" title="粗体 (**文本**)"><strong>B</strong></button>
+                                <button type="button" class="typora-tool-btn" data-md-action="italic" title="斜体 (*文本*)"><em>I</em></button>
+                                <button type="button" class="typora-tool-btn" data-md-action="highlight" title="高亮 (==文本==)">高亮</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="strike" title="删除线 (~~文本~~)"><s>S</s></button>
+                                <button type="button" class="typora-tool-btn" data-md-action="code" title="行内代码 (`code`)">代码</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="ul" title="无序列表 (- 列表项)">列表</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="task" title="任务清单 (- [x] 条目)">清单</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="callout" title="插入提示框 (> [!IMPORTANT])">提示框</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="table" title="插入补货/活动价格对比表">表格</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="codeblock" title="插入多行代码块 (```)">代码块</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="link" title="插入超链接 ([说明](https://))">链接</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="hr" title="插入分割线 (---)">分割线</button>
+                                <button type="button" class="typora-tool-btn typora-tool-btn--accent" data-md-action="template" title="一键填入标准商城公告 Markdown 模板">填入模板</button>
+                            </div>
+                            <div class="typora-mode-switch" role="group" aria-label="公告编辑器预览视图切换">
+                                <button type="button" class="typora-mode-btn is-active" data-md-view="split">分栏预览</button>
+                                <button type="button" class="typora-mode-btn" data-md-view="edit">仅编辑</button>
+                                <button type="button" class="typora-mode-btn" data-md-view="preview">预览效果</button>
+                            </div>
+                        </div>
+
+                        <div class="typora-panes">
+                            <!-- 左侧：Markdown 源码输入区 -->
+                            <div class="typora-pane typora-pane-editor">
+                                <div class="typora-pane-head">
+                                    <span>Markdown 格式公告输入</span>
+                                    <span class="muted">支持 # 标题、**粗体**、==高亮==、| 表格 |、&gt; [!IMPORTANT]</span>
+                                </div>
+                                <textarea id="annFieldContent" name="content" class="typora-textarea" required
+                                          th:text="${editing.content}"
+                                          placeholder="在此输入或粘贴 Markdown 格式公告正文，右侧实时预览解析效果：&#10;&#10;## 🔥 本期补货与特惠亮点&#10;- **ChatGPT Plus 独享月卡**：现货充足，付款秒发&#10;- ==限时闪购立享特惠==，先到先得&#10;&#10;&gt; [!IMPORTANT]&#10;&gt; 老用户可在「个人中心 · 我的订单」随时提取历史卡密。"></textarea>
+                            </div>
+
+                            <!-- 右侧：Markdown 解析效果实时预览区 -->
+                            <div class="typora-pane typora-pane-preview">
+                                <div class="typora-pane-head">
+                                    <span>Markdown 解析效果预览</span>
+                                    <span id="annTyporaStatsText" class="muted" data-md-stats="true">0 字 · 0 行</span>
+                                </div>
+                                <div id="annContentPreview" class="typora-preview-body admin-typora-prose"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-modal-close>取消</button>

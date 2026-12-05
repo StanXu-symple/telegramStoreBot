@@ -416,6 +416,9 @@ public final class ShopViewConstants {
     /** 商品亮点副标题截取最大字符数 */
     public static final int HIGHLIGHT_TEXT_MAX_LEN = 38;
 
+    /** 首页最新动态卡片纯文本摘要截取最大字符数 */
+    public static final int ANNOUNCEMENT_EXCERPT_MAX_LEN = 160;
+
     /** 同类推荐商品展示上限 */
     public static final int RELATED_PRODUCT_LIMIT = 3;
 

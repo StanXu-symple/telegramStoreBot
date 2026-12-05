@@ -43,6 +43,12 @@ public final class MessageConstants {
     /** 商品详情 Typora 文本过长异常 */
     public static final String ERR_PRODUCT_DESCRIPTION_TOO_LONG = "商品详情内容过长，请控制在 50000 字符以内";
 
+    /** 公告正文 Markdown 文本过长异常 */
+    public static final String ERR_ANNOUNCEMENT_CONTENT_TOO_LONG = "公告正文内容过长，请控制在 50000 字符以内";
+
+    /** Telegram 公告广播消息标题前缀 */
+    public static final String TG_ANNOUNCEMENT_BROADCAST_PREFIX = "📰 ";
+
     /** Telegram Markdown 提示框标签：说明 */
     public static final String TG_MD_CALLOUT_NOTE = "ℹ️ 说明";
 
