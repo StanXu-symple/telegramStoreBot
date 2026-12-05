@@ -107,7 +107,6 @@
                         </tr>
                         <tr th:each="p : ${products}"
                             th:with="detail=${productDetailMap[p.id]},
-                                     summary=${productSummaryMap[p.id]},
                                      stock=${stockMap[p.id] != null ? stockMap[p.id] : 0},
                                      dispatchMode=${detail != null ? detail.effectiveCardDispatchMode : T(com.tgstore.model.enums.CardDispatchMode).FIFO}">
                             <td class="text-mono" th:text="${p.id}"></td>
@@ -119,14 +118,11 @@
                                     <div class="product-cell-info">
                                         <strong th:text="${p.name}"></strong>
                                         <div class="meta-tags"
-                                             th:if="${(detail != null and (detail.form != null or !#strings.isEmpty(detail.duration) or !#strings.isEmpty(detail.warranty))) or !#strings.isEmpty(p.description)}">
+                                             th:if="${detail != null and (detail.form != null or !#strings.isEmpty(detail.duration) or !#strings.isEmpty(detail.warranty))}">
                                             <span class="meta-tag" th:if="${detail != null and detail.form != null}" th:text="${detail.form.label}"></span>
                                             <span class="meta-tag" th:if="${detail != null and !#strings.isEmpty(detail.duration)}" th:text="${'时长: ' + detail.duration}"></span>
                                             <span class="meta-tag" th:if="${detail != null and !#strings.isEmpty(detail.warranty)}" th:text="${'保修: ' + detail.warranty}"></span>
-                                            <span class="meta-tag meta-tag-md" th:if="${!#strings.isEmpty(p.description)}">Typora 详情</span>
                                         </div>
-                                        <div class="cell-desc" th:if="${!#strings.isEmpty(summary)}"
-                                             th:title="${summary}" th:text="${summary}"></div>
                                     </div>
                                 </div>
                             </td>
