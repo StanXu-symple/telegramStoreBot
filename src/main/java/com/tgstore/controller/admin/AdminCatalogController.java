@@ -112,6 +112,7 @@ public class AdminCatalogController {
      * @param deliveryType 可选发货方式
      * @param enabled      可选上架状态
      * @param editId       可选待编辑商品 ID（兼容直链进入后自动弹出编辑弹框）
+     * @param productTab   可选商品弹框默认激活 Tab（basic 基本信息 / detail 商品详情）
      * @param model        视图模型
      * @return 商品页模板名
      */
@@ -121,6 +122,7 @@ public class AdminCatalogController {
                            @RequestParam(required = false) DeliveryType deliveryType,
                            @RequestParam(required = false) Boolean enabled,
                            @RequestParam(required = false) Long editId,
+                           @RequestParam(required = false) String productTab,
                            Model model) {
         List<Category> categories = productService.listAllCategories();
         List<Product> allProducts = productService.listAllProducts();
@@ -130,6 +132,9 @@ public class AdminCatalogController {
         for (Category c : categories) {
             categoryNameMap.put(c.getId(), c.getEffectiveIcon() + " " + c.getName());
         }
+        String activeProductTab = AdminViewConstants.PRODUCT_TAB_DETAIL.equalsIgnoreCase(productTab)
+                ? AdminViewConstants.PRODUCT_TAB_DETAIL
+                : AdminViewConstants.PRODUCT_TAB_BASIC;
 
         model.addAttribute(AdminViewConstants.ATTR_CATEGORIES, categories);
         model.addAttribute(AdminViewConstants.ATTR_CATEGORY_NAME_MAP, categoryNameMap);
@@ -137,6 +142,7 @@ public class AdminCatalogController {
         model.addAttribute(AdminViewConstants.ATTR_TOTAL_COUNT, allProducts.size());
         model.addAttribute(AdminViewConstants.ATTR_STOCK_MAP, productService.getAvailableStockMap(filteredProducts));
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_DETAIL_MAP, productDetailMap);
+        model.addAttribute(AdminViewConstants.ATTR_PRODUCT_SUMMARY_MAP, productService.getProductSummaryMap(filteredProducts));
         model.addAttribute(AdminViewConstants.ATTR_DELIVERY_TYPES,
                 List.of(DeliveryType.AUTO_CARD, DeliveryType.MANUAL, DeliveryType.SUPPLIER));
         model.addAttribute(AdminViewConstants.ATTR_KEYWORD, keyword == null ? SettingKeyConstants.EMPTY : keyword.trim());
@@ -147,6 +153,7 @@ public class AdminCatalogController {
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_DETAIL,
                 editId != null ? productService.getProductDetail(editId) : null);
         model.addAttribute(AdminViewConstants.ATTR_OPEN_EDIT_MODAL, editId != null);
+        model.addAttribute(AdminViewConstants.ATTR_ACTIVE_PRODUCT_TAB, activeProductTab);
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_FORMS, ProductForm.values());
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_ICON_PRESETS, ProductIconPreset.values());
         model.addAttribute(AdminViewConstants.ATTR_PRODUCT_ICON_GROUPS, ProductIconPreset.listGroups());

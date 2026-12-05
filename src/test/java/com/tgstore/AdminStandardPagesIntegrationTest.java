@@ -58,6 +58,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -587,5 +588,109 @@ class AdminStandardPagesIntegrationTest {
         List<List<TelegramDtos.InlineKeyboardButton>> rows1 = markup1Captor.getValue().inlineKeyboard();
         assertThat(rows1).hasSize(6);
         assertThat(rows1.get(0)).hasSize(1);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {SecurityConstants.ROLE_ADMIN})
+    void productsModalSplitsBasicAndTyporaDetailTabsAndSyncsAcrossShopAndTelegram() throws Exception {
+        Category cat = productService.saveCategory(null, "尊享会员", "💎", "流金尊享专区", 1, true);
+        String typoraDetail = """
+                [TOC]
+
+                ## 核心权益说明
+                - **独享成品账号**：一人一号不挤线
+                - ==30 天全额质保==，异常秒换新
+                - [x] 支持全平台登录
+                - [ ] 请勿修改主邮箱密码
+
+                | 项目 | 参数 |
+                | :--- | :--- |
+                | 交付形态 | `EMAIL----PASS` |
+
+                > [!TIP]
+                > 付款后可在订单页直接提取卡密。<script>alert(1)</script>
+                """;
+
+        // 1. 通过商品保存接口提交含 Typora 语法（含 CRLF 换行）的商品详情
+        mockMvc.perform(post(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SAVE_SUB)
+                        .with(csrf())
+                        .param("categoryId", String.valueOf(cat.getId()))
+                        .param("name", "ChatGPT Pro 独享年卡")
+                        .param("icon", "🤖")
+                        .param("description", typoraDetail.replace("\n", "\r\n"))
+                        .param("price", "99.00")
+                        .param("deliveryType", DeliveryType.AUTO_CARD.name())
+                        .param("enabled", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB));
+
+        Product saved = productRepository.findByName("ChatGPT Pro 独享年卡").orElseThrow();
+        assertThat(saved.getDescription()).doesNotContain("\r");
+        assertThat(saved.getDescription()).contains("## 核心权益说明", "==30 天全额质保==");
+
+        // 2. 管理端商品页包含「基本信息 / 商品详情」双 Tab、Typora 预览工作台及静态解析引擎脚本
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-tab-group=\"productModal\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"basic\"")))
+                .andExpect(content().string(containsString("data-tab-target=\"detail\"")))
+                .andExpect(content().string(containsString("id=\"typoraWorkbench\"")))
+                .andExpect(content().string(containsString("id=\"prodDetailPreview\"")))
+                .andExpect(content().string(containsString("/js/typora-markdown.js")))
+                .andExpect(content().string(containsString("Typora 详情")))
+                .andExpect(content().string(containsString("核心权益说明 · 独享成品账号：一人一号不挤线")));
+
+        mockMvc.perform(get("/js/typora-markdown.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("TyporaMarkdown")));
+
+        // 3. 携带 editId 与 productTab=detail 直链访问时，弹框自动激活「商品详情」Tab
+        mockMvc.perform(get(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB)
+                        .param("editId", String.valueOf(saved.getId()))
+                        .param("productTab", AdminViewConstants.PRODUCT_TAB_DETAIL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-auto-open=\"true\"")))
+                .andExpect(content().string(containsString("已填写")));
+
+        // 4. Web 前台商城详情接口完整返回 Typora 源码，且卡片 highlightText 自动剥离 Markdown 标记
+        mockMvc.perform(get(ApiPathConstants.SHOP_API_BASE + "/products/" + saved.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.productCard.description", containsString("## 核心权益说明")))
+                .andExpect(jsonPath("$.productCard.highlightText").value("核心权益说明"));
+
+        // 5. Telegram 端商品详情自动转换为安全 HTML 并彻底转义潜在 <script> 标签
+        reset(telegramApiClient);
+        when(telegramApiClient.editMessageText(eq(880022L), eq(55L), any(), any()))
+                .thenReturn(new TelegramDtos.TelegramApiResponse(true, null, null, null));
+
+        TelegramDtos.Update prodCallback = new TelegramDtos.Update(
+                9002L,
+                null,
+                new TelegramDtos.CallbackQuery(
+                        "cb-prod-md",
+                        new TelegramDtos.TgApiUser(880022L, "md_buyer", "Md", "Buyer"),
+                        new TelegramDtos.Message(
+                                55L,
+                                null,
+                                new TelegramDtos.Chat(880022L, "private"),
+                                null,
+                                null,
+                                null
+                        ),
+                        "prod:" + saved.getId()
+                )
+        );
+        telegramBotUpdateService.handleUpdate(prodCallback);
+
+        ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
+        verify(telegramApiClient).editMessageText(eq(880022L), eq(55L), textCaptor.capture(), any());
+        String tgHtml = textCaptor.getValue();
+        assertThat(tgHtml).contains("<b>核心权益说明</b>");
+        assertThat(tgHtml).contains("<b>独享成品账号</b>");
+        assertThat(tgHtml).contains("<u>30 天全额质保</u>");
+        assertThat(tgHtml).contains("✅ 支持全平台登录");
+        assertThat(tgHtml).contains("<code>EMAIL----PASS</code>");
+        assertThat(tgHtml).contains("&lt;script&gt;alert(1)&lt;/script&gt;");
+        assertThat(tgHtml).doesNotContain("<script>");
     }
 }

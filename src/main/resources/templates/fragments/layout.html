@@ -48,8 +48,9 @@
     </div>
 </div>
 
-<!-- 管理端通用弹框脚本片段 -->
+<!-- 管理端通用弹框与离线 Typora Markdown 预览脚本片段 -->
 <th:block th:fragment="modalScripts">
+    <script defer th:src="@{/js/typora-markdown.js}"></script>
     <script defer th:src="@{/js/admin-modal.js}"></script>
 </th:block>
 

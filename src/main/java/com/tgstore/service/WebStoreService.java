@@ -1071,11 +1071,10 @@ public class WebStoreService {
         }
         String desc = product.getDescription();
         if (desc != null && !desc.isBlank()) {
-            String firstLine = desc.split(OrderConstants.LINE_SPLIT_REGEX)[0].trim();
-            if (firstLine.length() > ShopViewConstants.HIGHLIGHT_TEXT_MAX_LEN) {
-                return firstLine.substring(0, ShopViewConstants.HIGHLIGHT_TEXT_MAX_LEN) + ShopViewConstants.ELLIPSIS;
+            String plainFirstLine = TelegramTextUtil.extractFirstPlainLine(desc, ShopViewConstants.HIGHLIGHT_TEXT_MAX_LEN);
+            if (!plainFirstLine.isEmpty()) {
+                return plainFirstLine;
             }
-            return firstLine;
         }
         return product.getDeliveryType().getLabel();
     }

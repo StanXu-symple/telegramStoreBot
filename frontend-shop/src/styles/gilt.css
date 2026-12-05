@@ -463,9 +463,295 @@ html.dark .gt-hero {
 .gt-detail-actions { display: flex; gap: 12px; margin-bottom: 14px; }
 .gt-detail-actions .gt-buy-primary { flex: 1; height: 48px; font-size: 15px; }
 .gt-reassure-bar { display: flex; align-items: center; gap: 9px; padding: 12px 16px; border-radius: 12px; background: var(--gold-soft); color: var(--gold-strong); font-size: 13px; font-weight: 600; }
-.gt-prose-section { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--border); }
-.gt-prose-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 26px 28px; box-shadow: var(--shadow-sm); }
-.gt-prose-text { white-space: pre-line; color: var(--ink-2); line-height: 1.78; margin: 0 0 20px; }
+.gt-prose-section { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--border); }
+.gt-prose-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.gt-prose-spec-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gt-prose-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 30px 32px; box-shadow: var(--shadow-sm); }
+.gt-prose-text { white-space: pre-line; color: var(--ink-2); line-height: 1.78; margin: 0 0 22px; }
+
+/* 商品详情 Typora 富排版正文（严格复用 Gilt 双主题 CSS 变量，零硬编码明暗色值） */
+.gt-typora {
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.82;
+  word-break: break-word;
+  margin-bottom: 24px;
+}
+.gt-typora > *:first-child { margin-top: 0 !important; }
+.gt-typora > *:last-child { margin-bottom: 0 !important; }
+.gt-typora strong { color: var(--ink); font-weight: 700; }
+.gt-typora del { color: var(--ink-3); }
+.gt-typora u { text-decoration-color: var(--gold); text-underline-offset: 3px; }
+
+.gt-typora .gt-md-heading {
+  color: var(--ink);
+  line-height: 1.32;
+  scroll-margin-top: 84px;
+}
+.gt-typora .gt-md-h1 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  margin: 26px 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.gt-typora .gt-md-h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  margin: 24px 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--gold);
+}
+.gt-typora .gt-md-h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 20px 0 10px;
+}
+.gt-typora .gt-md-h4,
+.gt-typora .gt-md-h5,
+.gt-typora .gt-md-h6 {
+  font-size: 15.5px;
+  font-weight: 700;
+  margin: 16px 0 8px;
+}
+
+.gt-typora .gt-md-p { margin: 0 0 14px; }
+.gt-typora .gt-md-hr { margin: 22px 0; }
+
+.gt-typora .gt-md-mark {
+  background: var(--gold-soft);
+  color: var(--gold-strong);
+  border: 1px solid var(--gold-border);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+
+.gt-typora .gt-md-inline-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--gold-strong);
+}
+
+.gt-typora .gt-md-kbd {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+
+.gt-typora .gt-md-link {
+  color: var(--gold-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--gold-border);
+  text-underline-offset: 3px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+.gt-typora .gt-md-link:hover {
+  color: var(--gold);
+  text-decoration-color: var(--gold);
+}
+
+.gt-typora .gt-md-codeblock {
+  margin: 16px 0;
+  border-radius: var(--r);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.gt-typora .gt-md-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
+  background: var(--bg-warm);
+  border-bottom: 1px solid var(--border);
+}
+.gt-typora .gt-md-code-lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--gold-strong);
+}
+.gt-typora .gt-md-copy-btn {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+.gt-typora .gt-md-copy-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-strong);
+}
+.gt-typora .gt-md-pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--ink);
+}
+
+.gt-typora .gt-md-blockquote {
+  margin: 16px 0;
+  padding: 12px 18px;
+  border-left: 3px solid var(--gold);
+  border-radius: 0 var(--r) var(--r) 0;
+  background: var(--pay-card-bg);
+  color: var(--ink-2);
+}
+
+.gt-typora .gt-md-callout {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border-radius: var(--r);
+  border: 1px solid var(--gold-border);
+  border-left-width: 4px;
+  background: var(--confirm-box-bg);
+}
+.gt-typora .gt-md-callout--tip {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+.gt-typora .gt-md-callout--caution {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.gt-typora .gt-md-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.gt-typora .gt-md-callout--note .gt-md-callout-title,
+.gt-typora .gt-md-callout--important .gt-md-callout-title,
+.gt-typora .gt-md-callout--warning .gt-md-callout-title {
+  color: var(--gold-strong);
+}
+.gt-typora .gt-md-callout--tip .gt-md-callout-title { color: var(--success); }
+.gt-typora .gt-md-callout--caution .gt-md-callout-title { color: var(--danger); }
+.gt-typora .gt-md-callout-body { font-size: 14px; color: var(--ink-2); }
+
+.gt-typora .gt-md-list {
+  margin: 10px 0 16px;
+  padding-left: 22px;
+}
+.gt-typora .gt-md-list li { margin: 6px 0; }
+.gt-typora .gt-md-list li::marker { color: var(--gold-strong); font-weight: 700; }
+
+.gt-typora .gt-md-task-list {
+  list-style: none;
+  padding-left: 2px;
+}
+.gt-typora .gt-md-task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.gt-typora .gt-md-task-box {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.gt-typora .gt-md-task-item.is-checked .gt-md-task-box {
+  background: var(--gold-bright);
+  border-color: var(--gold-border);
+  color: var(--gold-btn-ink);
+}
+.gt-typora .gt-md-task-item.is-checked .gt-md-task-label {
+  color: var(--ink);
+}
+
+.gt-typora .gt-md-table-wrap {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.gt-typora .gt-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-typora .gt-md-table th,
+.gt-typora .gt-md-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.gt-typora .gt-md-table th {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gt-typora .gt-md-table tbody tr:last-child td { border-bottom: none; }
+.gt-typora .gt-md-table tbody tr:hover td { background: var(--surface-2); }
+
+.gt-typora .gt-md-toc {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border-radius: var(--r);
+  border: 1px solid var(--gold-border);
+  background: var(--order-lookup-bg);
+}
+.gt-typora .gt-md-toc-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-strong);
+  margin-bottom: 8px;
+}
+.gt-typora .gt-md-toc-list { list-style: none; margin: 0; padding: 0; }
+.gt-typora .gt-md-toc-item { margin: 4px 0; font-size: 13.5px; }
+.gt-typora .gt-md-toc-item a { color: var(--ink-2); font-weight: 500; }
+.gt-typora .gt-md-toc-item a:hover { color: var(--gold-strong); text-decoration: underline; }
+.gt-typora .gt-md-toc-depth-1 { padding-left: 14px; }
+.gt-typora .gt-md-toc-depth-2 { padding-left: 28px; }
+.gt-typora .gt-md-toc-depth-3 { padding-left: 42px; }
+
+.gt-typora .gt-md-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  margin: 12px 0;
+}
 
 .gt-steps-bar { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .gt-step-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--ink-3); }
@@ -798,6 +1084,7 @@ html.dark .gt-hero {
   .gt-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .gt-news-grid, .gt-steps-grid, .gt-form-grid-2, .gt-lookup-grid, .gt-footer-top, .gt-email-split, .gt-stat-grid, .gt-stat-grid--3 { grid-template-columns: 1fr; }
   .gt-auth-card { padding: 26px 20px 24px; }
+  .gt-prose-card { padding: 20px 18px; }
   .gt-detail-actions { flex-direction: column; }
   .gt-lookup-row { flex-direction: column; align-items: flex-start; }
 }

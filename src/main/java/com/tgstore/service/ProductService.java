@@ -253,6 +253,26 @@ public class ProductService {
     }
 
     /**
+     * 批量提取指定商品集合的无 Markdown 语法纯文本摘要映射（供管理后台商品列表干净预览）。
+     *
+     * @param products 商品列表
+     * @return 商品 ID -> 纯文本摘要映射
+     */
+    public Map<Long, String> getProductSummaryMap(List<Product> products) {
+        if (products == null || products.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> summaryMap = new HashMap<>();
+        for (Product product : products) {
+            if (product.getId() != null) {
+                summaryMap.put(product.getId(), TelegramTextUtil.extractPlainSummary(
+                        product.getDescription(), AdminViewConstants.PRODUCT_SUMMARY_MAX_LENGTH));
+            }
+        }
+        return summaryMap;
+    }
+
+    /**
      * 查询指定分类下已上架商品（机器人端使用）。
      *
      * @param categoryId 分类 ID
@@ -358,10 +378,11 @@ public class ProductService {
         if (product.getCreatedAt() == null) {
             product.setCreatedAt(now);
         }
+        String normalizedDesc = normalizeDescription(description);
         product.setCategoryId(categoryId);
         product.setName(name.trim());
         product.setIcon(normalizedIcon);
-        product.setDescription(description == null ? SettingKeyConstants.EMPTY : description.trim());
+        product.setDescription(normalizedDesc);
         product.setPrice(price);
         product.setDeliveryType(actualType);
         product.setManualStock(manualStock == null || manualStock < 0 ? 0 : manualStock);
@@ -532,6 +553,22 @@ public class ProductService {
             throw new IllegalArgumentException(errorMessage);
         }
         return trimmed;
+    }
+
+    /**
+     * 规范化并校验商品详情（Typora / Markdown）文本：统一换行为 LF 并限制最大字符数。
+     */
+    private String normalizeDescription(String description) {
+        if (description == null || description.isBlank()) {
+            return SettingKeyConstants.EMPTY;
+        }
+        String normalized = description.replace("\r\n", OrderConstants.NEWLINE)
+                .replace('\r', '\n')
+                .trim();
+        if (normalized.length() > AdminViewConstants.PRODUCT_DESCRIPTION_MAX_LENGTH) {
+            throw new IllegalArgumentException(MessageConstants.ERR_PRODUCT_DESCRIPTION_TOO_LONG);
+        }
+        return normalized;
     }
 
     /**

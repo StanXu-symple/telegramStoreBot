@@ -1047,7 +1047,11 @@ public class TelegramBotUpdateService {
         StringBuilder sb = new StringBuilder();
         sb.append("<b>").append(esc(product.getEffectiveIcon())).append(" ").append(esc(product.getName())).append("</b>\n\n");
         if (product.getDescription() != null && !product.getDescription().isBlank()) {
-            sb.append(esc(product.getDescription())).append("\n\n");
+            String renderedDesc = TelegramTextUtil.renderMarkdownToTelegramHtml(
+                    product.getDescription(), OrderConstants.TG_PRODUCT_DESC_MAX_LENGTH);
+            if (!renderedDesc.isEmpty()) {
+                sb.append(renderedDesc).append("\n\n");
+            }
         }
         if (detail != null) {
             if (detail.getForm() != null) {

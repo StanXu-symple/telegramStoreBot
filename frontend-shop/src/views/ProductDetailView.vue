@@ -145,14 +145,30 @@
         </div>
       </div>
 
-      <!-- 详细说明区 -->
+      <!-- 详细说明区（支持 Typora / GFM 富排版解析展示） -->
       <section class="gt-prose-section">
-        <h2 class="gt-serif" style="font-size: 22px; margin: 0 0 16px;">详细信息</h2>
+        <div class="gt-prose-head">
+          <div>
+            <span class="gt-eyebrow">PRODUCT SPECIFICATION &amp; GUIDE</span>
+            <h2 class="gt-serif" style="font-size: 24px; margin: 0;">商品详情与使用说明</h2>
+          </div>
+          <div class="gt-prose-spec-pills">
+            <span v-if="card.formLabel" class="gt-pill-badge">📋 形态 · {{ card.formLabel }}</span>
+            <span v-if="card.duration" class="gt-pill-badge">⏳ 时长 · {{ card.duration }}</span>
+            <span v-if="card.warranty" class="gt-pill-badge">🛡 质保 · {{ card.warranty }}</span>
+          </div>
+        </div>
         <div class="gt-prose-card">
-          <p class="gt-prose-text">
-            {{ card.description || '登录会员后支持钱包余额即时抵扣或链上/在线支付，付款核验后即刻在订单详情页解锁卡密。' }}
+          <article
+            v-if="renderedDescriptionHtml"
+            class="gt-typora"
+            @click="handleTyporaContentClick"
+            v-html="renderedDescriptionHtml"
+          ></article>
+          <p v-else class="gt-prose-text">
+            登录会员后支持钱包余额即时抵扣或链上/在线支付，付款核验后即刻在订单详情页解锁卡密。
           </p>
-          <div class="gt-steps-grid" style="padding: 18px 0 0; border-top: 1px solid var(--border);">
+          <div class="gt-steps-grid" style="padding: 20px 0 0; border-top: 1px solid var(--border);">
             <div class="gt-step-item">
               <h3>✅ 商品要点</h3>
               <p>交付方式：{{ card.deliveryTypeLabel }}{{ card.warranty ? ` · 质保：${card.warranty}` : '' }}</p>
@@ -184,11 +200,12 @@
 </template>
 
 <script setup>
-// 商品详情与规格选购视图组件
-import { ref, watch } from 'vue'
+// 商品详情与规格选购视图组件（支持 Typora / Markdown 富排版商品详情渲染与代码块一键复制）
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { shopApi } from '../api/shop'
-import { shopState, showToast } from '../stores/shopState'
+import { copyToClipboard, shopState, showToast } from '../stores/shopState'
+import { renderTyporaMarkdown } from '../utils/typoraMarkdown'
 import BankCard from '../components/BankCard.vue'
 import ProductBrick from '../components/ProductBrick.vue'
 import SupportChannelsPanel from '../components/SupportChannelsPanel.vue'
@@ -205,6 +222,32 @@ const confirmed = ref(false)
 const confirmShake = ref(false)
 const confirmBoxRef = ref(null)
 const addingCart = ref(false)
+
+const renderedDescriptionHtml = computed(() => {
+  if (!card.value || !card.value.description) return ''
+  return renderTyporaMarkdown(card.value.description)
+})
+
+function handleTyporaContentClick(event) {
+  const copyBtn = event.target.closest('[data-md-copy]')
+  if (copyBtn) {
+    const block = copyBtn.closest('.gt-md-codeblock')
+    const codeEl = block ? block.querySelector('code') : null
+    if (codeEl && codeEl.textContent) {
+      copyToClipboard(codeEl.textContent, '代码内容已复制')
+    }
+    return
+  }
+  const anchorLink = event.target.closest('[data-md-anchor]')
+  if (anchorLink) {
+    event.preventDefault()
+    const targetId = anchorLink.getAttribute('data-md-anchor')
+    const headingEl = targetId ? document.getElementById(targetId) : null
+    if (headingEl) {
+      headingEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+}
 
 async function loadDetail(id) {
   errorMsg.value = ''

@@ -13,7 +13,7 @@
         <header class="topbar">
             <div class="topbar-title-group">
                 <h1>商品与库存管理</h1>
-                <span class="muted">维护在售商品规格、价格、发货方式与实时库存，点击按钮通过弹框维护</span>
+                <span class="muted">分「基本信息」与「商品详情（Typora 格式）」双标签维护在售商品规格、价格、富排版详情与实时库存</span>
             </div>
             <div class="topbar-actions">
                 <a th:href="@{/admin/categories}" class="btn btn-sm btn-secondary">管理分类</a>
@@ -103,7 +103,7 @@
                                 th:text="${totalCount == 0} ? '暂无商品，请点击右上角「+ 新增商品」创建' : '未找到符合查询条件的商品'">暂无商品</td>
                         </tr>
                         <tr th:each="p : ${products}"
-                            th:with="detail=${productDetailMap[p.id]}, stock=${stockMap[p.id] != null ? stockMap[p.id] : 0}">
+                            th:with="detail=${productDetailMap[p.id]}, summary=${productSummaryMap[p.id]}, stock=${stockMap[p.id] != null ? stockMap[p.id] : 0}">
                             <td class="text-mono" th:text="${p.id}"></td>
                             <td class="text-nowrap" th:text="${categoryNameMap[p.categoryId] != null ? categoryNameMap[p.categoryId] : '-'}"></td>
                             <td>
@@ -113,13 +113,14 @@
                                     <div class="product-cell-info">
                                         <strong th:text="${p.name}"></strong>
                                         <div class="meta-tags"
-                                             th:if="${detail != null and (detail.form != null or !#strings.isEmpty(detail.duration) or !#strings.isEmpty(detail.warranty))}">
-                                            <span class="meta-tag" th:if="${detail.form != null}" th:text="${detail.form.label}"></span>
-                                            <span class="meta-tag" th:if="${!#strings.isEmpty(detail.duration)}" th:text="${'时长: ' + detail.duration}"></span>
-                                            <span class="meta-tag" th:if="${!#strings.isEmpty(detail.warranty)}" th:text="${'保修: ' + detail.warranty}"></span>
+                                             th:if="${(detail != null and (detail.form != null or !#strings.isEmpty(detail.duration) or !#strings.isEmpty(detail.warranty))) or !#strings.isEmpty(p.description)}">
+                                            <span class="meta-tag" th:if="${detail != null and detail.form != null}" th:text="${detail.form.label}"></span>
+                                            <span class="meta-tag" th:if="${detail != null and !#strings.isEmpty(detail.duration)}" th:text="${'时长: ' + detail.duration}"></span>
+                                            <span class="meta-tag" th:if="${detail != null and !#strings.isEmpty(detail.warranty)}" th:text="${'保修: ' + detail.warranty}"></span>
+                                            <span class="meta-tag meta-tag-md" th:if="${!#strings.isEmpty(p.description)}">Typora 详情</span>
                                         </div>
-                                        <div class="cell-desc" th:if="${!#strings.isEmpty(p.description)}"
-                                             th:title="${p.description}" th:text="${p.description}"></div>
+                                        <div class="cell-desc" th:if="${!#strings.isEmpty(summary)}"
+                                             th:title="${summary}" th:text="${summary}"></div>
                                     </div>
                                 </div>
                             </td>
@@ -162,6 +163,8 @@
                                                      data-max-quantity=${p.maxQuantity != null ? p.maxQuantity : 20},
                                                      data-description=${p.description != null ? p.description : ''},
                                                      data-enabled=${p.enabled}">编辑</button>
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-product-detail-shortcut="true">商品详情</button>
                                     <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post" class="inline-form">
                                         <button type="submit" class="btn btn-sm btn-warning"
                                                 th:text="${p.enabled} ? '下架' : '上架'"></button>
@@ -177,130 +180,205 @@
     </div>
 </div>
 
-<!-- 新增 / 编辑商品弹框 -->
+<!-- 新增 / 编辑商品弹框（分「基本信息」与「商品详情 Typora 预览」双 Tab 页） -->
 <div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true"
      aria-labelledby="productModalTitle" aria-hidden="true"
      th:attr="data-auto-open=${openEditModal}" hidden>
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-xl">
         <div class="modal-header">
             <h3 id="productModalTitle" class="modal-title"
                 th:text="${editing.id != null} ? '编辑商品 #' + ${editing.id} : '新增商品'">新增商品</h3>
             <button type="button" class="modal-close" data-modal-close aria-label="关闭">&times;</button>
         </div>
-        <form th:action="@{/admin/products/save}" method="post" class="modal-form">
+        <form id="productModalForm" th:action="@{/admin/products/save}" method="post" class="modal-form"
+              data-tab-group="productModal">
+            <!-- 弹框顶部双 Tab 导航栏：基本信息 / 商品详情 -->
+            <div class="modal-tab-nav" role="tablist" aria-label="商品信息与详情标签页">
+                <button type="button" class="modal-tab-btn" role="tab" data-tab-target="basic"
+                        th:classappend="${activeProductTab == null or activeProductTab == 'basic'} ? ' is-active'"
+                        th:attr="aria-selected=${activeProductTab == null or activeProductTab == 'basic'}">
+                    <span>📋 基本信息</span>
+                </button>
+                <button type="button" class="modal-tab-btn" role="tab" data-tab-target="detail"
+                        th:classappend="${activeProductTab == 'detail'} ? ' is-active'"
+                        th:attr="aria-selected=${activeProductTab == 'detail'}">
+                    <span>📝 商品详情</span>
+                    <span id="prodDetailStatusBadge"
+                          th:class="${!#strings.isEmpty(editing.description)} ? 'tab-badge-filled' : 'tab-badge-muted'"
+                          th:text="${!#strings.isEmpty(editing.description)} ? '已填写' : 'Typora 格式'">Typora 格式</span>
+                </button>
+            </div>
+
             <div class="modal-body">
                 <input id="prodFieldId" type="hidden" name="id" th:value="${editing.id}">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="prodFieldCategoryId">所属分类</label>
-                        <select id="prodFieldCategoryId" name="categoryId" required>
-                            <option value="">-- 请选择分类 --</option>
-                            <option th:each="c : ${categories}" th:value="${c.id}"
-                                    th:text="${c.effectiveIcon + ' ' + c.name}"
-                                    th:selected="${editing.categoryId == c.id}"></option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldName">商品名称</label>
-                        <input id="prodFieldName" type="text" name="name" th:value="${editing.name}" required
-                               placeholder="例如：Netflix 1个月独享会员">
-                    </div>
-                    <div class="form-group full">
-                        <label for="prodFieldIcon">商品图标（用于后台列表及 Telegram 机器人商品按钮/详情展示）</label>
-                        <div class="icon-picker" id="productIconPicker" data-icon-picker="true" data-default-icon="📦">
-                            <div class="icon-picker-input-row">
-                                <span id="prodIconPreview" class="icon-preview-box" data-icon-preview="true"
-                                      th:text="${editing.effectiveIcon}">📦</span>
-                                <input id="prodFieldIcon" type="text" name="icon" maxlength="16" data-icon-input="true"
-                                       th:value="${editing.icon}"
-                                       placeholder="点击下方预设图标选择，或输入任意自定义 Emoji（留空默认 📦）">
-                                <button id="prodIconResetBtn" type="button" class="btn btn-sm btn-secondary" data-icon-reset="true">默认 📦</button>
+
+                <!-- ==================== Tab 1：基本信息 ==================== -->
+                <section class="modal-tab-panel" role="tabpanel" data-tab-panel="basic"
+                         th:hidden="${activeProductTab == 'detail'}">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="prodFieldCategoryId">所属分类</label>
+                            <select id="prodFieldCategoryId" name="categoryId" required>
+                                <option value="">-- 请选择分类 --</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}"
+                                        th:text="${c.effectiveIcon + ' ' + c.name}"
+                                        th:selected="${editing.categoryId == c.id}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldName">商品名称</label>
+                            <input id="prodFieldName" type="text" name="name" th:value="${editing.name}" required
+                                   placeholder="例如：Netflix 1个月独享会员">
+                        </div>
+                        <div class="form-group full">
+                            <label for="prodFieldIcon">商品图标（用于后台列表及 Telegram 机器人商品按钮/详情展示）</label>
+                            <div class="icon-picker" id="productIconPicker" data-icon-picker="true" data-default-icon="📦">
+                                <div class="icon-picker-input-row">
+                                    <span id="prodIconPreview" class="icon-preview-box" data-icon-preview="true"
+                                          th:text="${editing.effectiveIcon}">📦</span>
+                                    <input id="prodFieldIcon" type="text" name="icon" maxlength="16" data-icon-input="true"
+                                           th:value="${editing.icon}"
+                                           placeholder="点击下方预设图标选择，或输入任意自定义 Emoji（留空默认 📦）">
+                                    <button id="prodIconResetBtn" type="button" class="btn btn-sm btn-secondary" data-icon-reset="true">默认 📦</button>
+                                </div>
+                                <div class="icon-group-tabs" role="tablist" aria-label="图标分组">
+                                    <button type="button" class="icon-group-tab is-active" data-icon-group-tab="ALL">全部</button>
+                                    <button type="button" class="icon-group-tab"
+                                            th:each="grp : ${productIconGroups}"
+                                            th:attr="data-icon-group-tab=${grp}"
+                                            th:text="${grp}"></button>
+                                </div>
+                                <div class="icon-preset-grid">
+                                    <button type="button" class="icon-option"
+                                            th:each="preset : ${productIconPresets}"
+                                            th:attr="data-icon-value=${preset.symbol}, data-icon-group=${preset.group}"
+                                            th:title="${preset.label + '（' + preset.group + '）'}"
+                                            th:classappend="${editing.effectiveIcon == preset.symbol} ? ' is-selected'">
+                                        <span class="icon-option-symbol" th:text="${preset.symbol}">📦</span>
+                                        <span class="icon-option-label" th:text="${preset.label}">通用商品</span>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="icon-group-tabs" role="tablist" aria-label="图标分组">
-                                <button type="button" class="icon-group-tab is-active" data-icon-group-tab="ALL">全部</button>
-                                <button type="button" class="icon-group-tab"
-                                        th:each="grp : ${productIconGroups}"
-                                        th:attr="data-icon-group-tab=${grp}"
-                                        th:text="${grp}"></button>
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldPrice" th:text="'单价 (' + ${storeCurrency} + ')'">单价</label>
+                            <input id="prodFieldPrice" type="number" step="0.01" min="0.01" name="price"
+                                   th:value="${editing.price}" required placeholder="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldDeliveryType">发货方式</label>
+                            <select id="prodFieldDeliveryType" name="deliveryType">
+                                <option value="AUTO_CARD"
+                                        th:selected="${editing.deliveryType == null or editing.deliveryType.name() == 'AUTO_CARD'}">卡密自动发货（从卡密池取货）</option>
+                                <option value="MANUAL"
+                                        th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'MANUAL'}">人工发货（后台手动填写内容）</option>
+                                <option value="SUPPLIER"
+                                        th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'SUPPLIER'}">供应商代发（供应商完成订单，发货通知写明供应商代发）</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldForm">发货形态（账号 / CDK / Slot / 链接 / Key / 卡密）</label>
+                            <select id="prodFieldForm" name="productForm">
+                                <option value="">-- 未设置 --</option>
+                                <option th:each="f : ${productForms}" th:value="${f.name()}" th:text="${f.label}"
+                                        th:selected="${productDetail != null and productDetail.form != null and productDetail.form.name() == f.name()}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldDuration">时长说明（例如：1 个月 / 12 个月 / 2 年）</label>
+                            <input id="prodFieldDuration" type="text" name="duration"
+                                   th:value="${productDetail != null ? productDetail.duration : ''}" placeholder="例如：1 个月">
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldWarranty">保修说明（例如：full warranty / 1-Day / 28 天）</label>
+                            <input id="prodFieldWarranty" type="text" name="warranty"
+                                   th:value="${productDetail != null ? productDetail.warranty : ''}" placeholder="例如：full warranty">
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldManualStock">人工发货库存</label>
+                            <input id="prodFieldManualStock" type="number" min="0" name="manualStock"
+                                   th:value="${editing.manualStock != null ? editing.manualStock : 0}">
+                            <div id="prodManualStockHint" class="form-hint">自动发货商品库存由「卡密池」实时统计，此处填 0 即可</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldSortOrder">排序权重（越小越靠前）</label>
+                            <input id="prodFieldSortOrder" type="number" name="sortOrder"
+                                   th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldMinQuantity">最小购买数量</label>
+                            <input id="prodFieldMinQuantity" type="number" min="1" name="minQuantity"
+                                   th:value="${editing.minQuantity != null ? editing.minQuantity : 1}">
+                        </div>
+                        <div class="form-group">
+                            <label for="prodFieldMaxQuantity">最大购买数量</label>
+                            <input id="prodFieldMaxQuantity" type="number" min="1" name="maxQuantity"
+                                   th:value="${editing.maxQuantity != null ? editing.maxQuantity : 20}">
+                        </div>
+                        <div class="form-group full checkbox-row">
+                            <input id="prodFieldEnabled" type="checkbox" name="enabled" value="true"
+                                   th:checked="${editing.id == null or editing.enabled}">
+                            <label for="prodFieldEnabled">上架销售</label>
+                        </div>
+                        <div class="form-group full modal-tab-switch-hint">
+                            <span class="muted">支持使用 Typora（Markdown）编写多级标题、规格对比表、重点高亮与售后提示框，让前台商品详情更专业清晰。</span>
+                            <button type="button" class="btn btn-sm btn-secondary" data-tab-target="detail">前往「商品详情」编辑与预览 →</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== Tab 2：商品详情（Typora 格式编辑与实时预览） ==================== -->
+                <section class="modal-tab-panel" role="tabpanel" data-tab-panel="detail"
+                         th:hidden="${activeProductTab == null or activeProductTab != 'detail'}">
+                    <div id="typoraWorkbench" class="typora-workbench" data-editor-mode="split">
+                        <div class="typora-toolbar">
+                            <div class="typora-tool-group" role="toolbar" aria-label="Typora 快捷排版工具栏">
+                                <button type="button" class="typora-tool-btn" data-md-action="h2" title="插入二级标题 (##)">H2</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="h3" title="插入三级标题 (###)">H3</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="bold" title="粗体 (**文本**)"><strong>B</strong></button>
+                                <button type="button" class="typora-tool-btn" data-md-action="italic" title="斜体 (*文本*)"><em>I</em></button>
+                                <button type="button" class="typora-tool-btn" data-md-action="highlight" title="Typora 高亮 (==文本==)">高亮</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="strike" title="删除线 (~~文本~~)"><s>S</s></button>
+                                <button type="button" class="typora-tool-btn" data-md-action="code" title="行内代码 (`code`)">代码</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="ul" title="无序列表 (- 列表项)">列表</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="task" title="Typora 任务清单 (- [x] 条目)">清单</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="callout" title="插入 Typora 提示框 (> [!TIP])">提示框</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="table" title="插入规格参数表格">表格</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="codeblock" title="插入多行代码块 (```)">代码块</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="link" title="插入超链接 ([说明](https://))">链接</button>
+                                <button type="button" class="typora-tool-btn" data-md-action="hr" title="插入分割线 (---)">分割线</button>
+                                <button type="button" class="typora-tool-btn typora-tool-btn--accent" data-md-action="template" title="一键填入标准商品详情 Typora 模板">填入模板</button>
                             </div>
-                            <div class="icon-preset-grid">
-                                <button type="button" class="icon-option"
-                                        th:each="preset : ${productIconPresets}"
-                                        th:attr="data-icon-value=${preset.symbol}, data-icon-group=${preset.group}"
-                                        th:title="${preset.label + '（' + preset.group + '）'}"
-                                        th:classappend="${editing.effectiveIcon == preset.symbol} ? ' is-selected'">
-                                    <span class="icon-option-symbol" th:text="${preset.symbol}">📦</span>
-                                    <span class="icon-option-label" th:text="${preset.label}">通用商品</span>
-                                </button>
+                            <div class="typora-mode-switch" role="group" aria-label="编辑器预览视图切换">
+                                <button type="button" class="typora-mode-btn is-active" data-md-view="split">分栏预览</button>
+                                <button type="button" class="typora-mode-btn" data-md-view="edit">仅编辑</button>
+                                <button type="button" class="typora-mode-btn" data-md-view="preview">预览效果</button>
+                            </div>
+                        </div>
+
+                        <div class="typora-panes">
+                            <!-- 左侧：Typora 格式文本编辑区 -->
+                            <div class="typora-pane typora-pane-editor">
+                                <div class="typora-pane-head">
+                                    <span>Typora 格式文本输入</span>
+                                    <span class="muted">支持直接粘贴 Typora 文档（标题 / 表格 / ==高亮== / 任务清单 / [TOC]）</span>
+                                </div>
+                                <textarea id="prodFieldDescription" name="description" class="typora-textarea"
+                                          th:text="${editing.description}"
+                                          placeholder="在此输入或粘贴 Typora (Markdown) 格式商品详情，右侧将实时预览解析效果：&#10;&#10;## 核心权益&#10;- **独享成品账号**：一人一号独立使用，付款后自动发卡&#10;- ==质保期内免费换新==，支持全天候自助提取&#10;&#10;| 规格项目 | 详细说明 |&#10;| :--- | :--- |&#10;| 交付形式 | 自动发卡（账号 + 密码） |&#10;| 售后保障 | 质保期内异常包换 |&#10;&#10;&gt; [!TIP]&#10;&gt; 收到卡密后请按说明登录使用，请勿频繁跨地区切换节点。"></textarea>
+                            </div>
+
+                            <!-- 右侧：Typora 解析效果实时预览区 -->
+                            <div class="typora-pane typora-pane-preview">
+                                <div class="typora-pane-head">
+                                    <span>Typora 解析效果预览</span>
+                                    <span id="typoraStatsText" class="muted">0 字 · 0 行</span>
+                                </div>
+                                <div id="prodDetailPreview" class="typora-preview-body admin-typora-prose"></div>
                             </div>
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label for="prodFieldPrice" th:text="'单价 (' + ${storeCurrency} + ')'">单价</label>
-                        <input id="prodFieldPrice" type="number" step="0.01" min="0.01" name="price"
-                               th:value="${editing.price}" required placeholder="0.01">
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldDeliveryType">发货方式</label>
-                        <select id="prodFieldDeliveryType" name="deliveryType">
-                            <option value="AUTO_CARD"
-                                    th:selected="${editing.deliveryType == null or editing.deliveryType.name() == 'AUTO_CARD'}">卡密自动发货（从卡密池取货）</option>
-                            <option value="MANUAL"
-                                    th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'MANUAL'}">人工发货（后台手动填写内容）</option>
-                            <option value="SUPPLIER"
-                                    th:selected="${editing.deliveryType != null and editing.deliveryType.name() == 'SUPPLIER'}">供应商代发（供应商完成订单，发货通知写明供应商代发）</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldForm">发货形态（账号 / CDK / Slot / 链接 / Key / 卡密）</label>
-                        <select id="prodFieldForm" name="productForm">
-                            <option value="">-- 未设置 --</option>
-                            <option th:each="f : ${productForms}" th:value="${f.name()}" th:text="${f.label}"
-                                    th:selected="${productDetail != null and productDetail.form != null and productDetail.form.name() == f.name()}"></option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldDuration">时长说明（例如：1 个月 / 12 个月 / 2 年）</label>
-                        <input id="prodFieldDuration" type="text" name="duration"
-                               th:value="${productDetail != null ? productDetail.duration : ''}" placeholder="例如：1 个月">
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldWarranty">保修说明（例如：full warranty / 1-Day / 28 天）</label>
-                        <input id="prodFieldWarranty" type="text" name="warranty"
-                               th:value="${productDetail != null ? productDetail.warranty : ''}" placeholder="例如：full warranty">
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldManualStock">人工发货库存</label>
-                        <input id="prodFieldManualStock" type="number" min="0" name="manualStock"
-                               th:value="${editing.manualStock != null ? editing.manualStock : 0}">
-                        <div id="prodManualStockHint" class="form-hint">自动发货商品库存由「卡密池」实时统计，此处填 0 即可</div>
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldSortOrder">排序权重（越小越靠前）</label>
-                        <input id="prodFieldSortOrder" type="number" name="sortOrder"
-                               th:value="${editing.sortOrder != null ? editing.sortOrder : 0}">
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldMinQuantity">最小购买数量</label>
-                        <input id="prodFieldMinQuantity" type="number" min="1" name="minQuantity"
-                               th:value="${editing.minQuantity != null ? editing.minQuantity : 1}">
-                    </div>
-                    <div class="form-group">
-                        <label for="prodFieldMaxQuantity">最大购买数量</label>
-                        <input id="prodFieldMaxQuantity" type="number" min="1" name="maxQuantity"
-                               th:value="${editing.maxQuantity != null ? editing.maxQuantity : 20}">
-                    </div>
-                    <div class="form-group full">
-                        <label for="prodFieldDescription">商品详情说明</label>
-                        <textarea id="prodFieldDescription" name="description" th:text="${editing.description}"
-                                  placeholder="商品介绍、使用说明、售后说明等"></textarea>
-                    </div>
-                    <div class="form-group full checkbox-row">
-                        <input id="prodFieldEnabled" type="checkbox" name="enabled" value="true"
-                               th:checked="${editing.id == null or editing.enabled}">
-                        <label for="prodFieldEnabled">上架销售</label>
-                    </div>
-                </div>
+                </section>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-modal-close>取消</button>

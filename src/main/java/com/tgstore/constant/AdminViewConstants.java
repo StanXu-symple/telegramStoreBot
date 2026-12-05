@@ -230,6 +230,24 @@ public final class AdminViewConstants {
     /** 商品 ID 到扩展信息对象映射属性键 */
     public static final String ATTR_PRODUCT_DETAIL_MAP = "productDetailMap";
 
+    /** 商品 ID 到纯文本摘要映射属性键（过滤 Typora/Markdown 语法符号后供列表展示） */
+    public static final String ATTR_PRODUCT_SUMMARY_MAP = "productSummaryMap";
+
+    /** 商品新增/编辑弹框当前激活 Tab 属性键 */
+    public static final String ATTR_ACTIVE_PRODUCT_TAB = "activeProductTab";
+
+    /** 商品弹框 Tab：基本信息 */
+    public static final String PRODUCT_TAB_BASIC = "basic";
+
+    /** 商品弹框 Tab：商品详情（Typora 格式） */
+    public static final String PRODUCT_TAB_DETAIL = "detail";
+
+    /** 后台商品列表摘要展示最大字符长度 */
+    public static final int PRODUCT_SUMMARY_MAX_LENGTH = 120;
+
+    /** 商品详情 Typora 文本允许存储的最大字符数 */
+    public static final int PRODUCT_DESCRIPTION_MAX_LENGTH = 50_000;
+
     /** 是否通过直链 editId 参数自动弹出编辑弹框标记属性键 */
     public static final String ATTR_OPEN_EDIT_MODAL = "openEditModal";
 

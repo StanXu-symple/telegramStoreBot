@@ -40,6 +40,24 @@ public final class MessageConstants {
     /** 商品图标过长异常 */
     public static final String ERR_PRODUCT_ICON_TOO_LONG = "商品图标长度不能超过 16 个字符，请选择或输入单个 Emoji 图标";
 
+    /** 商品详情 Typora 文本过长异常 */
+    public static final String ERR_PRODUCT_DESCRIPTION_TOO_LONG = "商品详情内容过长，请控制在 50000 字符以内";
+
+    /** Telegram Markdown 提示框标签：说明 */
+    public static final String TG_MD_CALLOUT_NOTE = "ℹ️ 说明";
+
+    /** Telegram Markdown 提示框标签：提示 */
+    public static final String TG_MD_CALLOUT_TIP = "💡 提示";
+
+    /** Telegram Markdown 提示框标签：重要 */
+    public static final String TG_MD_CALLOUT_IMPORTANT = "📌 重要";
+
+    /** Telegram Markdown 提示框标签：注意 */
+    public static final String TG_MD_CALLOUT_WARNING = "⚠️ 注意";
+
+    /** Telegram Markdown 提示框标签：必读 */
+    public static final String TG_MD_CALLOUT_CAUTION = "🚨 必读";
+
     /** 商品已下架异常 */
     public static final String ERR_PRODUCT_DISABLED = "该商品已下架";
 
