@@ -214,27 +214,31 @@ const productCards = ref([])
 const announcements = ref([])
 const pinnedNotice = ref(null)
 
-async function fetchHome(catId = null) {
+async function fetchHome(catId = null, isInitial = false) {
   loading.value = true
   try {
     const data = await shopApi.home(catId)
     categories.value = data.categories || []
     totalProductCount.value = data.totalProductCount || 0
-    heroCards.value = data.heroCards || []
     productCards.value = data.productCards || []
-    announcements.value = data.announcements || []
-    pinnedNotice.value = data.pinnedNotice || null
+    // 仅首屏初始化时写入扇形主卡、动态列表与置顶公告，避免切换分类胶囊时替换引用重复唤起公告弹窗
+    if (isInitial) {
+      heroCards.value = data.heroCards || []
+      announcements.value = data.announcements || []
+      pinnedNotice.value = data.pinnedNotice || null
+    }
   } finally {
     loading.value = false
   }
 }
 
 function selectCategory(catId) {
+  if (selectedCategoryId.value === catId && !loading.value) return
   selectedCategoryId.value = catId
-  fetchHome(catId)
+  fetchHome(catId, false)
 }
 
 onMounted(() => {
-  fetchHome(null)
+  fetchHome(null, true)
 })
 </script>

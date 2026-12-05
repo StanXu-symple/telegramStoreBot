@@ -31,6 +31,9 @@ import { computed, ref, watch } from 'vue'
 import { copyToClipboard } from '../stores/shopState'
 import { renderTyporaMarkdown } from '../utils/typoraMarkdown'
 
+// 记录本次页面生命周期内已手动关闭的公告 ID，防止分类筛选或路由往返时同一条公告反复弹出
+const dismissedNoticeIds = new Set()
+
 const props = defineProps({
   notice: { type: Object, default: null }
 })
@@ -47,15 +50,26 @@ function checkShouldShow(n) {
     visible.value = false
     return
   }
+  if (dismissedNoticeIds.has(n.id)) {
+    visible.value = false
+    return
+  }
   const today = new Date().toISOString().slice(0, 10)
   try {
-    if (localStorage.getItem(`tg_shop_notice_forever_${n.id}`) === '1') return
-    if (localStorage.getItem(`tg_shop_notice_today_${n.id}`) === today) return
+    if (localStorage.getItem(`tg_shop_notice_forever_${n.id}`) === '1') {
+      visible.value = false
+      return
+    }
+    if (localStorage.getItem(`tg_shop_notice_today_${n.id}`) === today) {
+      visible.value = false
+      return
+    }
   } catch (e) {}
   visible.value = true
 }
 
-watch(() => props.notice, (val) => checkShouldShow(val), { immediate: true })
+// 仅按公告主键 ID 变化触发判断，避免父组件重拉接口生成新对象引用时重复弹出
+watch(() => props.notice?.id, () => checkShouldShow(props.notice), { immediate: true })
 
 function handleMarkdownClick(event) {
   const copyBtn = event.target.closest('[data-md-copy]')
@@ -69,6 +83,9 @@ function handleMarkdownClick(event) {
 }
 
 function close() {
+  if (props.notice?.id) {
+    dismissedNoticeIds.add(props.notice.id)
+  }
   visible.value = false
 }
 
