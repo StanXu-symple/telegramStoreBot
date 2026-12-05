@@ -637,8 +637,8 @@ class AdminStandardPagesIntegrationTest {
                 .andExpect(content().string(containsString("id=\"typoraWorkbench\"")))
                 .andExpect(content().string(containsString("id=\"prodDetailPreview\"")))
                 .andExpect(content().string(containsString("/js/typora-markdown.js")))
-                .andExpect(content().string(containsString("Typora 详情")))
-                .andExpect(content().string(containsString("核心权益说明 · 独享成品账号：一人一号不挤线")));
+                .andExpect(content().string(not(containsString(">Typora 详情</span>"))))
+                .andExpect(content().string(not(containsString("核心权益说明 · 独享成品账号：一人一号不挤线"))));
 
         mockMvc.perform(get("/js/typora-markdown.js"))
                 .andExpect(status().isOk())
