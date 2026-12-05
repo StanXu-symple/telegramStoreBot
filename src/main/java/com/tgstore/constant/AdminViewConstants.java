@@ -260,6 +260,47 @@ public final class AdminViewConstants {
     /** 公告正文 Markdown 文本允许存储的最大字符数 */
     public static final int ANNOUNCEMENT_CONTENT_MAX_LENGTH = 50_000;
 
+    // ==================== 管理端数据导入导出备份常量 ====================
+
+    /** 备份 JSON 协议版本号 */
+    public static final int BACKUP_SCHEMA_VERSION = 1;
+
+    /** 备份模块标识：商品分类 */
+    public static final String BACKUP_MODULE_CATEGORIES = "categories";
+
+    /** 备份模块标识：商品与卡密 */
+    public static final String BACKUP_MODULE_PRODUCTS = "products";
+
+    /** 备份模块标识：商城公告 */
+    public static final String BACKUP_MODULE_ANNOUNCEMENTS = "announcements";
+
+    /** 导出备份文件名时间戳格式 */
+    public static final String BACKUP_FILENAME_TIME_PATTERN = "yyyyMMdd-HHmmss";
+
+    /** 分类导出文件名前缀 */
+    public static final String BACKUP_FILE_CATEGORIES_PREFIX = "categories-backup-";
+
+    /** 商品导出文件名前缀 */
+    public static final String BACKUP_FILE_PRODUCTS_PREFIX = "products-backup-";
+
+    /** 公告导出文件名前缀 */
+    public static final String BACKUP_FILE_ANNOUNCEMENTS_PREFIX = "announcements-backup-";
+
+    /** 备份文件 JSON 扩展名 */
+    public static final String BACKUP_FILE_JSON_EXT = ".json";
+
+    /** 下载附件响应头名称 */
+    public static final String HEADER_CONTENT_DISPOSITION = "Content-Disposition";
+
+    /** Content-Disposition 附件文件名前缀 */
+    public static final String ATTACHMENT_FILENAME_PREFIX = "attachment; filename=\"";
+
+    /** Content-Disposition 附件文件名后缀 */
+    public static final String ATTACHMENT_FILENAME_SUFFIX = "\"";
+
+    /** 管理端导入 JSON 备份文件允许的最大字节数（5MB） */
+    public static final long MAX_IMPORT_FILE_BYTES = 5L * 1024 * 1024;
+
     /** 是否通过直链 editId 参数自动弹出编辑弹框标记属性键 */
     public static final String ATTR_OPEN_EDIT_MODAL = "openEditModal";
 

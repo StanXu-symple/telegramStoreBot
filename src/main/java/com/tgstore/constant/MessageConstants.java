@@ -46,6 +46,61 @@ public final class MessageConstants {
     /** 公告正文 Markdown 文本过长异常 */
     public static final String ERR_ANNOUNCEMENT_CONTENT_TOO_LONG = "公告正文内容过长，请控制在 50000 字符以内";
 
+    // ==================== 管理端数据备份导入导出提示文案 ====================
+
+    /** 导入模块中文名：商品分类 */
+    public static final String MODULE_LABEL_CATEGORIES = "商品分类（categories）";
+
+    /** 导入模块中文名：商品与卡密 */
+    public static final String MODULE_LABEL_PRODUCTS = "商品与卡密（products）";
+
+    /** 导入模块中文名：商城公告 */
+    public static final String MODULE_LABEL_ANNOUNCEMENTS = "商城公告（announcements）";
+
+    /** 导入文件为空提示 */
+    public static final String ERR_IMPORT_FILE_EMPTY = "请选择要导入的 JSON 备份文件";
+
+    /** 导入文件超限提示 */
+    public static final String ERR_IMPORT_FILE_TOO_LARGE = "导入文件过大，请控制在 5MB 以内";
+
+    /** 导入 JSON 解析失败提示 */
+    public static final String ERR_IMPORT_JSON_INVALID = "备份文件解析失败，请上传由本系统导出的有效 UTF-8 JSON 文件";
+
+    /** 导入模块类型不匹配模板 */
+    public static final String ERR_IMPORT_MODULE_MISMATCH_FMT =
+            "导入文件类型不匹配：当前页面需要「%s」备份文件，实际上传的模块为「%s」";
+
+    /** 备份记录主键无效提示 */
+    public static final String ERR_IMPORT_ID_INVALID = "备份记录缺少有效的正整数主键 ID";
+
+    /** 备份文件内主键重复提示前缀 */
+    public static final String ERR_IMPORT_DUPLICATE_ID_PREFIX = "备份文件中存在重复的主键 ID：";
+
+    /** 商品导入缺少前置分类异常模板 */
+    public static final String ERR_IMPORT_MISSING_CATEGORIES_FMT =
+            "导入中断：商品关联的所属分类 ID %s 在当前库中不存在，请先前往「商品分类」页面导入分类备份文件后再导入商品";
+
+    /** 商品导入发货方式枚举非法提示前缀 */
+    public static final String ERR_IMPORT_DELIVERY_TYPE_INVALID_PREFIX = "备份文件中包含不支持的发货方式：";
+
+    /** 商品导入发货形态枚举非法提示前缀 */
+    public static final String ERR_IMPORT_PRODUCT_FORM_INVALID_PREFIX = "备份文件中包含不支持的发货形态：";
+
+    /** 公告导入类型枚举非法提示前缀 */
+    public static final String ERR_IMPORT_ANNOUNCEMENT_TYPE_INVALID_PREFIX = "备份文件中包含不支持的公告类型：";
+
+    /** 分类导入成功提示模板 */
+    public static final String FLASH_CATEGORIES_IMPORTED_FMT =
+            "分类数据导入完成：共处理 %d 条（新增 %d 条，沿用原主键更新 %d 条）";
+
+    /** 商品导入成功提示模板 */
+    public static final String FLASH_PRODUCTS_IMPORTED_FMT =
+            "商品数据导入完成：共处理 %d 个商品（新增 %d 个，沿用原主键更新 %d 个），同步恢复未售可用卡密 %d 条";
+
+    /** 公告导入成功提示模板 */
+    public static final String FLASH_ANNOUNCEMENTS_IMPORTED_FMT =
+            "公告数据导入完成：共处理 %d 条（新增 %d 条，沿用原主键更新 %d 条）";
+
     /** Telegram 公告广播消息标题前缀 */
     public static final String TG_ANNOUNCEMENT_BROADCAST_PREFIX = "📰 ";
 

@@ -71,6 +71,8 @@
                               th:text="${#lists.size(products) == totalCount} ? ('共 ' + ${totalCount} + ' 条') : ('筛选结果 ' + ${#lists.size(products)} + ' / ' + ${totalCount} + ' 条')">共 0 条</span>
                     </div>
                     <div class="table-toolbar-right">
+                        <a th:href="@{/admin/products/export}" class="btn btn-secondary">导出商品</a>
+                        <button type="button" class="btn btn-secondary" data-import-modal-trigger="true">导入商品</button>
                         <button type="button" class="btn btn-secondary"
                                 th:attr="data-confirm-action=@{/admin/products/import-demo},
                                          data-confirm-title='导入测试目录数据',
@@ -390,6 +392,7 @@
 </div>
 
 <div th:replace="~{fragments/layout :: confirmModal}"></div>
+<div th:replace="~{fragments/layout :: importModal(@{/admin/products/import}, '导入商品与卡密备份', 'products', '上传由「商品与卡密」导出的 JSON 备份文件，系统将原封不动保留原商品主键 ID、所属分类关联 ID、Typora 详情、扩展规格（形态/时长/保修）及未售可用卡密池。重新部署恢复数据时，请务必先完成「商品分类」导入。')}"></div>
 <th:block th:replace="~{fragments/layout :: modalScripts}"></th:block>
 </body>
 </html>

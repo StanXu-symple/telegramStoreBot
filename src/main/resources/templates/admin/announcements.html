@@ -59,6 +59,8 @@
                               th:text="${#lists.size(announcements) == totalCount} ? ('共 ' + ${totalCount} + ' 条') : ('筛选结果 ' + ${#lists.size(announcements)} + ' / ' + ${totalCount} + ' 条')">共 0 条</span>
                     </div>
                     <div class="table-toolbar-right">
+                        <a th:href="@{/admin/announcements/export}" class="btn btn-secondary">导出公告</a>
+                        <button type="button" class="btn btn-secondary" data-import-modal-trigger="true">导入公告</button>
                         <button type="button" class="btn" data-announcement-modal-trigger="true" data-mode="create">+ 新建公告</button>
                     </div>
                 </div>
@@ -264,6 +266,7 @@
 </div>
 
 <div th:replace="~{fragments/layout :: confirmModal}"></div>
+<div th:replace="~{fragments/layout :: importModal(@{/admin/announcements/import}, '导入商城公告备份', 'announcements', '上传由「公告管理」导出的 JSON 备份文件，系统将原封不动保留原公告主键 ID、类型、Markdown 正文、创建时间与历史推送状态（导入过程不会自动向机器人用户重新广播）。')}"></div>
 <th:block th:replace="~{fragments/layout :: modalScripts}"></th:block>
 </body>
 </html>

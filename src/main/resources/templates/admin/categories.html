@@ -54,6 +54,8 @@
                               th:text="${#lists.size(categories) == totalCount} ? ('共 ' + ${totalCount} + ' 条') : ('筛选结果 ' + ${#lists.size(categories)} + ' / ' + ${totalCount} + ' 条')">共 0 条</span>
                     </div>
                     <div class="table-toolbar-right">
+                        <a th:href="@{/admin/categories/export}" class="btn btn-secondary">导出分类</a>
+                        <button type="button" class="btn btn-secondary" data-import-modal-trigger="true">导入分类</button>
                         <button type="button" class="btn" data-category-modal-trigger="true" data-mode="create">+ 新增分类</button>
                     </div>
                 </div>
@@ -201,6 +203,7 @@
 </div>
 
 <div th:replace="~{fragments/layout :: confirmModal}"></div>
+<div th:replace="~{fragments/layout :: importModal(@{/admin/categories/import}, '导入商品分类备份', 'categories', '上传由「商品分类」导出的 JSON 备份文件，系统将原封不动保留原分类主键 ID、图标、排序与创建时间（已存在同 ID 分类将原地无损更新）。重新部署恢复数据时，请先导入「商品分类」再导入「商品与卡密」。')}"></div>
 <th:block th:replace="~{fragments/layout :: modalScripts}"></th:block>
 </body>
 </html>

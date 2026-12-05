@@ -11,7 +11,10 @@ import com.tgstore.model.entity.ProductDetail;
 import com.tgstore.model.enums.DeliveryType;
 import com.tgstore.model.enums.ProductForm;
 import com.tgstore.model.enums.ProductIconPreset;
+import com.tgstore.service.DataPortabilityService;
 import com.tgstore.service.ProductService;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
@@ -35,10 +39,14 @@ public class AdminCatalogController {
 
     private final ProductService productService;
     private final DemoCatalogueSeeder demoCatalogueSeeder;
+    private final DataPortabilityService dataPortabilityService;
 
-    public AdminCatalogController(ProductService productService, DemoCatalogueSeeder demoCatalogueSeeder) {
+    public AdminCatalogController(ProductService productService,
+                                  DemoCatalogueSeeder demoCatalogueSeeder,
+                                  DataPortabilityService dataPortabilityService) {
         this.productService = productService;
         this.demoCatalogueSeeder = demoCatalogueSeeder;
+        this.dataPortabilityService = dataPortabilityService;
     }
 
     /**
@@ -98,6 +106,37 @@ public class AdminCatalogController {
         try {
             productService.deleteCategory(id);
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE, MessageConstants.FLASH_CATEGORY_DELETED);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_CATEGORIES;
+    }
+
+    /**
+     * 导出全部商品分类为 JSON 备份文件（保留原始主键 ID、图标、排序权重与时间戳）。
+     */
+    @GetMapping(ApiPathConstants.ADMIN_CATEGORIES_EXPORT_SUB)
+    public ResponseEntity<byte[]> exportCategories() {
+        byte[] jsonBytes = dataPortabilityService.exportCategoriesJson();
+        String filename = dataPortabilityService.buildBackupFilename(AdminViewConstants.BACKUP_FILE_CATEGORIES_PREFIX);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(AdminViewConstants.HEADER_CONTENT_DISPOSITION,
+                        AdminViewConstants.ATTACHMENT_FILENAME_PREFIX + filename + AdminViewConstants.ATTACHMENT_FILENAME_SUFFIX)
+                .body(jsonBytes);
+    }
+
+    /**
+     * 从上传的 JSON 备份文件原样恢复商品分类（沿用原主键 ID）。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_CATEGORIES_IMPORT_SUB)
+    public String importCategories(@RequestParam("file") MultipartFile file,
+                                   RedirectAttributes redirectAttributes) {
+        try {
+            DataPortabilityService.ImportResult res = dataPortabilityService.importCategories(file);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    String.format(MessageConstants.FLASH_CATEGORIES_IMPORTED_FMT,
+                            res.totalCount(), res.insertedCount(), res.updatedCount()));
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -215,6 +254,37 @@ public class AdminCatalogController {
             DemoCatalogueSeeder.SeedResult result = demoCatalogueSeeder.seedDetailed();
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
                     String.format(MessageConstants.FLASH_DEMO_IMPORT_FMT, result.created(), result.skipped()));
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return ApiPathConstants.REDIRECT_PRODUCTS;
+    }
+
+    /**
+     * 导出全部商品（含 Typora 详情、一对一扩展规格与未售可用卡密池）为 JSON 备份文件。
+     */
+    @GetMapping(ApiPathConstants.ADMIN_PRODUCTS_EXPORT_SUB)
+    public ResponseEntity<byte[]> exportProducts() {
+        byte[] jsonBytes = dataPortabilityService.exportProductsJson();
+        String filename = dataPortabilityService.buildBackupFilename(AdminViewConstants.BACKUP_FILE_PRODUCTS_PREFIX);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(AdminViewConstants.HEADER_CONTENT_DISPOSITION,
+                        AdminViewConstants.ATTACHMENT_FILENAME_PREFIX + filename + AdminViewConstants.ATTACHMENT_FILENAME_SUFFIX)
+                .body(jsonBytes);
+    }
+
+    /**
+     * 从上传的 JSON 备份文件原样恢复商品、扩展规格及未售可用卡密（保留原商品主键 ID 与分类关联 ID）。
+     */
+    @PostMapping(ApiPathConstants.ADMIN_PRODUCTS_IMPORT_SUB)
+    public String importProducts(@RequestParam("file") MultipartFile file,
+                                 RedirectAttributes redirectAttributes) {
+        try {
+            DataPortabilityService.ImportResult res = dataPortabilityService.importProducts(file);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    String.format(MessageConstants.FLASH_PRODUCTS_IMPORTED_FMT,
+                            res.totalCount(), res.insertedCount(), res.updatedCount(), res.restoredCardCount()));
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
         }

@@ -66,6 +66,18 @@ public final class SchemaMigrationConstants {
     /** 商品分类表名 */
     public static final String TABLE_CATEGORY = "category";
 
+    /** 商品扩展规格表名 */
+    public static final String TABLE_PRODUCT_DETAIL = "product_detail";
+
+    /** 商品自动发货卡密表名 */
+    public static final String TABLE_CARD_KEY = "card_key";
+
+    /** 商城公告表名 */
+    public static final String TABLE_ANNOUNCEMENT = "announcement";
+
+    /** SQLite 自增序列元数据表名 */
+    public static final String TABLE_SQLITE_SEQUENCE = "sqlite_sequence";
+
     /** 商品/分类图标列名 */
     public static final String COL_ICON = "icon";
 

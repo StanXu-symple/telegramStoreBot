@@ -48,6 +48,38 @@
     </div>
 </div>
 
+<!-- 通用 JSON 数据备份导入弹框（用于分类、商品、公告三端重新部署后原主键无损恢复） -->
+<div th:fragment="importModal(importAction, modalTitle, expectedModule, modalHint)"
+     id="importDataModal" class="modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="importDataModalTitle" aria-hidden="true" hidden>
+    <div class="modal-dialog modal-md">
+        <div class="modal-header">
+            <h3 id="importDataModalTitle" class="modal-title" th:text="${modalTitle}">导入备份数据</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="关闭">&times;</button>
+        </div>
+        <form id="importDataModalForm" th:action="${importAction}" method="post"
+              enctype="multipart/form-data" class="modal-form"
+              th:attr="data-expected-module=${expectedModule}">
+            <div class="modal-body">
+                <div class="alert alert-info" style="margin-bottom: 14px;" th:text="${modalHint}">
+                    请上传系统导出的 JSON 备份文件，原主键 ID 将完整保留。
+                </div>
+                <div class="form-group">
+                    <label for="importBackupFileInput">选择 JSON 备份文件（.json）</label>
+                    <input id="importBackupFileInput" type="file" name="file"
+                           accept=".json,application/json" required class="import-file-input">
+                    <div class="form-hint">仅支持 UTF-8 编码的系统导出备份文件，单个文件不超过 5MB</div>
+                </div>
+                <div id="importFilePrecheckBox" class="import-precheck-box" hidden></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>取消</button>
+                <button id="importDataSubmitBtn" type="submit" class="btn">开始无损导入</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- 管理端通用弹框与离线 Typora Markdown 预览脚本片段 -->
 <th:block th:fragment="modalScripts">
     <script defer th:src="@{/js/typora-markdown.js}"></script>

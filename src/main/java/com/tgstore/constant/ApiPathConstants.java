@@ -71,6 +71,12 @@ public final class ApiPathConstants {
     /** 分类删除子路径 */
     public static final String ADMIN_CATEGORIES_DELETE_SUB = "/categories/{id}/delete";
 
+    /** 分类数据导出子路径 */
+    public static final String ADMIN_CATEGORIES_EXPORT_SUB = "/categories/export";
+
+    /** 分类数据导入子路径 */
+    public static final String ADMIN_CATEGORIES_IMPORT_SUB = "/categories/import";
+
     /** 商品管理子路径 */
     public static final String ADMIN_PRODUCTS_SUB = "/products";
 
@@ -91,6 +97,12 @@ public final class ApiPathConstants {
 
     /** 一键导入测试数据子路径 */
     public static final String ADMIN_PRODUCTS_IMPORT_DEMO_SUB = "/products/import-demo";
+
+    /** 商品与可用卡密数据导出子路径 */
+    public static final String ADMIN_PRODUCTS_EXPORT_SUB = "/products/export";
+
+    /** 商品与可用卡密数据导入子路径 */
+    public static final String ADMIN_PRODUCTS_IMPORT_SUB = "/products/import";
 
     /** 订单管理完整路径 */
     public static final String ADMIN_ORDERS = "/admin/orders";
@@ -151,6 +163,12 @@ public final class ApiPathConstants {
 
     /** 公告广播推送子路径 */
     public static final String ANNOUNCEMENT_PUBLISH_SUB = "/{id}/publish";
+
+    /** 公告数据导出子路径 */
+    public static final String ANNOUNCEMENT_EXPORT_SUB = "/export";
+
+    /** 公告数据导入子路径 */
+    public static final String ANNOUNCEMENT_IMPORT_SUB = "/import";
 
     /** 商城基础与展示配置保存子路径 */
     public static final String SETTINGS_STORE_SUB = "/store";

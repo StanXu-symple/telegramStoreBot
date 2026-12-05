@@ -7,7 +7,10 @@ import com.tgstore.constant.SettingKeyConstants;
 import com.tgstore.model.entity.Announcement;
 import com.tgstore.model.enums.AnnouncementType;
 import com.tgstore.service.AnnouncementService;
+import com.tgstore.service.DataPortabilityService;
 import com.tgstore.service.TgUserService;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -31,10 +35,14 @@ public class AdminAnnouncementController {
 
     private final AnnouncementService announcementService;
     private final TgUserService tgUserService;
+    private final DataPortabilityService dataPortabilityService;
 
-    public AdminAnnouncementController(AnnouncementService announcementService, TgUserService tgUserService) {
+    public AdminAnnouncementController(AnnouncementService announcementService,
+                                       TgUserService tgUserService,
+                                       DataPortabilityService dataPortabilityService) {
         this.announcementService = announcementService;
         this.tgUserService = tgUserService;
+        this.dataPortabilityService = dataPortabilityService;
     }
 
     /**
@@ -127,6 +135,37 @@ public class AdminAnnouncementController {
         int total = tgUserService.listAllUsers().size();
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
                 String.format(MessageConstants.FLASH_ANNOUNCEMENT_PUBLISHED_FMT, sent, total));
+        return ApiPathConstants.REDIRECT_ANNOUNCEMENTS;
+    }
+
+    /**
+     * 导出全部商城公告为 JSON 备份文件（保留原主键 ID、Markdown 正文与推送时间）。
+     */
+    @GetMapping(ApiPathConstants.ANNOUNCEMENT_EXPORT_SUB)
+    public ResponseEntity<byte[]> exportAnnouncements() {
+        byte[] jsonBytes = dataPortabilityService.exportAnnouncementsJson();
+        String filename = dataPortabilityService.buildBackupFilename(AdminViewConstants.BACKUP_FILE_ANNOUNCEMENTS_PREFIX);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(AdminViewConstants.HEADER_CONTENT_DISPOSITION,
+                        AdminViewConstants.ATTACHMENT_FILENAME_PREFIX + filename + AdminViewConstants.ATTACHMENT_FILENAME_SUFFIX)
+                .body(jsonBytes);
+    }
+
+    /**
+     * 从上传的 JSON 备份文件原样恢复商城公告（沿用原主键 ID，不触发机器人广播）。
+     */
+    @PostMapping(ApiPathConstants.ANNOUNCEMENT_IMPORT_SUB)
+    public String importAnnouncements(@RequestParam("file") MultipartFile file,
+                                      RedirectAttributes redirectAttributes) {
+        try {
+            DataPortabilityService.ImportResult res = dataPortabilityService.importAnnouncements(file);
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_SUCCESS_MESSAGE,
+                    String.format(MessageConstants.FLASH_ANNOUNCEMENTS_IMPORTED_FMT,
+                            res.totalCount(), res.insertedCount(), res.updatedCount()));
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, e.getMessage());
+        }
         return ApiPathConstants.REDIRECT_ANNOUNCEMENTS;
     }
 }

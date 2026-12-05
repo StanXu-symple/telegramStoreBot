@@ -41,15 +41,30 @@ public class AdminModelAdvice {
     }
 
     /**
-     * 捕获超出 Servlet multipart 大小上限的文件上传请求，友好重定向回设置页售后客服标签。
+     * 捕获超出 Servlet multipart 大小上限的文件上传请求，按来源路由友好重定向至对应管理页。
      *
      * @param ex                 上传大小超限异常
+     * @param request            HTTP 请求
      * @param redirectAttributes 重定向提示属性
-     * @return 系统配置页重定向路径
+     * @return 对应管理页面重定向路径
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public String handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex,
+                                              HttpServletRequest request,
                                               RedirectAttributes redirectAttributes) {
+        String uri = request != null && request.getRequestURI() != null ? request.getRequestURI() : SettingKeyConstants.EMPTY;
+        if (uri.startsWith(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_CATEGORIES_SUB)) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, MessageConstants.ERR_IMPORT_FILE_TOO_LARGE);
+            return ApiPathConstants.REDIRECT_CATEGORIES;
+        }
+        if (uri.startsWith(ApiPathConstants.ADMIN_BASE + ApiPathConstants.ADMIN_PRODUCTS_SUB)) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, MessageConstants.ERR_IMPORT_FILE_TOO_LARGE);
+            return ApiPathConstants.REDIRECT_PRODUCTS;
+        }
+        if (uri.startsWith(ApiPathConstants.ADMIN_ANNOUNCEMENTS)) {
+            redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE, MessageConstants.ERR_IMPORT_FILE_TOO_LARGE);
+            return ApiPathConstants.REDIRECT_ANNOUNCEMENTS;
+        }
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ERROR_MESSAGE,
                 MessageConstants.ERR_SUPPORT_QRCODE_TOO_LARGE);
         redirectAttributes.addFlashAttribute(AdminViewConstants.ATTR_ACTIVE_TAB,

@@ -1164,6 +1164,40 @@ body.modal-open {
     white-space: pre-line;
 }
 
+.import-file-input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px dashed #9ca3af;
+    border-radius: 8px;
+    background: #f9fafb;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+.import-precheck-box {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.55;
+}
+
+.import-precheck-box[hidden] {
+    display: none !important;
+}
+
+.import-precheck-box.is-ok {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+}
+
+.import-precheck-box.is-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
 .modal-footer {
     padding: 13px 20px;
     border-top: 1px solid var(--border);

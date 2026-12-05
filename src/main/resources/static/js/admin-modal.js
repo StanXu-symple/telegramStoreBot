@@ -599,6 +599,31 @@
     }
 
     /**
+     * 打开通用 JSON 备份数据导入弹框并重置文件选择框与预检状态。
+     */
+    function handleImportModalTrigger() {
+        var modal = document.getElementById('importDataModal');
+        if (!modal) {
+            return;
+        }
+        var fileInput = document.getElementById('importBackupFileInput');
+        var precheckBox = document.getElementById('importFilePrecheckBox');
+        var submitBtn = document.getElementById('importDataSubmitBtn');
+        if (fileInput) {
+            fileInput.value = '';
+        }
+        if (precheckBox) {
+            precheckBox.hidden = true;
+            precheckBox.textContent = '';
+            precheckBox.className = 'import-precheck-box';
+        }
+        if (submitBtn) {
+            submitBtn.disabled = false;
+        }
+        openModal(modal);
+    }
+
+    /**
      * 打开统一二次确认弹框，并绑定待提交的 POST 目标地址与按钮文案样式。
      */
     function handleConfirmTrigger(trigger) {
@@ -708,6 +733,13 @@
             if (confirmTrigger) {
                 event.preventDefault();
                 handleConfirmTrigger(confirmTrigger);
+                return;
+            }
+
+            var importTrigger = event.target.closest('[data-import-modal-trigger]');
+            if (importTrigger) {
+                event.preventDefault();
+                handleImportModalTrigger();
                 return;
             }
 
@@ -868,6 +900,66 @@
         autoOpenModals.forEach(function (modal) {
             openModal(modal);
         });
+
+        // 备份导入文件本地即时预检（选择 JSON 文件后立即核验模块标识与条目数，防止选错备份文件）
+        var importFileInput = document.getElementById('importBackupFileInput');
+        var importForm = document.getElementById('importDataModalForm');
+        var importPrecheckBox = document.getElementById('importFilePrecheckBox');
+        var importSubmitBtn = document.getElementById('importDataSubmitBtn');
+        if (importFileInput && importForm && importPrecheckBox) {
+            importFileInput.addEventListener('change', function () {
+                if (!importFileInput.files || !importFileInput.files[0]) {
+                    importPrecheckBox.hidden = true;
+                    if (importSubmitBtn) {
+                        importSubmitBtn.disabled = false;
+                    }
+                    return;
+                }
+                var file = importFileInput.files[0];
+                var expectedMod = readAttr(importForm, 'data-expected-module');
+                var reader = new FileReader();
+                reader.onload = function () {
+                    try {
+                        var parsed = JSON.parse(String(reader.result || ''));
+                        var actualMod = parsed && parsed.module ? String(parsed.module) : '';
+                        var itemCount = parsed && Array.isArray(parsed.items) ? parsed.items.length : -1;
+                        if (!actualMod || itemCount < 0) {
+                            importPrecheckBox.className = 'import-precheck-box is-error';
+                            importPrecheckBox.textContent = '⚠️ 未识别到有效的系统备份结构（缺少 module 或 items 字段）';
+                            importPrecheckBox.hidden = false;
+                            if (importSubmitBtn) {
+                                importSubmitBtn.disabled = true;
+                            }
+                            return;
+                        }
+                        if (expectedMod && actualMod.toLowerCase() !== expectedMod.toLowerCase()) {
+                            importPrecheckBox.className = 'import-precheck-box is-error';
+                            importPrecheckBox.textContent = '⚠️ 备份模块不匹配：当前页面需要 [' + expectedMod + ']，但所选文件为 [' + actualMod + ']';
+                            importPrecheckBox.hidden = false;
+                            if (importSubmitBtn) {
+                                importSubmitBtn.disabled = true;
+                            }
+                            return;
+                        }
+                        importPrecheckBox.className = 'import-precheck-box is-ok';
+                        importPrecheckBox.textContent = '✅ 备份校验通过：模块 [' + actualMod + '] · 共 ' + itemCount + ' 条记录'
+                            + (parsed.exportedAt ? ' · 导出于 ' + parsed.exportedAt : '');
+                        importPrecheckBox.hidden = false;
+                        if (importSubmitBtn) {
+                            importSubmitBtn.disabled = false;
+                        }
+                    } catch (err) {
+                        importPrecheckBox.className = 'import-precheck-box is-error';
+                        importPrecheckBox.textContent = '⚠️ 所选文件不是合法的 UTF-8 JSON 格式';
+                        importPrecheckBox.hidden = false;
+                        if (importSubmitBtn) {
+                            importSubmitBtn.disabled = true;
+                        }
+                    }
+                };
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
 
         // 售后客服二维码文件选择实时本地预览（无需等待提交即可核对图片是否选对）
         var qrFileInputs = document.querySelectorAll('[data-qr-file-input]');
