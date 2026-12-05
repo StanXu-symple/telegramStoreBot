@@ -4,9 +4,9 @@
 
 <script setup>
 /**
- * Web 前台商城全局鼠标左键点击流金小烟花特效组件。
+ * Web 前台商城全局鼠标左键连击流金小烟花特效组件。
  * 特性：
- * 1. 仅响应鼠标左键（button === 0），连续快速点击时自动叠加连击能量，绽放多层流金星火与四角星芒；
+ * 1. 普通单击不触发特效；仅当连续快速点击鼠标左键超过 1 下（即第 2 下及后续连击）时绽放流金小烟花；
  * 2. 动态读取 gilt.css 双主题 CSS 变量色板，自动适配亮色与 html.dark 暗色模式；
  * 3. 空闲时自动停止 requestAnimationFrame 循环（0 CPU 占用），并限制最大粒子数确保高频连点丝滑 60fps。
  */
@@ -16,9 +16,11 @@ const canvasRef = ref(null)
 
 /** 同屏最大粒子上限，防止超高频连点造成帧率下降 */
 const MAX_PARTICLES = 280
-/** 连续点击判定窗口（毫秒） */
-const COMBO_WINDOW_MS = 420
-/** 最大连击倍率阶数 */
+/** 连续左键点击判定时间窗口（毫秒） */
+const COMBO_WINDOW_MS = 450
+/** 触发小烟花所需的最小连续点击次数（超过 1 下，即第 2 下起触发） */
+const TRIGGER_MIN_CLICKS = 2
+/** 触发后随持续连击递增的最大强度阶数 */
 const MAX_COMBO_STAGE = 5
 
 let ctx = null
@@ -28,7 +30,7 @@ let viewportHeight = 0
 let rafId = null
 let lastFrameTime = 0
 let lastClickTime = 0
-let comboStage = 0
+let clickStreak = 0
 
 const particles = []
 const rings = []
@@ -73,37 +75,33 @@ function syncCanvasSize() {
 
 /**
  * 在鼠标左键点击坐标处生成一簇流金小烟花粒子与扩散光环。
+ *
+ * @param {number} x          视口横坐标
+ * @param {number} y          视口纵坐标
+ * @param {number} burstStage 当前烟花强度阶数（1 ~ MAX_COMBO_STAGE）
  */
-function spawnFireworkBurst(x, y) {
-  const now = performance.now()
-  if (now - lastClickTime <= COMBO_WINDOW_MS) {
-    comboStage = Math.min(comboStage + 1, MAX_COMBO_STAGE)
-  } else {
-    comboStage = 1
-  }
-  lastClickTime = now
-
+function spawnFireworkBurst(x, y, burstStage) {
   const palette = readThemePalette()
-  // 基础 14 颗粒子，随连续左键点击递增至最多 26 颗，形成更绚丽的小烟花簇
-  const count = 12 + comboStage * 3
-  const speedScale = 1 + (comboStage - 1) * 0.14
+  // 第 2 下起绽放 16 颗粒子，随持续快速连点递增至最多 28 颗
+  const count = 13 + burstStage * 3
+  const speedScale = 1 + (burstStage - 1) * 0.14
 
-  // 1. 中心瞬时扩散光环（连击 >= 3 时追加第二道内层星环）
+  // 1. 中心瞬时扩散光环（持续连点阶数 >= 2 时追加第二道内层星环）
   rings.push({
     x,
     y,
     radius: 2,
-    maxRadius: 22 + comboStage * 5,
+    maxRadius: 22 + burstStage * 5,
     alpha: 0.78,
     lineWidth: 1.6,
     color: palette.ring
   })
-  if (comboStage >= 3) {
+  if (burstStage >= 2) {
     rings.push({
       x,
       y,
       radius: 1,
-      maxRadius: 14 + comboStage * 3,
+      maxRadius: 14 + burstStage * 3,
       alpha: 0.65,
       lineWidth: 1.1,
       color: palette.sparks[1]
@@ -120,7 +118,7 @@ function spawnFireworkBurst(x, y) {
   for (let i = 0; i < count; i++) {
     const angle = baseAngleOffset + (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.32
     const speed = (1.6 + Math.random() * 3.1) * speedScale
-    const isStar = i % 4 === 0 || (comboStage >= 3 && i % 3 === 0)
+    const isStar = i % 4 === 0 || (burstStage >= 2 && i % 3 === 0)
     const color = palette.sparks[i % palette.sparks.length]
 
     particles.push({
@@ -265,7 +263,7 @@ function ensureAnimationLoop() {
 }
 
 /**
- * 监听全局鼠标左键按下事件（仅左键 button === 0 触发）。
+ * 监听全局鼠标左键按下事件：单击不触发，连续快速点击超过 1 下（第 2 下起）才触发小烟花。
  */
 function handlePointerDown(event) {
   if (event.button !== 0) {
@@ -274,7 +272,22 @@ function handlePointerDown(event) {
   if (event.pointerType === 'touch') {
     return
   }
-  spawnFireworkBurst(event.clientX, event.clientY)
+
+  const now = performance.now()
+  if (now - lastClickTime <= COMBO_WINDOW_MS) {
+    clickStreak += 1
+  } else {
+    clickStreak = 1
+  }
+  lastClickTime = now
+
+  // 第 1 下点击静默不触发，连续第 2 下及后续连击才绽放小烟花
+  if (clickStreak < TRIGGER_MIN_CLICKS) {
+    return
+  }
+
+  const burstStage = Math.min(clickStreak - TRIGGER_MIN_CLICKS + 1, MAX_COMBO_STAGE)
+  spawnFireworkBurst(event.clientX, event.clientY, burstStage)
 }
 
 onMounted(() => {
